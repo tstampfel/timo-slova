@@ -29,11 +29,12 @@ const MOODS = Object.keys(POSES) as Mood[];
 const FONT_FILE = 'node_modules/@expo-google-fonts/baloo-2/800ExtraBold/Baloo2_800ExtraBold.ttf';
 const PANEL_LETTERS = [
   ...['A', 'M', 'T', 'Č', 'Ć', 'Š', 'Ž', 'Đ', 'LJ', 'NJ', 'DŽ'],
-  ...['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+  ...['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '?'],
 ];
 
 let headless: Headless;
 let font: SkFont;
+let empty: Awaited<ReturnType<typeof draw>>;
 
 function still<T>(value: T): SharedValue<T> {
   return { value, get: () => value } as SharedValue<T>;
@@ -69,6 +70,7 @@ beforeAll(async () => {
     Skia.Data.fromBytes(new Uint8Array(readFileSync(FONT_FILE))),
   );
   font = Skia.Font(typeface!, 40);
+  empty = await draw('idle', '', { scale: 2 });
 });
 
 test('each of the seven moods looks different', async () => {
@@ -94,7 +96,6 @@ test.each(MOODS)('%s: nothing is cut off at the edges of the canvas', async (moo
 test.each(PANEL_LETTERS)('%s is in the font and stays inside the chest panel', async (letter) => {
   expect(font.getGlyphIDs(letter)).not.toContain(0);
 
-  const empty = await draw('idle', '', { scale: 2 });
   const drawn = await draw('idle', letter, { scale: 2 });
   let inside = 0;
   let outside = 0;
