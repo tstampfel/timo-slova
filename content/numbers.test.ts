@@ -68,17 +68,21 @@ describe.each(IDS)('digit %s', (id) => {
 
 type Miss = Extract<StrokeResult, { ok: false }>['why'];
 
-// The shortest stroke of all: M30 0 H76.
+test('both strokes of 4 start at the same point', () => {
+  expect(strokesOf('4').map(({ path }) => pathToPoints(path)[0])).toEqual([p(60, 0), p(60, 0)]);
+});
+
+// The shortest stroke of all: M30 0 H72.
 test.each<[string, Point[], Miss]>([
   ['a tap', [p(30, 0)], 'coverage'],
-  ['only its first half', [p(30, 0), p(53, 0)], 'coverage'],
-  ['a line straight down', [p(30, 0), p(30, 46)], 'shape'],
-  ['a line sloping down', [p(30, 0), p(70, 25)], 'shape'],
-  ['a line sloping up', [p(30, 0), p(70, -25)], 'shape'],
-  ['a line far below', [p(30, 20), p(76, 20)], 'start'],
-  ['a line that is much too long', [p(30, 0), p(100, 0)], 'shape'],
-  ['there and back again', [p(30, 0), p(76, 0), p(30, 0)], 'shape'],
-  ['a deep bow', [p(30, 0), p(53, 25), p(76, 0)], 'shape'],
+  ['only its first half', [p(30, 0), p(51, 0)], 'coverage'],
+  ['a line straight down', [p(30, 0), p(30, 42)], 'shape'],
+  ['a line sloping down', [p(30, 0), p(66, 23)], 'shape'],
+  ['a line sloping up', [p(30, 0), p(66, -23)], 'shape'],
+  ['a line far below', [p(30, 20), p(72, 20)], 'start'],
+  ['a line that is much too long', [p(30, 0), p(96, 0)], 'shape'],
+  ['there and back again', [p(30, 0), p(72, 0), p(30, 0)], 'shape'],
+  ['a deep bow', [p(30, 0), p(51, 25), p(72, 0)], 'shape'],
 ])('the top of 5 rejects %s', (_name, pen, why) => {
   expect(checkStroke(pen, strokesOf('5')[1], TOLERANCE)).toEqual({ ok: false, why });
 });
@@ -86,21 +90,21 @@ test.each<[string, Point[], Miss]>([
 // Too loose today: these wrong lines are accepted. When #28 fixes the checker, these tests
 // report it, and the lines can move to the list above.
 test.failing.each<[string, Point[]]>([
-  ['a line half as long, in the middle', [p(41, 0), p(65, 0)]],
-  ['rubbing back and forth in the middle', [p(41, 0), p(65, 0), p(41, 0), p(65, 0)]],
-  ['a V', [p(30, -8), p(53, 11), p(76, -8)]],
-  ['a zigzag', Array.from({ length: 12 }, (_, i) => p(30 + (i * 46) / 11, i % 2 ? 9 : -9))],
+  ['a line half as long, in the middle', [p(40, 0), p(62, 0)]],
+  ['rubbing back and forth in the middle', [p(40, 0), p(62, 0), p(40, 0), p(62, 0)]],
+  ['a V', [p(30, -8), p(51, 11), p(72, -8)]],
+  ['a zigzag', Array.from({ length: 12 }, (_, i) => p(30 + (i * 42) / 11, i % 2 ? 9 : -9))],
 ])('the top of 5 should reject %s', (_name, pen) => {
   expect(checkStroke(pen, strokesOf('5')[1], TOLERANCE).ok).toBe(false);
 });
 
-// The start of 1 is the short part before the corner: M28 32 L56 0 V100.
+// The start of 1 is the short part before the corner: M36 25 L54 0 V100.
 test.each<[string, Point[], Miss]>([
-  ['only the start', [p(28, 32), p(56, 0)], 'coverage'],
-  ['no start, just the line down', [p(56, 0), p(56, 100)], 'start'],
-  ['a flat start', [p(28, 0), p(56, 0), p(56, 100)], 'start'],
-  ['a start that goes down', [p(28, 32), p(56, 64), p(56, 100)], 'direction'],
-  ['a corner that is far too low', [p(28, 32), p(56, 32), p(56, 100)], 'shape'],
+  ['only the start', [p(36, 25), p(54, 0)], 'coverage'],
+  ['no start, just the line down', [p(54, 0), p(54, 100)], 'start'],
+  ['a flat start', [p(36, 0), p(54, 0), p(54, 100)], 'start'],
+  ['a start that goes down', [p(36, 25), p(54, 50), p(54, 100)], 'direction'],
+  ['a corner that is far too low', [p(36, 25), p(54, 25), p(54, 100)], 'shape'],
 ])('1 rejects %s', (_name, pen, why) => {
   expect(checkStroke(pen, strokesOf('1')[0], TOLERANCE)).toEqual({ ok: false, why });
 });
