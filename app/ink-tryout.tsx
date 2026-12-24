@@ -20,6 +20,7 @@ const toolName = (pen: boolean) => (pen ? 'olovka' : 'prst');
 export default function InkTryoutScreen() {
   const router = useRouter();
   const [lines, setLines] = useState<Point[][]>([]);
+  const [canvasKey, setCanvasKey] = useState(0);
   const [report, setReport] = useState(NO_TOUCHES);
   const [ignored, setIgnored] = useState(0);
   const [lastLine, setLastLine] = useState<string>();
@@ -34,8 +35,11 @@ export default function InkTryoutScreen() {
     setLines((before) => [...before, line]);
     setLastLine(tool.current);
   };
+  // A new canvas also drops a line that is not finished yet, and forgets when the pen was last used.
   const clear = () => {
+    setCanvasKey((key) => key + 1);
     setLines([]);
+    setReport(NO_TOUCHES);
     setIgnored(0);
     setLastLine(undefined);
   };
@@ -66,7 +70,7 @@ export default function InkTryoutScreen() {
       <View style={styles.card}>
         <View style={[styles.line, { top: SQUARE.top - 2 }]} />
         <View style={[styles.line, { top: SQUARE.top + SQUARE.side - 2 }]} />
-        <WritingCanvas lines={lines} onLine={onLine} onTouches={onTouches} />
+        <WritingCanvas key={canvasKey} lines={lines} onLine={onLine} onTouches={onTouches} />
       </View>
     </View>
   );
