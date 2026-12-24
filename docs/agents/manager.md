@@ -100,6 +100,8 @@ After SHIP, check `gh pr checks <pr>`. Green: replace `in-progress` with `ready-
 
 ## 6. Talk to the owner
 
+If the `timo-ask-claude-web` skill is installed, load it when you start and follow it: questions go to the owner's web manager first. Without it, ask in the terminal.
+
 End every turn with this table, then a short list of what is waiting on the owner. For a PR that is ready, give the link and one line on what it does.
 
 | Issue | Phase | Next |
