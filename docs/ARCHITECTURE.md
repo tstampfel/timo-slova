@@ -32,6 +32,19 @@ Letters: Timo says the sound and a word ("M kao MAČKA!") and the letter turns i
 
 Numbers: see Numbers. A session is one new number and one review number.
 
+### What a session contains
+
+A glyph is hard if any entry in its `missesPerStroke` is 4 or more. The entries are always from the latest lesson, so one better lesson clears it.
+
+- No hard letter: the new letter, then the finished letter seen longest ago. The first session has only the new letter.
+- One hard letter: the hard one, then the new one.
+- Two or more hard letters: the two seen longest ago, and no new letter.
+- All letters that have data are done: two review letters, hard ones first, then the ones seen longest ago.
+- A tie goes by letter order. The new letter is the first one in letter order that is not done, started or not.
+- The word is chosen when it is about to start: the first one in the word list that is not made yet and has all its letters done. If there is none, the session has no word.
+
+Numbers follow the same rules, separately from letters and without a word. A number is done when it has been counted; written but not counted, it starts again. 10 is hard if 1 or 0 is hard, and counts as last seen on the older date of the two.
+
 ## Letter order
 
 | World | Letters | Example words |
@@ -86,7 +99,12 @@ export type Glyph = {
   kind: 'letter' | 'digit';
   sound: string;                      // voice line ID
   strokes: Stroke[];
-  words: string[];                    // empty for digits
+  words: string[];                    // picture words, the first one is the reward; empty for digits
+};
+export type Word = {
+  id: string;                         // 'KONJ', also what Progress.words stores
+  glyphs: string[];                   // ['K', 'O', 'NJ']
+  sound: string;                      // voice line ID
 };
 export type NumberLesson = {
   value: number;                      // 0-10
@@ -123,14 +141,15 @@ export type Reaction = {
 
 export type Progress = {
   version: 1;
+  // lastSeen: full ISO timestamp, UTC
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
-  words: string[];
+  words: string[];                    // Word IDs
   numbers: number[];                  // values counted correctly
   hand: 'left' | 'right';
 };
 ```
 
-The start state has `missesPerStroke` filled with one 0 per stroke, so its length is the stroke count. A glyph returns next session if any entry is 4 or more.
+The start state has `missesPerStroke` filled with one 0 per stroke, so its length is the stroke count. A glyph with an entry of 4 or more is hard: see "What a session contains".
 
 In `say`, the reserved ID `glyph-sound` stands for the sound of the current glyph; the lesson screen replaces it with `Glyph.sound`.
 
@@ -140,7 +159,7 @@ In `say`, the reserved ID `glyph-sound` stands for the sound of the current glyp
 
 - Resample the pen line to 32 evenly spaced points and compare with the expected stroke.
 - Check start, direction, shape and coverage. Order is implicit: only the next stroke is expected.
-- After 2 misses Timo shows the stroke again. After 4 they draw it together and move on; the glyph returns next session.
+- After 2 misses Timo shows the stroke again. After 4 they draw it together and move on; the glyph is then hard: see "What a session contains".
 - One pointer draws. While a pen is in use, touches are ignored. A short lift mid-stroke is joined.
 
 ## Voice
