@@ -25,6 +25,7 @@ const DEMO_STROKE_MS = 900;
 type Props = Omit<ComponentProps<typeof WritingCanvas>, 'drawing'> & {
   glyph: Glyph;
   lesson: Pick<LessonState, 'step' | 'stroke' | 'misses'>;
+  takesInk: boolean;
   drawing: SharedValue<boolean>;
   showStroke: boolean; // Timo draws the current stroke; not for the watch step
   onShown: () => void; // Timo has drawn the letter in the watch step, or the stroke of showStroke
