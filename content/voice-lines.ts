@@ -39,11 +39,15 @@ export const voiceLines: Record<string, VoiceLine> = {
   'sound-i': { text: 'Iii', spoken: 'I' },
   'sound-t': { text: 'Ttt', recordedOnly: true },
   'sound-o': { text: 'Ooo', spoken: 'O' },
+  'sound-a': { text: 'Aaa', spoken: 'A' },
+  'sound-m': { text: 'Mmm', recordedOnly: true },
 
   // A finished letter turns into a word
   'word-iglu': { text: 'I kao IGLU!', spoken: 'I kao iglu!' },
   'word-torta': { text: 'T kao TORTA!', spoken: 'Torta!' },
   'word-oko': { text: 'O kao OKO!', spoken: 'O kao oko!' },
+  'word-auto': { text: 'A kao AUTO!', spoken: 'A kao auto!' },
+  'word-macka': { text: 'M kao MAČKA!', spoken: 'Mačka!' },
 
   // Numbers
   'number-0': { text: 'nula' },

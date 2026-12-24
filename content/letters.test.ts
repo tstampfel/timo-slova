@@ -1,5 +1,9 @@
-import { isInsideBox } from './isInsideBox';
+import { TOLERANCE } from '../src/lesson/scene';
+import { checkStroke } from '../src/strokes/checkStroke';
+import { pathToPoints, resample } from '../src/strokes/path';
+import { CARD, isInsideBox } from './isInsideBox';
 import { letters } from './letters';
+import { voiceLines } from './voice-lines';
 
 test.each([
   ['a line', 'M50 0 V100', true],
@@ -14,11 +18,23 @@ test.each([
   expect(isInsideBox(path)).toBe(expected);
 });
 
-test('has I, T and O with their sound and first word', () => {
+test.each([
+  ['as far as it goes', 'M-40 -20 L140 120', true],
+  ['too far left', 'M-41 0 H50', false],
+  ['too far right', 'M50 0 H141', false],
+  ['too high', 'M50 -21 V100', false],
+  ['too low', 'M50 0 V121', false],
+])('the card reaches past the writing box: %s', (_name, path, expected) => {
+  expect(isInsideBox(path, CARD)).toBe(expected);
+});
+
+test('has the letters with their sound and first word', () => {
   expect(letters.map(({ id, kind, sound, words }) => [id, kind, sound, words[0]])).toEqual([
     ['I', 'letter', 'sound-i', 'IGLU'],
     ['T', 'letter', 'sound-t', 'TORTA'],
     ['O', 'letter', 'sound-o', 'OKO'],
+    ['A', 'letter', 'sound-a', 'AUTO'],
+    ['M', 'letter', 'sound-m', 'MAČKA'],
   ]);
 });
 
@@ -27,7 +43,42 @@ test('letter IDs are unique', () => {
   expect(new Set(ids).size).toBe(ids.length);
 });
 
-test.each(letters)('$id has strokes, all inside the writing box', ({ strokes }) => {
-  expect(strokes.length).toBeGreaterThan(0);
-  expect(strokes.filter(({ path }) => !isInsideBox(path))).toEqual([]);
+describe.each(letters)('letter $id', ({ id, sound, strokes, words }) => {
+  const isVowel = 'AEIOU'.includes(id);
+
+  test('has strokes, all inside the card', () => {
+    expect(strokes.length).toBeGreaterThan(0);
+    expect(strokes.filter(({ path }) => !isInsideBox(path, CARD))).toEqual([]);
+  });
+
+  test.each(strokes)(
+    '$path is right forwards, also a little shaky, but not backwards',
+    (stroke) => {
+      const pen = pathToPoints(stroke.path);
+      const shaky = resample(pen).map(({ x, y }, i) => ({
+        x: x + 5 * Math.sin(i),
+        y: y + 5 * Math.cos(i),
+      }));
+      expect(checkStroke(pen, stroke, TOLERANCE)).toEqual({ ok: true });
+      expect(checkStroke(shaky, stroke, TOLERANCE)).toEqual({ ok: true });
+      expect(checkStroke([...pen].reverse(), stroke, TOLERANCE)).toEqual({
+        ok: false,
+        why: 'direction',
+      });
+    },
+  );
+
+  test('has a sound, which the tablet voice never says for a consonant', () => {
+    expect(voiceLines).toHaveProperty(sound);
+    if (!isVowel) expect(voiceLines[sound].recordedOnly).toBe(true);
+  });
+
+  test('has a line for its word, and the tablet voice says only the word for a consonant', () => {
+    const [first, ...others] = words[0];
+    const rest = others.join('').toLowerCase();
+    expect(Object.values(voiceLines)).toContainEqual({
+      text: `${id} kao ${words[0]}!`,
+      spoken: isVowel ? `${id} kao ${first.toLowerCase()}${rest}!` : `${first}${rest}!`,
+    });
+  });
 });
