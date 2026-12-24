@@ -3,7 +3,6 @@ import { useRouter } from 'expo-router';
 import { type ComponentProps, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { type SharedValue, useAnimatedReaction, useSharedValue } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { voiceLines } from '../../content/voice-lines';
@@ -37,8 +36,8 @@ export function LessonScreen({ glyph, onNext }: LessonScreenProps) {
   const drawing = useSharedValue(false);
   const penAt = useSharedValue<Point | null>(null);
   const leave = useLeave();
-  // The navigation bar lies over the bottom of the window.
-  const bottom = useSafeAreaInsets().bottom + 12;
+  // A swipe brings the navigation bar back over the bottom 60, so everything ends 12 above it.
+  const bottom = 72;
 
   return (
     <View style={styles.screen}>
