@@ -176,7 +176,7 @@ Lines without a recording are spoken by the tablet (`expo-speech`):
 - Why this voice: it is free, already on the tablet and works offline. The Samsung engine has no Croatian voice.
 - Only voices ending in `-local` are used. Others, such as `hr-HR-language`, may go online. Without an offline Croatian voice Timo stays silent.
 - Recordings are played as they are. The app never adds effects.
-- The tablet never says a letter name. For a consonant the child hears only the word ("Torta!"). For a vowel it reads the long form ("Iii", "Ooo"), which the owner chose by ear: a single letter is too short. If no spelling sounds right, the sound stays silent and only the word is heard: a wrong sound is worse than none.
+- The tablet never says a letter name. For a consonant the child hears only the word ("Torta!"). For a vowel it reads the long form ("Iii", "Ooo"), as the owner decided: a single letter is too short. If no spelling sounds right, the sound stays silent and only the word is heard: a wrong sound is worse than none.
 
 Lines avoid forms that only fit a boy or a girl.
 

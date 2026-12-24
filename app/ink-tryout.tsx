@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { RATE } from '../content/voice-lines';
+import { RATE, voiceLines } from '../content/voice-lines';
 import { writingSquare } from '../src/canvas/ink';
 import { type TouchReport, WritingCanvas } from '../src/canvas/WritingCanvas';
 import type { Point } from '../src/types';
@@ -32,18 +32,6 @@ const LINES = [
 ];
 const VOWELS = ['I', 'O', 'A', 'E', 'U'];
 const CONSONANTS = ['T', 'M', 'S', 'L'];
-const SOUNDS = [
-  ...VOWELS.map((letter) => ({ letter, spellings: vowelSpellings(letter) })),
-  ...CONSONANTS.map((letter) => ({ letter, spellings: consonantSpellings(letter) })),
-];
-
-function vowelSpellings(letter: string) {
-  const small = letter.toLowerCase();
-  const long = letter + small + small;
-  // "!" may be spoken with more stress, so louder.
-  return [letter, letter + small, long, long + small, `${letter}!`, `${long}!`];
-}
-
 function consonantSpellings(letter: string) {
   const small = letter.toLowerCase();
   return [small, letter, small + small, letter + small, letter + small + small];
@@ -117,7 +105,7 @@ export default function InkTryoutScreen() {
   );
 }
 
-// The owner picks the spelling and speed of each sound, and the speed of whole lines, by ear (#39).
+// The owner picks the speed of vowels and lines, and the spelling of consonants, by ear (#39).
 // There is no choice of volume: Android already speaks at the highest one, 1, unless told otherwise.
 function SoundTest() {
   const [soundSpeed, setSoundSpeed] = useState(RATE);
@@ -167,10 +155,15 @@ function SoundTest() {
       <Text style={styles.last}>Zadnje: {last}</Text>
       <ScrollView contentContainerStyle={styles.letters}>
         <View style={styles.lines}>{LINES.map((text) => sample('Rečenica', text, lineSpeed))}</View>
-        {SOUNDS.map(({ letter, spellings }) => (
+        <View style={styles.lines}>
+          {VOWELS.map((letter) =>
+            sample(letter, voiceLines[`sound-${letter.toLowerCase()}`].text, soundSpeed),
+          )}
+        </View>
+        {CONSONANTS.map((letter) => (
           <View key={letter} style={styles.letter}>
             <Text style={styles.letterName}>{letter}</Text>
-            {spellings.map((text) => sample(letter, text, soundSpeed))}
+            {consonantSpellings(letter).map((text) => sample(letter, text, soundSpeed))}
           </View>
         ))}
       </ScrollView>

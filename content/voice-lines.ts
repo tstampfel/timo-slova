@@ -40,9 +40,8 @@ export const voiceLines: Record<string, VoiceLine> = {
   // End of a letter
   'letter-done': { text: 'Bravo!' },
 
-  // Sounds, not letter names. The tablet voice reads a vowel long: the owner compared by ear and
-  // chose "Iii" and "Ooo", because "I" and "O" are too short. "Aaa", "Eee" and "Uuu" follow the same
-  // form, not heard yet. If no spelling sounds right, make the line recordedOnly.
+  // Sounds, not letter names. The tablet voice reads a vowel long, as the owner decided: "I" and
+  // "O" are too short. If no spelling sounds right, make the line recordedOnly.
   'sound-i': { text: 'Iii' },
   'sound-t': { text: 'Ttt', recordedOnly: true },
   'sound-o': { text: 'Ooo' },
