@@ -1,0 +1,30 @@
+import { LETTER_ORDER, pickLetters } from '../engine/session';
+import type { Progress } from '../types';
+
+/** The letters are those of "Letter order" in docs/ARCHITECTURE.md, the names are from the design. */
+export const WORLDS = [
+  { name: 'Raketa', letters: ['I', 'T', 'A', 'M', 'O'] },
+  { name: 'Garaža', letters: ['E', 'U', 'S', 'L'] },
+  { name: 'Šuma', letters: ['N', 'V', 'K', 'J'] },
+  { name: 'Farma', letters: ['R', 'P', 'D', 'B'] },
+  { name: 'Zmajevo brdo', letters: ['Z', 'G', 'C', 'H', 'F'] },
+  { name: 'Selo kapa', letters: ['Č', 'Ć', 'Š', 'Ž', 'Đ'] },
+  { name: 'Blizanci', letters: ['LJ', 'NJ', 'DŽ'] },
+];
+export type World = (typeof WORLDS)[number];
+
+export type LettersMap = {
+  session: string[]; // the letters of the next session; the map highlights the first one
+  world: World; // the world of that letter
+  done: string[];
+};
+
+/** What the map shows. `available` are the letters with stroke data. */
+export function lettersMap(progress: Progress, available: string[]): LettersMap {
+  const session = pickLetters(progress, available);
+  return {
+    session,
+    world: WORLDS.find(({ letters }) => letters.includes(session[0])) ?? WORLDS[0],
+    done: LETTER_ORDER.filter((id) => progress.glyphs[id]?.done),
+  };
+}

@@ -1,0 +1,59 @@
+import { LETTER_ORDER } from '../engine/session';
+import type { Progress } from '../types';
+import { lettersMap, WORLDS } from './lettersMap';
+
+function progress(done: string[], started: string[] = []): Progress {
+  const seen = (id: string, isDone: boolean, misses: number) => [
+    id,
+    { done: isDone, missesPerStroke: [misses], lastSeen: '2030-01-02T10:00:00.000Z' },
+  ];
+  return {
+    version: 1,
+    glyphs: Object.fromEntries([
+      ...done.map((id) => seen(id, true, 0)),
+      ...started.map((id) => seen(id, false, 0)),
+    ]),
+    words: [],
+    numbers: [],
+    hand: 'right',
+  };
+}
+
+test('the worlds hold every letter once, in teaching order', () => {
+  expect(WORLDS.flatMap(({ letters }) => letters)).toEqual(LETTER_ORDER);
+});
+
+test('the first session starts with I in the first world, with nothing marked', () => {
+  const map = lettersMap(progress([]), ['I', 'T', 'O']);
+  expect(map.session).toEqual(['I']);
+  expect(map.world.name).toBe('Raketa');
+  expect(map.done).toEqual([]);
+});
+
+test('only finished letters are marked, not started ones', () => {
+  expect(lettersMap(progress(['I'], ['T']), ['I', 'T', 'O']).done).toEqual(['I']);
+});
+
+test('letters without stroke data are passed over', () => {
+  expect(lettersMap(progress(['I', 'T']), ['I', 'T', 'O']).session[0]).toBe('O');
+});
+
+test('digits in the same progress are not counted as letters', () => {
+  expect(lettersMap(progress(['I', '3']), ['I', 'T', 'O']).done).toEqual(['I']);
+});
+
+test('the shown world is the one of the letter that starts the session', () => {
+  const firstWorld = ['I', 'T', 'A', 'M', 'O'];
+  const map = lettersMap(progress(firstWorld), [...firstWorld, 'E']);
+  expect(map.session[0]).toBe('E');
+  expect(map.world.name).toBe('Garaža');
+});
+
+test('a hard letter starts the session and brings back its world', () => {
+  const firstWorld = ['I', 'T', 'A', 'M', 'O'];
+  const saved = progress(firstWorld);
+  saved.glyphs.T.missesPerStroke = [4, 0];
+  const map = lettersMap(saved, [...firstWorld, 'E']);
+  expect(map.session).toEqual(['T', 'E']);
+  expect(map.world.name).toBe('Raketa');
+});
