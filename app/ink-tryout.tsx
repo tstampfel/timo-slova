@@ -5,11 +5,11 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { voiceLines } from '../content/voice-lines';
 import { writingSquare } from '../src/canvas/ink';
 import { type TouchReport, WritingCanvas } from '../src/canvas/WritingCanvas';
 import type { Point } from '../src/types';
 import { stop } from '../src/voice';
+import { chooseVoice, isOffline, PITCH, RATE } from '../src/voice/tabletVoice';
 
 const CARD = { width: 808, height: 648 }; // from docs/design/Main.dc.html
 const SQUARE = writingSquare(CARD);
@@ -17,6 +17,8 @@ const NO_TOUCHES: TouchReport = { touches: [], drawing: null, ignored: false };
 // 1 is the normal voice.
 const PITCHES = [1, 0.6, 0.5];
 const SPEEDS = [1, 0.9, 0.85];
+const PHRASES = ['Kreni od žute točke!', 'Skoro! Probaj još jednom.', 'Torta!', 'četiri'];
+const VOWELS = ['Ooo', 'O', 'Oo', 'Iii', 'I', 'Ii'];
 
 const toolName = (pen: boolean) => (pen ? 'olovka' : 'prst');
 
@@ -77,13 +79,11 @@ export default function InkTryoutScreen() {
   );
 }
 
-const isOffline = (identifier: string) => !identifier.endsWith('-network');
-
 function VoiceTest() {
   const [voices, setVoices] = useState<Speech.Voice[]>();
   const [failed, setFailed] = useState(false);
-  const [pitch, setPitch] = useState(PITCHES[0]);
-  const [speed, setSpeed] = useState(SPEEDS[0]);
+  const [pitch, setPitch] = useState(PITCH);
+  const [speed, setSpeed] = useState(RATE);
   const [tapped, setTapped] = useState<string>();
 
   useEffect(() => {
@@ -93,38 +93,45 @@ function VoiceTest() {
     );
   }, []);
 
-  // Speaks directly, because say() in src/voice has no pitch or speed.
-  const speak = (line: string, voice?: string) => {
+  // Speaks directly, because say() in src/voice always uses the chosen pitch and speed.
+  const speak = (text: string, voice?: string) => {
     stop();
     if (!voice) return;
-    Speech.speak(voiceLines[line].text, { language: 'hr', voice, pitch, rate: speed });
-    // Android keeps the last pitch and speed, also for say(). This silent line sets them back.
-    Speech.speak('', { language: 'hr', voice, pitch: 1, rate: 1 });
+    Speech.speak(text, { language: 'hr', voice, pitch, rate: speed });
   };
   const tryVoice = (voice: string) => {
     setTapped(voice);
-    speak('step-trace', voice);
+    speak(PHRASES[0], voice);
   };
-  const current = tapped ?? voices?.find((voice) => isOffline(voice.identifier))?.identifier;
+  const current = tapped ?? (voices && chooseVoice(voices));
 
   return (
-    <View style={styles.voices}>
-      <View style={styles.row}>
-        {['step-trace', 'sound-i'].map((line) => (
-          <Button key={line} label={voiceLines[line].text} onPress={() => speak(line, current)} />
-        ))}
-      </View>
+    <ScrollView style={styles.voices} contentContainerStyle={styles.voicesContent}>
+      {[PHRASES, VOWELS].map((texts) => (
+        <View key={texts[0]} style={styles.samples}>
+          {texts.map((text) => (
+            <Pressable
+              key={text}
+              accessibilityRole="button"
+              onPress={() => speak(text, current)}
+              style={styles.sample}
+            >
+              <Text style={styles.sampleText}>{text}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ))}
       <Choice label="Visina" options={PITCHES} value={pitch} onChange={setPitch} />
       <Choice label="Brzina" options={SPEEDS} value={speed} onChange={setSpeed} />
       <Text style={styles.text}>Hrvatski glasovi (dodirni za probu):</Text>
       <Text style={styles.small}>Zadnji odabran: {tapped ?? 'nijedan'}</Text>
-      <ScrollView>
+      <View>
         {failed && <Text style={styles.small}>Popis se ne može učitati.</Text>}
         {voices?.length === 0 && <Text style={styles.small}>Nema nijednog.</Text>}
         {voices?.map(({ identifier }) =>
           !isOffline(identifier) ? (
             <Text key={identifier} style={[styles.small, styles.voice]}>
-              {identifier} (nije dostupan, treba internet)
+              {identifier} (ne koristi se, može tražiti internet)
             </Text>
           ) : (
             <Pressable
@@ -137,8 +144,8 @@ function VoiceTest() {
             </Pressable>
           ),
         )}
-      </ScrollView>
-    </View>
+      </View>
+    </ScrollView>
   );
 }
 
@@ -190,7 +197,11 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 16 },
   text: { fontSize: 22, lineHeight: 32, color: '#12304A' },
   small: { fontSize: 16, lineHeight: 24, color: '#12304A' },
-  voices: { flex: 1, gap: 8 },
+  voices: { flex: 1 },
+  voicesContent: { gap: 8 },
+  samples: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  sample: { padding: 10, borderRadius: 16, backgroundColor: '#12304A' },
+  sampleText: { fontSize: 18, color: '#FFFFFF' },
   voice: { padding: 10, marginBottom: 8 },
   available: { borderRadius: 16, backgroundColor: '#FFFFFF' },
   choiceLabel: { width: 72, paddingVertical: 6 },

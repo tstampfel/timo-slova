@@ -34,10 +34,11 @@ export const voiceLines: Record<string, VoiceLine> = {
   // End of a letter
   'letter-done': { text: 'Bravo!' },
 
-  // Sounds, not letter names
-  'sound-i': { text: 'Iii' },
+  // Sounds, not letter names. The name of a vowel is also its sound, so the tablet voice reads one
+  // letter: it says "Ooo" as "ou". If no spelling sounds right, make the line recordedOnly.
+  'sound-i': { text: 'Iii', spoken: 'I' },
   'sound-t': { text: 'Ttt', recordedOnly: true },
-  'sound-o': { text: 'Ooo' },
+  'sound-o': { text: 'Ooo', spoken: 'O' },
 
   // A finished letter turns into a word
   'word-iglu': { text: 'I kao IGLU!', spoken: 'I kao iglu!' },

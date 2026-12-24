@@ -15,7 +15,7 @@ An offline Android tablet game that teaches young children to handwrite Croatian
 - Handwriting is checked with geometry, not machine learning.
 - Timo is drawn in code with Skia, not Rive.
 - Timo is a tin toy robot: riveted metal plates, cog wheels, spring antenna, hose arms, claw hands. His cogs turn all the time, faster when he thinks or cheers, and stop when he sleeps.
-- Timo speaks recorded lines. `expo-speech` is only a stand-in for lines not recorded yet.
+- Timo speaks with the tablet's offline Croatian voice at normal pitch. No voice service. A file in `assets/voice/` still wins. See Voice.
 - Microphone permission stays off (`recordAudioAndroid: false` in the expo-audio plugin).
 - No "wrong" sound, no timer, no lives. A miss gives more help.
 - Keep it simple: no state library, no database, no game engine.
@@ -168,6 +168,14 @@ In `say`, the reserved ID `glyph-sound` stands for the sound of the current glyp
 ## Voice
 
 Line IDs map to a text and one or more recordings; never play the same version twice in a row. A build script (later) trims, levels and slightly pitches the recordings and saves a loudness curve that drives Timo's mouth.
+
+Lines without a recording are spoken by the tablet (`expo-speech`):
+
+- `hr-hr-x-hra-local` first, then `hr-hr-x-hrb-local`, then any other offline Croatian voice. All at normal pitch and speed, without a robot effect: the owner found a deeper, slower voice too robotic. See `src/voice/tabletVoice.ts`.
+- Why this voice: it is free, already on the tablet and works offline. The Samsung engine has no Croatian voice.
+- Only voices ending in `-local` are used. Others, such as `hr-HR-language`, may go online. Without an offline Croatian voice Timo stays silent.
+- Recordings are played as they are. The app never adds effects.
+- The tablet never says a letter name. For a consonant the child hears only the word ("Torta!"). For a vowel it reads the single letter, because its name is also its sound. If no spelling sounds right, the sound stays silent and only the word is heard: a wrong sound is worse than none.
 
 Lines avoid forms that only fit a boy or a girl.
 
