@@ -4,6 +4,7 @@ import * as Speech from 'expo-speech';
 import { voiceLines } from '../../content/voice-lines';
 import { pickNext } from './pick';
 import { recordings } from './recordings';
+import { chooseVoice, PITCH, RATE } from './robot';
 
 // Longer than any line. After it a line counts as over, so a voice that never reports its end
 // cannot stop the lesson.
@@ -82,17 +83,17 @@ function play(id: string, sources: number[], end: () => void) {
 async function speak(text: string, end: () => void) {
   const line = current;
   const voices = await Speech.getAvailableVoicesAsync();
-  // Without this check Android would read Croatian text with the device's own language.
-  // Voices named '-network' send the text online, and the app is offline.
-  const voice = voices.find(
-    (v) => v.language.startsWith('hr') && !v.identifier.endsWith('-network'),
-  );
+  // Without a Croatian voice Android would read the text with the device's own language.
+  const voice = chooseVoice(voices);
   if (line !== current) return;
   if (!voice) return end();
   // 'hr', not 'hr-HR': expo-speech rejects a region here and uses the device language.
   Speech.speak(text, {
     language: 'hr',
-    voice: voice.identifier,
+    voice,
+    // On every call, because Android keeps the last values.
+    pitch: PITCH,
+    rate: RATE,
     onDone: end,
     onStopped: end,
     onError: end,

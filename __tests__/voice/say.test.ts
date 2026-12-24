@@ -2,6 +2,7 @@ import { createAudioPlayer } from 'expo-audio';
 import * as Speech from 'expo-speech';
 
 import type * as VoiceModule from '../../src/voice';
+import { PITCH, RATE } from '../../src/voice/robot';
 
 const mockCalls: string[] = [];
 const mockRecordings = new Map<string, number[]>();
@@ -95,6 +96,20 @@ test('without a recording, speaks the text with the Croatian voice', async () =>
   );
 });
 
+// Android keeps the last pitch and rate, so a call without them could sound different.
+test('every spoken line gets the pitch and rate of the robot', async () => {
+  await voice.sayAll(['bravo', 'sound-o', 'word-torta'], () => {});
+  const options = jest.mocked(Speech.speak).mock.calls.map((call) => call[1]);
+  expect(options).toHaveLength(3);
+  for (const option of options) expect(option).toMatchObject({ pitch: PITCH, rate: RATE });
+});
+
+test('a vowel sound is read as a single letter', async () => {
+  await voice.say('sound-o');
+  await voice.say('sound-i');
+  expect(mockCalls.filter((call) => call.startsWith('speak'))).toEqual(['speak O', 'speak I']);
+});
+
 test('a recorded-only line without a recording makes no speech call', async () => {
   await voice.say('sound-t');
   expect(Speech.speak).not.toHaveBeenCalled();
@@ -137,6 +152,10 @@ test.each([
   [
     'only an online Croatian voice',
     async () => [{ ...croatian, identifier: 'hr-hr-x-hra-network' }],
+  ],
+  [
+    'a Croatian voice that may be online',
+    async () => [{ ...croatian, identifier: 'hr-HR-language' }],
   ],
   ['no voices', async () => []],
   ['a broken speech engine', () => Promise.reject(new Error('no engine'))],
