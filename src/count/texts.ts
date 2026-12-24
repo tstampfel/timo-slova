@@ -12,9 +12,8 @@ export function titleText(value: number): string {
 }
 
 export function sideText(value: number): string {
-  const intro = `Ovo je broj ${value}!`;
-  if (value === 0) return `${intro}\n${voiceLines[ZERO_LINE].text}`;
-  return `${intro} Sad stavi toliko kotačića na ploču.`;
+  if (value === 0) return `Ovo je broj 0!\n${voiceLines[ZERO_LINE].text}`;
+  return voiceLines[`count-${value}`].text;
 }
 
 export function bubbleText(value: number, placed: number): string {
@@ -25,8 +24,10 @@ export function bubbleText(value: number, placed: number): string {
   return placed === value ? `${counted}! Bravo!` : `${counted}… Još!`;
 }
 
-/** What Timo says when this many cogs are on the board: the voice line ID, or nothing. */
-export function countSound(value: number, placed: number): string | undefined {
-  if (value === 0) return ZERO_LINE;
-  return placed === 0 ? undefined : numbers[placed].sound;
+/** What Timo says when this many cogs are on the board: voice line IDs, said in order. */
+export function countLines(value: number, placed: number): string[] {
+  if (value === 0) return [ZERO_LINE];
+  if (placed === 0) return [`count-${value}`];
+  const { sound } = numbers[placed];
+  return placed === value ? [sound, 'bravo'] : [sound];
 }

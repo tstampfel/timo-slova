@@ -3,11 +3,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { countedAll, pegCount, placeCog } from '../engine/counting';
+import { finishNumber } from '../storage/currentProgress';
 import { Timo } from '../timo/Timo';
-import { say, stop } from '../voice';
+import { sayAll, stop } from '../voice';
+import { useAway } from '../voice/useAway';
 import { NumberCard } from './NumberCard';
 import { Pegboard } from './Pegboard';
-import { bubbleText, countSound, sideText, titleText } from './texts';
+import { bubbleText, countLines, sideText, titleText } from './texts';
 
 // Sizes and colours from docs/design/Brojevi.dc.html, on its 1280 x 800 screen.
 // The tablet's navigation bar covers the bottom 60, so everything that matters ends above 740.
@@ -16,15 +18,20 @@ import { bubbleText, countSound, sideText, titleText } from './texts';
 export function CountingScreen({ value, onHome }: { value: number; onHome: () => void }) {
   const [cogs, setCogs] = useState<number[]>([]);
   const placed = cogs.length;
+  const counted = countedAll(cogs, value);
   const twoRows = pegCount(value) > 5;
   const place = useCallback((peg: number) => setCogs((now) => placeCog(now, peg, value)), [value]);
 
+  const away = useAway();
   useEffect(() => {
-    const sound = countSound(value, placed);
-    if (sound) say(sound);
-  }, [value, placed]);
+    if (away) return; // said again from the start when the child comes back
+    sayAll(countLines(value, placed));
+    return stop;
+  }, [value, placed, away]);
 
-  useEffect(() => stop, []);
+  useEffect(() => {
+    if (counted) finishNumber(value);
+  }, [counted, value]);
 
   return (
     <View style={styles.screen}>
@@ -55,7 +62,7 @@ export function CountingScreen({ value, onHome }: { value: number; onHome: () =>
         </Text>
       </View>
       <View style={styles.timo}>
-        <Timo mood={countedAll(cogs, value) ? 'cheer' : 'show'} letter={String(value)} />
+        <Timo mood={counted ? 'cheer' : 'show'} letter={String(value)} />
       </View>
       <View style={styles.main}>
         <View style={styles.top}>

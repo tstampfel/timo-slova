@@ -82,11 +82,11 @@ function part(id: string, start: (end: () => void) => Promise<void>): Promise<vo
 }
 
 /** Says the lines one after the other. A new line, a new list or stop() ends the whole list. */
-export async function sayAll(ids: string[], onLine: (id: string) => void): Promise<void> {
+export async function sayAll(ids: string[], onLine?: (id: string) => void): Promise<void> {
   for (const id of ids) {
     const over = say(id);
     const line = current;
-    onLine(id);
+    onLine?.(id);
     await over;
     if (line !== current) return;
   }
