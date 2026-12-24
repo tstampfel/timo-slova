@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -48,6 +48,10 @@ export default function StartScreen() {
           onPress={() => router.navigate('/numbers')}
         />
       </View>
+      {/* TEMPORARY (#32): #10 removes this link and app/ink-tryout.tsx. */}
+      <Link href="/ink-tryout" style={styles.tryout}>
+        Proba pisanja
+      </Link>
     </View>
   );
 }
@@ -129,4 +133,6 @@ const styles = StyleSheet.create({
   doorLabel: { fontFamily: 'Baloo2_700Bold', fontSize: 64, lineHeight: 72 },
   // His raised claws reach past this box into the gaps, so nothing here may clip.
   timo: { width: 280, marginTop: 66 },
+  // The tablet's navigation bar covers the bottom 60.
+  tryout: { position: 'absolute', right: 24, bottom: 68, padding: 16, fontSize: 20 },
 });
