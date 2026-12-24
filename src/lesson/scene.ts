@@ -15,7 +15,7 @@ export type Scene = {
   shown: LessonState; // what the card shows: behind `lesson` until Timo or the pause is done
   lines: Point[][]; // accepted strokes of the shown step
   // Why the card takes no ink. demo, replay and together: Timo is drawing. finished: the whole
-  // letter stays on the card for a moment before the next step.
+  // letter stays on the card for a moment before the next step or the reward.
   busy: 'demo' | 'replay' | 'together' | 'finished' | null;
   mood: Mood;
   say: string[]; // a new array is a new list to say
@@ -53,6 +53,8 @@ export function nextScene(scene: Scene, event: SceneEvent): Scene {
       return scene.busy === 'demo' || scene.busy === 'replay' ? afterDemo(scene) : scene;
     case 'pauseOver':
       if (scene.busy !== 'finished') return scene;
+      // The reward picture is drawn with the ink of the last step.
+      if (scene.lesson.done) return { ...scene, busy: null };
       return { ...scene, busy: null, shown: scene.lesson, lines: [] };
     case 'listen':
       return scene.busy ? scene : { ...scene, say: ['glyph-sound'] };
@@ -83,18 +85,29 @@ function afterDemo(scene: Scene): Scene {
 /** The stroke they drew together counts as written. The engine has already moved on. */
 function afterTogether(scene: Scene): Scene {
   const { glyph, lesson, shown } = scene;
-  const accepted = accept(scene, pathToPoints(glyph.strokes[shown.stroke].path));
+  const line = pathToPoints(glyph.strokes[shown.stroke].path);
   if (lesson.done) {
     const { mood, say = [] } = reactionFor({ type: 'strokeDone' }, lesson);
-    return { ...accepted, mood, say };
+    return accept({ ...scene, mood, say }, line);
   }
+  const accepted = accept(scene, line);
   return lesson.step === shown.step ? accepted : { ...accepted, say: [`step-${lesson.step}`] };
 }
 
 /** Keeps the line. After the last stroke of a step the letter stays on the card for a moment. */
 function accept(scene: Scene, line: Point[]): Scene {
-  const { lesson, shown } = scene;
+  const { glyph, lesson, shown } = scene;
   const lines = [...scene.lines, line];
+  if (lesson.done && glyph.words.length > 0) {
+    const say = [...scene.say, wordLine(glyph.words[0])];
+    return { ...scene, lines, busy: 'finished', shown: lesson, say };
+  }
   if (!lesson.done && lesson.step !== shown.step) return { ...scene, lines, busy: 'finished' };
   return { ...scene, lines, busy: null, shown: lesson };
+}
+
+/** The voice line of a word: 'MAČKA' is said by 'word-macka'. */
+export function wordLine(word: string): string {
+  const plain = word.toLowerCase().replaceAll('đ', 'd').normalize('NFD');
+  return `word-${plain.replace(/[^a-z]/g, '')}`;
 }

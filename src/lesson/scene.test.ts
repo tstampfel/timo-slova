@@ -3,7 +3,7 @@ import { digits } from '../../content/numbers';
 import { voiceLines } from '../../content/voice-lines';
 import { pathToPoints } from '../strokes/path';
 import type { Glyph, Point } from '../types';
-import { nextScene, type Scene, type SceneEvent, startScene, takesInk } from './scene';
+import { nextScene, type Scene, type SceneEvent, startScene, takesInk, wordLine } from './scene';
 
 const glyph = (id: string): Glyph => [...letters, ...digits].find((one) => one.id === id)!;
 const shown: SceneEvent = { type: 'shown' };
@@ -52,7 +52,12 @@ test('the lesson starts with Timo drawing, and the child cannot', () => {
   expect(takesInk(trace)).toBe(true);
 });
 
-test.each(['I', 'T', 'O', '4'])('%s goes through all four steps to the end', (id) => {
+test.each([
+  ['I', ['glyph-sound', 'letter-done', 'word-iglu']],
+  ['T', ['glyph-sound', 'letter-done', 'word-torta']],
+  ['O', ['glyph-sound', 'letter-done', 'word-oko']],
+  ['4', ['glyph-sound', 'letter-done']], // a digit has no word
+])('%s goes through all four steps to the end', (id, say) => {
   let scene = startScene(glyph(id));
   const steps = [scene.shown.step];
   scene = after(scene, shown);
@@ -61,7 +66,7 @@ test.each(['I', 'T', 'O', '4'])('%s goes through all four steps to the end', (id
     scene = after(write(scene), pauseOver);
   }
   expect(steps).toEqual(['watch', 'trace', 'help', 'alone']);
-  expect(scene).toMatchObject({ mood: 'cheer', say: ['glyph-sound', 'letter-done'], busy: null });
+  expect(scene).toMatchObject({ mood: 'cheer', say, busy: null });
   expect(scene.lines).toHaveLength(glyph(id).strokes.length);
   expect(takesInk(scene)).toBe(false);
 });
@@ -126,9 +131,27 @@ test('when the last stroke is drawn together, the ending waits for the drawing',
   expect(together).toMatchObject({ busy: 'together', mood: 'show', say: ['help-together'] });
 
   const end = after(together, shown);
-  expect(end).toMatchObject({ busy: null, mood: 'cheer', say: ['glyph-sound', 'letter-done'] });
+  const say = ['glyph-sound', 'letter-done', 'word-iglu'];
+  expect(end).toMatchObject({ busy: 'finished', mood: 'cheer', say });
   expect(end.lines).toHaveLength(1);
   expect(takesInk(end)).toBe(false);
+});
+
+test('the last letter stays for a moment too, and its ink is kept for the picture', () => {
+  const written = write(at('I', 'alone'));
+  expect(written).toMatchObject({ busy: 'finished', lesson: { done: true } });
+  const end = after(written, pauseOver);
+  expect(end.busy).toBeNull();
+  expect(end.lines).toBe(written.lines);
+  expect(end.say).toBe(written.say); // not said again
+});
+
+test.each([
+  ['IGLU', 'word-iglu'],
+  ['MAČKA', 'word-macka'],
+  ['ĐAK', 'word-dak'],
+])('the line of %s is %s', (word, line) => {
+  expect(wordLine(word)).toBe(line);
 });
 
 test('the sound can be heard again, also after the end, but not while Timo draws', () => {
@@ -149,7 +172,9 @@ test('events that come too late change nothing', () => {
 test('every line that can be said exists', () => {
   const steps = ['step-watch', 'step-trace', 'step-help', 'step-alone'];
   const sounds = letters.map(({ sound }) => sound);
-  expect(Object.keys(voiceLines)).toEqual(expect.arrayContaining([...steps, ...sounds]));
+  const words = letters.map((letter) => wordLine(letter.words[0]));
+  const lines = [...steps, ...sounds, ...words];
+  expect(Object.keys(voiceLines)).toEqual(expect.arrayContaining(lines));
 });
 
 // Lines that must not pass at the chosen tolerance.
