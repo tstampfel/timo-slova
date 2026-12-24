@@ -8,9 +8,12 @@ import { BOX, OVERHANG, POSES } from './poses';
 import { Robot } from './Robot';
 
 // Draws the real robot with Skia's web build, so no device is needed.
-jest.mock('@shopify/react-native-skia', () =>
-  jest.requireActual('@shopify/react-native-skia/lib/commonjs/headless'),
-);
+// Paint is left out on purpose: nested paints are drawn in another order on Android than here,
+// so a robot that uses one could pass these tests and still look wrong on the tablet.
+jest.mock('@shopify/react-native-skia', () => ({
+  ...jest.requireActual('@shopify/react-native-skia/lib/commonjs/headless'),
+  Paint: undefined,
+}));
 // Jest resolves files for native, where Skia would look for its native module.
 jest.mock('@shopify/react-native-skia/lib/commonjs/sksg/Container', () =>
   jest.requireActual('@shopify/react-native-skia/lib/commonjs/sksg/Container.js'),

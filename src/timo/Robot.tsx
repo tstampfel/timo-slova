@@ -2,7 +2,6 @@ import {
   Circle,
   DashPathEffect,
   Group,
-  Paint,
   Path,
   RoundedRect,
   Text,
@@ -84,21 +83,15 @@ export function Robot({ mood, letter, font, turn, blinking }: RobotProps) {
       <Outlined path="M174 290 V286 Q174 270 148 270 Q128 270 128 286 V290 Z" color={RED} />
 
       <Cog path={EAR_COG} x={36} y={108} turn={turn} ratio={0.5} color={BRASS}>
-        <Circle r={8} color="#8A5A12">
-          <Paint style="stroke" strokeWidth={3} color={OUTLINE} />
-        </Circle>
+        <Disc cx={0} cy={0} r={8} color="#8A5A12" outlineWidth={3} />
       </Cog>
       <Cog path={EAR_COG} x={204} y={108} turn={turn} ratio={-0.5} color={BRASS}>
-        <Circle r={8} color="#8A5A12">
-          <Paint style="stroke" strokeWidth={3} color={OUTLINE} />
-        </Circle>
+        <Disc cx={0} cy={0} r={8} color="#8A5A12" outlineWidth={3} />
       </Cog>
 
       {/* Spring antenna and lamp */}
       <Line path="M120 52 L112 46 L128 41 L112 36 L128 31 L120 26" color={OUTLINE} width={4} />
-      <Circle cx={120} cy={16} r={12} color={pose.lamp}>
-        <Paint style="stroke" strokeWidth={4} color={OUTLINE} />
-      </Circle>
+      <Disc cx={120} cy={16} r={12} color={pose.lamp} outlineWidth={4} />
 
       {/* Neck, body and head */}
       <Plate x={100} y={158} width={40} height={24} color={STEEL} />
@@ -114,20 +107,14 @@ export function Robot({ mood, letter, font, turn, blinking }: RobotProps) {
 
       {EYES.map((eye) => (
         <Group key={eye.x}>
-          <Circle cx={eye.x} cy={104} r={26} color={BRASS}>
-            <Paint style="stroke" strokeWidth={4} color={OUTLINE} />
-          </Circle>
-          <Circle cx={eye.x} cy={104} r={18.5} color="#FFFFFF">
-            <Paint style="stroke" strokeWidth={3} color={OUTLINE} />
-          </Circle>
+          <Disc cx={eye.x} cy={104} r={26} color={BRASS} outlineWidth={4} />
+          <Disc cx={eye.x} cy={104} r={18.5} color="#FFFFFF" outlineWidth={3} />
           <Group opacity={openOpacity}>
             <Circle cx={eye.x + gaze.x} cy={104 + gaze.y} r={9.5} color={NAVY} />
             <Circle cx={eye.x + 3 + gaze.x} cy={100 + gaze.y} r={3.2} color="#FFFFFF" />
           </Group>
           <Group opacity={shutOpacity}>
-            <Circle cx={eye.x} cy={104} r={18.5} color="#DDE6EB">
-              <Paint style="stroke" strokeWidth={3} color={OUTLINE} />
-            </Circle>
+            <Disc cx={eye.x} cy={104} r={18.5} color="#DDE6EB" outlineWidth={3} />
             <Line path={pose.eyesShut === 'up' ? eye.up : eye.down} color={OUTLINE} width={6} />
           </Group>
         </Group>
@@ -228,13 +215,34 @@ function Cog({ path, x, y, turn, ratio, offset = 0, color, outlineWidth, childre
   );
 }
 
+// Fill and outline are always two shapes. With a nested <Paint> the outline is drawn before the
+// fill on Android but after it in the tests, so the fill would cover half of it on the tablet.
+
 type OutlinedProps = { path: string; color: string; outlineWidth?: number };
 
 function Outlined({ path, color, outlineWidth = 4 }: OutlinedProps) {
   return (
-    <Path path={path} color={color}>
-      <Paint style="stroke" strokeJoin="round" strokeWidth={outlineWidth} color={OUTLINE} />
-    </Path>
+    <>
+      <Path path={path} color={color} />
+      <Path
+        path={path}
+        style="stroke"
+        strokeJoin="round"
+        strokeWidth={outlineWidth}
+        color={OUTLINE}
+      />
+    </>
+  );
+}
+
+type DiscProps = { cx: number; cy: number; r: number; color: string; outlineWidth: number };
+
+function Disc({ color, outlineWidth, ...circle }: DiscProps) {
+  return (
+    <>
+      <Circle {...circle} color={color} />
+      <Circle {...circle} style="stroke" strokeWidth={outlineWidth} color={OUTLINE} />
+    </>
   );
 }
 
@@ -248,11 +256,19 @@ type PlateProps = {
   outline?: string;
 };
 
-function Plate({ outline = OUTLINE, r = 0, ...rect }: PlateProps) {
+function Plate({ color, outline = OUTLINE, r = 0, ...rect }: PlateProps) {
   return (
-    <RoundedRect {...rect} r={r}>
-      <Paint style="stroke" strokeJoin="round" strokeWidth={4} color={outline} />
-    </RoundedRect>
+    <>
+      <RoundedRect {...rect} r={r} color={color} />
+      <RoundedRect
+        {...rect}
+        r={r}
+        style="stroke"
+        strokeJoin="round"
+        strokeWidth={4}
+        color={outline}
+      />
+    </>
   );
 }
 
