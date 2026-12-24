@@ -1,0 +1,76 @@
+import { ExpoRoot, Stack } from 'expo-router';
+import { act } from 'react';
+import { createRoot, type Root } from 'test-renderer'; // comes with jest-expo
+
+import CountRoute from '../app/count/[value]';
+import NumbersScreen from '../app/numbers';
+import { freshProgress } from '../src/storage/progress';
+
+// The real map and router. Only the drawings, the counting screen and the storage are replaced.
+let mockOpened: { value: number; onHome: () => void } | undefined;
+jest.mock('../src/count/CountingScreen', () => ({
+  CountingScreen: (props: typeof mockOpened) => {
+    mockOpened = props;
+    return null;
+  },
+}));
+jest.mock('../src/timo/BobbingTimo', () => ({ BobbingTimo: () => null }));
+jest.mock('@shopify/react-native-skia', () => ({
+  Canvas: () => null,
+  Group: () => null,
+  Path: () => null,
+}));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+let mockProgress: ReturnType<typeof freshProgress>;
+jest.mock('../src/storage/currentProgress', () => ({ currentProgress: async () => mockProgress }));
+
+const routes: Record<string, { default: () => React.ReactNode }> = {
+  './_layout.tsx': { default: () => <Stack screenOptions={{ headerShown: false }} /> },
+  './numbers.tsx': { default: NumbersScreen },
+  './count/[value].tsx': { default: CountRoute },
+};
+const context = Object.assign((id: string) => routes[id], {
+  keys: () => Object.keys(routes),
+  resolve: (id: string) => id,
+  id: 'app',
+});
+
+let root: Root;
+
+const labelled = (label: string) =>
+  root.container.queryAll((node) => node.props.accessibilityLabel === label);
+const numberButtons = () =>
+  root.container
+    .queryAll((node) => node.props.accessibilityRole === 'button')
+    .map((node) => node.props.accessibilityLabel)
+    .filter((label) => label.startsWith('Broj '));
+
+beforeEach(async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  mockOpened = undefined;
+  mockProgress = { ...freshProgress(), numbers: [1, 2] };
+  root = createRoot();
+  await act(async () => root.render(<ExpoRoot context={context} location="/numbers" />));
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+});
+
+test('all numbers are shown, but only done ones and the next one are buttons', () => {
+  for (let value = 0; value <= 10; value++) expect(labelled(`Broj ${value}`)).toHaveLength(1);
+  expect(numberButtons()).toEqual(['Broj 1', 'Broj 2', 'Broj 3']);
+});
+
+test.each([1, 3])('one tap opens %i', async (value) => {
+  await act(async () => labelled(`Broj ${value}`)[0].props.onClick());
+  expect(mockOpened?.value).toBe(value);
+});
+
+test('coming back shows what was counted in the meantime', async () => {
+  await act(async () => labelled('Broj 3')[0].props.onClick());
+  mockProgress.numbers.push(3); // the same object, as in the real storage
+  await act(async () => mockOpened?.onHome());
+  expect(numberButtons()).toEqual(['Broj 1', 'Broj 2', 'Broj 3', 'Broj 4']);
+});
