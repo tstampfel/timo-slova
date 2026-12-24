@@ -6,8 +6,6 @@
     "version": "1.0.0",
     "platforms": ["android"],
     "orientation": "landscape",
-    "userInterfaceStyle": "light",
-    "backgroundColor": "#BFE4F2",
     "android": {
       "package": "com.timoslova.app"
     },
@@ -25,7 +23,9 @@
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": false
         }
-      ]
+      ],
+      "expo-asset",
+      "./plugins/with-game-category"
     ]
   }
 }
