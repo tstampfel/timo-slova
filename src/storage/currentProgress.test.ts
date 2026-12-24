@@ -1,0 +1,83 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import type { Progress } from '../types';
+import type * as CurrentProgress from './currentProgress';
+import { freshProgress, loadProgress, saveProgress } from './progress';
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+const saved: Progress = {
+  ...freshProgress(),
+  glyphs: { I: { done: true, missesPerStroke: [4], lastSeen: '2030-01-02T10:00:00.000Z' } },
+  words: ['MAMA'],
+};
+const later = new Date('2030-01-03T08:30:00.000Z');
+const unreadable = () => Promise.reject(new Error('unreadable'));
+
+/** The module as it is after the app has started again. */
+function startApp(): typeof CurrentProgress {
+  let app!: typeof CurrentProgress;
+  jest.isolateModules(() => {
+    // The same storage for every start, as on the tablet.
+    jest.doMock('@react-native-async-storage/async-storage', () => AsyncStorage);
+    app = jest.requireActual('./currentProgress');
+  });
+  return app;
+}
+
+beforeEach(() => AsyncStorage.clear());
+
+test('a finished letter is saved with its misses and the time in UTC', async () => {
+  await startApp().finishGlyph('T', [0, 2], later);
+  expect((await loadProgress()).glyphs).toEqual({
+    T: { done: true, missesPerStroke: [0, 2], lastSeen: '2030-01-03T08:30:00.000Z' },
+  });
+});
+
+test('a review replaces the misses, stays done and leaves the rest alone', async () => {
+  await saveProgress(saved);
+  await startApp().finishGlyph('I', [1], later);
+  expect(await loadProgress()).toEqual({
+    ...saved,
+    glyphs: { I: { done: true, missesPerStroke: [1], lastSeen: later.toISOString() } },
+  });
+});
+
+test('letters finished in one run and in the next are all kept', async () => {
+  const first = startApp();
+  await Promise.all([first.finishGlyph('I', [0], later), first.finishGlyph('T', [0, 0], later)]);
+  await startApp().finishGlyph('O', [0], later);
+  expect(Object.keys((await loadProgress()).glyphs)).toEqual(['I', 'T', 'O']);
+});
+
+test('one failed read is tried again', async () => {
+  await saveProgress(saved);
+  jest.mocked(AsyncStorage.getItem).mockImplementationOnce(unreadable);
+  await startApp().finishGlyph('T', [0, 0], later);
+  expect(Object.keys((await loadProgress()).glyphs)).toEqual(['I', 'T']);
+});
+
+test('after two failed reads nothing is saved in that run, but it is remembered', async () => {
+  await saveProgress(saved);
+  jest
+    .mocked(AsyncStorage.getItem)
+    .mockImplementationOnce(unreadable)
+    .mockImplementationOnce(unreadable);
+  const app = startApp();
+  await app.finishGlyph('T', [0, 0], later);
+  await app.finishGlyph('O', [3], later);
+  expect(Object.keys((await app.currentProgress()).glyphs)).toEqual(['T', 'O']);
+  expect(await loadProgress()).toEqual(saved);
+});
+
+test('a failed save does not reject, and the next one saves everything', async () => {
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  const app = startApp();
+  jest.mocked(AsyncStorage.setItem).mockRejectedValueOnce(new Error('full'));
+  await app.finishGlyph('I', [0], later);
+  await app.finishGlyph('T', [0, 0], later);
+  expect(Object.keys((await loadProgress()).glyphs)).toEqual(['I', 'T']);
+  warn.mockRestore();
+});

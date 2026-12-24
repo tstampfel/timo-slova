@@ -6,6 +6,7 @@ import {
   cancelAnimation,
   Easing,
   ReduceMotion,
+  type SharedValue,
   useDerivedValue,
   useReducedMotion,
   useSharedValue,
@@ -13,7 +14,7 @@ import {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import type { Glyph, LessonState } from '../types';
+import type { Glyph, LessonState, Stroke } from '../types';
 import { Arrow, CARD, Demo, Letter, StartDot, WritingLines } from './GuideDrawings';
 import { guidesFor } from './guides';
 import { writingSquare } from './ink';
@@ -21,17 +22,29 @@ import { WritingCanvas } from './WritingCanvas';
 
 const DEMO_STROKE_MS = 900;
 
-type Props = Pick<ComponentProps<typeof WritingCanvas>, 'lines' | 'onLine' | 'style'> & {
+type Props = Omit<ComponentProps<typeof WritingCanvas>, 'drawing'> & {
   glyph: Glyph;
   lesson: Pick<LessonState, 'step' | 'stroke' | 'misses'>;
-  onDemoDone: () => void; // the whole letter has been drawn in the watch step
+  takesInk: boolean;
+  drawing: SharedValue<boolean>;
+  showStroke: boolean; // Timo draws the current stroke; not for the watch step
+  onShown: () => void; // Timo has drawn the letter in the watch step, or the stroke of showStroke
 };
 
 /**
  * The writing card with the help for each lesson step. Keep it mounted for a whole lesson, like
  * WritingCanvas. The guides have their own canvases, so moving the pen never redraws them.
  */
-export function LessonCanvas({ glyph, lesson, onDemoDone, lines, onLine, style }: Props) {
+export function LessonCanvas({
+  glyph,
+  lesson,
+  showStroke,
+  onShown,
+  takesInk,
+  drawing,
+  style,
+  ...ink
+}: Props) {
   const { step, stroke, misses } = lesson;
   const guides = guidesFor(step, misses);
   const current = glyph.strokes[stroke];
@@ -48,8 +61,8 @@ export function LessonCanvas({ glyph, lesson, onDemoDone, lines, onLine, style }
     ];
   });
 
-  // The dot and the arrow step aside while the child draws.
-  const drawing = useSharedValue(false);
+  // The dot and the arrow step aside while the child draws. They say "your turn", so they are not
+  // there at all while the card takes no ink.
   const pointers = useDerivedValue(() => (drawing.get() ? 0 : 1));
 
   return (
@@ -58,16 +71,21 @@ export function LessonCanvas({ glyph, lesson, onDemoDone, lines, onLine, style }
         <Group transform={fit}>
           <WritingLines />
           {guides.letter && <Letter strokes={glyph.strokes} look={guides.letter} />}
-          {step === 'watch' && <RunningDemo key={glyph.id} glyph={glyph} onDone={onDemoDone} />}
+          {step === 'watch' && <RunningDemo strokes={glyph.strokes} onDone={onShown} />}
         </Group>
       </Canvas>
-      <WritingCanvas lines={lines} onLine={onLine} drawing={drawing} />
+      <WritingCanvas {...ink} takesInk={takesInk} drawing={drawing} />
       {/* Above the ink, because a stroke can start on an accepted one or cross it. */}
       <View style={styles.layer} pointerEvents="none">
         <Canvas style={styles.fill}>
           <Group transform={fit} opacity={pointers}>
-            {guides.arrow && <Arrow stroke={current} />}
-            {guides.dot && <StartDot stroke={current} number={stroke + 1} font={font} />}
+            {takesInk && guides.arrow && <Arrow stroke={current} />}
+            {takesInk && guides.dot && (
+              <StartDot stroke={current} number={stroke + 1} font={font} />
+            )}
+          </Group>
+          <Group transform={fit}>
+            {showStroke && <RunningDemo strokes={[current]} onDone={onShown} />}
           </Group>
         </Canvas>
       </View>
@@ -75,8 +93,8 @@ export function LessonCanvas({ glyph, lesson, onDemoDone, lines, onLine, style }
   );
 }
 
-/** Draws the letter once, stroke by stroke, and leaves it on screen. */
-function RunningDemo({ glyph, onDone }: { glyph: Glyph; onDone: () => void }) {
+/** Draws the strokes once, one after the other, and leaves them on screen. */
+function RunningDemo({ strokes, onDone }: { strokes: Stroke[]; onDone: () => void }) {
   const still = useReducedMotion();
   const progress = useSharedValue(0);
   const latestOnDone = useRef<() => void>(null);
@@ -87,7 +105,7 @@ function RunningDemo({ glyph, onDone }: { glyph: Glyph; onDone: () => void }) {
     };
   }, [onDone]);
 
-  const count = glyph.strokes.length;
+  const count = strokes.length;
   useEffect(() => {
     const done = () => latestOnDone.current?.();
     // Never reduced here: without motion the strokes still appear one by one, in the same time.
@@ -105,7 +123,7 @@ function RunningDemo({ glyph, onDone }: { glyph: Glyph; onDone: () => void }) {
     return () => cancelAnimation(progress);
   }, [count, progress]);
 
-  return <Demo strokes={glyph.strokes} progress={progress} still={still} />;
+  return <Demo strokes={strokes} progress={progress} still={still} />;
 }
 
 const styles = StyleSheet.create({

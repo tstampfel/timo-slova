@@ -1,0 +1,170 @@
+import { letters } from '../../content/letters';
+import { digits } from '../../content/numbers';
+import { voiceLines } from '../../content/voice-lines';
+import { pathToPoints } from '../strokes/path';
+import type { Glyph, Point } from '../types';
+import { nextScene, type Scene, type SceneEvent, startScene, takesInk } from './scene';
+
+const glyph = (id: string): Glyph => [...letters, ...digits].find((one) => one.id === id)!;
+const shown: SceneEvent = { type: 'shown' };
+const pauseOver: SceneEvent = { type: 'pauseOver' };
+const listen: SceneEvent = { type: 'listen' };
+
+const after = (scene: Scene, ...events: SceneEvent[]) => events.reduce(nextScene, scene);
+
+/** The line for the stroke that is expected now. */
+const good = ({ glyph: { strokes }, lesson }: Scene): SceneEvent => ({
+  type: 'line',
+  line: pathToPoints(strokes[lesson.stroke].path),
+});
+const bad: SceneEvent = {
+  type: 'line',
+  line: [
+    { x: 0, y: 200 },
+    { x: 100, y: 200 },
+  ],
+};
+const miss = (scene: Scene, times: number) => {
+  for (let i = 0; i < times; i++) {
+    scene = after(scene, bad);
+    if (scene.busy === 'replay') scene = after(scene, shown);
+  }
+  return scene;
+};
+const write = (scene: Scene) => after(scene, good(scene));
+
+/** T or I at the first stroke of a step, everything before it written well. */
+function at(id: string, step: 'trace' | 'help' | 'alone'): Scene {
+  let scene = after(startScene(glyph(id)), shown);
+  while (scene.shown.step !== step) scene = after(write(scene), pauseOver);
+  return scene;
+}
+
+test('the lesson starts with Timo drawing, and the child cannot', () => {
+  const start = startScene(glyph('T'));
+  expect(start).toMatchObject({ busy: 'demo', say: ['step-watch'], lines: [] });
+  expect(takesInk(start)).toBe(false);
+  expect(after(start, good(start))).toBe(start);
+
+  const trace = after(start, shown);
+  expect(trace.shown.step).toBe('trace');
+  expect(trace.say).toEqual(['glyph-sound', 'step-trace']);
+  expect(takesInk(trace)).toBe(true);
+});
+
+test.each(['I', 'T', 'O', '4'])('%s goes through all four steps to the end', (id) => {
+  let scene = startScene(glyph(id));
+  const steps = [scene.shown.step];
+  scene = after(scene, shown);
+  while (!scene.lesson.done) {
+    if (steps.at(-1) !== scene.shown.step) steps.push(scene.shown.step);
+    scene = after(write(scene), pauseOver);
+  }
+  expect(steps).toEqual(['watch', 'trace', 'help', 'alone']);
+  expect(scene).toMatchObject({ mood: 'cheer', say: ['glyph-sound', 'letter-done'], busy: null });
+  expect(scene.lines).toHaveLength(glyph(id).strokes.length);
+  expect(takesInk(scene)).toBe(false);
+});
+
+test('an accepted stroke stays while the next one is written', () => {
+  const scene = write(at('T', 'trace'));
+  expect(scene.lines).toHaveLength(1);
+  expect(scene.shown).toMatchObject({ step: 'trace', stroke: 1 });
+  expect(takesInk(scene)).toBe(true);
+});
+
+test('the finished letter stays on the card for a moment, without taking ink', () => {
+  const scene = write(at('I', 'trace'));
+  expect(scene).toMatchObject({ busy: 'finished', shown: { step: 'trace' } });
+  expect(scene.lines).toHaveLength(1);
+  expect(scene.say).toEqual(['glyph-sound', 'step-help']);
+  expect(after(scene, good(scene))).toBe(scene);
+
+  const next = after(scene, pauseOver);
+  expect(next).toMatchObject({ busy: null, lines: [], shown: { step: 'help' } });
+  expect(next.say).toBe(scene.say); // not said again
+});
+
+test('a miss leaves no line and gets help', () => {
+  const scene = after(at('T', 'trace'), bad);
+  expect(scene).toMatchObject({ lines: [], busy: null, mood: 'encourage' });
+  expect(scene.say).toEqual(['help-start']);
+  expect(scene.shown.misses).toBe(1);
+});
+
+test('after 2 misses Timo shows the stroke, then it is the child’s turn', () => {
+  const replay = after(miss(at('T', 'help'), 1), bad);
+  expect(replay).toMatchObject({ busy: 'replay', shown: { step: 'help', stroke: 0 } });
+  expect(after(replay, good(replay))).toBe(replay);
+  expect(after(replay, listen)).toBe(replay);
+
+  const turn = after(replay, shown);
+  expect(turn).toMatchObject({ busy: null, say: ['your-turn'], shown: { stroke: 0, misses: 2 } });
+});
+
+test('after 4 misses they draw it together, and the stroke stays', () => {
+  const together = miss(at('T', 'trace'), 4);
+  expect(together).toMatchObject({ busy: 'together', say: ['help-together'], lines: [] });
+  expect(together.shown.stroke).toBe(0); // the stroke Timo draws
+  expect(after(together, good(together))).toBe(together);
+
+  const next = after(together, shown);
+  expect(next).toMatchObject({ busy: null, shown: { step: 'trace', stroke: 1 } });
+  expect(next.lines).toEqual([pathToPoints(glyph('T').strokes[0].path)]);
+  expect(next.say).toBe(together.say); // nothing new to say
+});
+
+test('drawing the last stroke of a step together ends with the line of the new step', () => {
+  const scene = after(miss(at('I', 'help'), 4), shown);
+  expect(scene).toMatchObject({ busy: 'finished', say: ['step-alone'], shown: { step: 'help' } });
+  expect(after(scene, pauseOver)).toMatchObject({ busy: null, shown: { step: 'alone' } });
+});
+
+test('when the last stroke is drawn together, the ending waits for the drawing', () => {
+  const together = miss(at('I', 'alone'), 4);
+  expect(together.lesson).toMatchObject({ done: true, missesPerStroke: [4] });
+  expect(together).toMatchObject({ busy: 'together', mood: 'show', say: ['help-together'] });
+
+  const end = after(together, shown);
+  expect(end).toMatchObject({ busy: null, mood: 'cheer', say: ['glyph-sound', 'letter-done'] });
+  expect(end.lines).toHaveLength(1);
+  expect(takesInk(end)).toBe(false);
+});
+
+test('the sound can be heard again, also after the end, but not while Timo draws', () => {
+  const start = startScene(glyph('O'));
+  expect(after(start, listen)).toBe(start);
+  const trace = at('O', 'trace');
+  expect(after(trace, listen)).toEqual({ ...trace, say: ['glyph-sound'] });
+  // Every tap is a new list, so it is said every time.
+  expect(after(trace, listen, listen).say).not.toBe(after(trace, listen).say);
+});
+
+test('events that come too late change nothing', () => {
+  const scene = at('T', 'trace');
+  expect(after(scene, shown)).toBe(scene);
+  expect(after(scene, pauseOver)).toBe(scene);
+});
+
+test('every line that can be said exists', () => {
+  const steps = ['step-watch', 'step-trace', 'step-help', 'step-alone'];
+  const sounds = letters.map(({ sound }) => sound);
+  expect(Object.keys(voiceLines)).toEqual(expect.arrayContaining([...steps, ...sounds]));
+});
+
+// Lines that must not pass at the chosen tolerance.
+const line = (...points: [number, number][]): Point[] => points.map(([x, y]) => ({ x, y }));
+test.each<[string, string, number, Point[]]>([
+  ['I from the bottom up', 'I', 0, line([50, 100], [50, 0])],
+  ['half an I', 'I', 0, line([50, 0], [50, 60])],
+  ['a slanted I', 'I', 0, line([50, 0], [90, 100])],
+  ['the bar of T from right to left', 'T', 1, line([90, 0], [10, 0])],
+  ['the bar of T from the middle', 'T', 1, line([50, 0], [90, 0])],
+  ['half the bar of T', 'T', 1, line([10, 0], [50, 0])],
+  ['O the other way round', 'O', 0, pathToPoints(letters[2].strokes[0].path).reverse()],
+])('%s is a miss', (_, id, stroke, drawn) => {
+  let scene = at(id, 'trace');
+  if (stroke === 1) scene = write(scene);
+  const next = after(scene, { type: 'line', line: drawn });
+  expect(next.shown).toMatchObject({ stroke, misses: 1 });
+});

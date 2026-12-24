@@ -1,0 +1,100 @@
+// What the lesson screen shows, and how it changes. Joins the stroke checker and the lesson engine
+// with the moments when Timo draws. Pure functions, used as a React reducer.
+import { next, startLesson } from '../engine/lesson';
+import { reactionFor } from '../engine/reactions';
+import { checkStroke } from '../strokes/checkStroke';
+import { pathToPoints } from '../strokes/path';
+import type { Glyph, LessonState, Mood, Point } from '../types';
+
+/** How far the pen may stray, in writing box units. To be tuned on the tablet. */
+export const TOLERANCE = 16;
+
+export type Scene = {
+  glyph: Glyph;
+  lesson: LessonState;
+  shown: LessonState; // what the card shows: behind `lesson` until Timo or the pause is done
+  lines: Point[][]; // accepted strokes of the shown step
+  // Why the card takes no ink. demo, replay and together: Timo is drawing. finished: the whole
+  // letter stays on the card for a moment before the next step.
+  busy: 'demo' | 'replay' | 'together' | 'finished' | null;
+  mood: Mood;
+  say: string[]; // a new array is a new list to say
+};
+
+export type SceneEvent =
+  | { type: 'line'; line: Point[] } // the child has drawn a line
+  | { type: 'shown' } // Timo has drawn, and the line he said with it is over
+  | { type: 'pauseOver' } // the finished letter has been seen
+  | { type: 'listen' }; // the child wants to hear the sound
+
+export function startScene(glyph: Glyph): Scene {
+  const lesson = startLesson(glyph);
+  return {
+    glyph,
+    lesson,
+    shown: lesson,
+    lines: [],
+    busy: 'demo',
+    mood: 'show',
+    say: ['step-watch'],
+  };
+}
+
+export function takesInk({ busy, lesson }: Scene): boolean {
+  return busy === null && !lesson.done;
+}
+
+export function nextScene(scene: Scene, event: SceneEvent): Scene {
+  switch (event.type) {
+    case 'line':
+      return takesInk(scene) ? afterLine(scene, event.line) : scene;
+    case 'shown':
+      if (scene.busy === 'together') return afterTogether(scene);
+      return scene.busy === 'demo' || scene.busy === 'replay' ? afterDemo(scene) : scene;
+    case 'pauseOver':
+      if (scene.busy !== 'finished') return scene;
+      return { ...scene, busy: null, shown: scene.lesson, lines: [] };
+    case 'listen':
+      return scene.busy ? scene : { ...scene, say: ['glyph-sound'] };
+  }
+}
+
+function afterLine(scene: Scene, line: Point[]): Scene {
+  const { glyph, lesson } = scene;
+  const result = checkStroke(line, glyph.strokes[lesson.stroke], TOLERANCE);
+  const { state, reaction } = next(lesson, { type: 'STROKE', result });
+  const { mood, say = [] } = reaction;
+
+  if (result.ok) return accept({ ...scene, lesson: state, mood, say }, line);
+  if (reaction.drawTogether) {
+    // The cheer for a finished letter waits until the stroke is drawn.
+    return { ...scene, lesson: state, busy: 'together', mood: state.done ? 'show' : mood, say };
+  }
+  const busy = reaction.replayStroke ? 'replay' : null;
+  return { ...scene, lesson: state, shown: state, busy, mood, say };
+}
+
+function afterDemo(scene: Scene): Scene {
+  const { state, reaction } = next(scene.lesson, { type: 'DEMO_DONE' });
+  const { mood, say = [] } = reaction;
+  return { ...scene, lesson: state, shown: state, busy: null, mood, say };
+}
+
+/** The stroke they drew together counts as written. The engine has already moved on. */
+function afterTogether(scene: Scene): Scene {
+  const { glyph, lesson, shown } = scene;
+  const accepted = accept(scene, pathToPoints(glyph.strokes[shown.stroke].path));
+  if (lesson.done) {
+    const { mood, say = [] } = reactionFor({ type: 'strokeDone' }, lesson);
+    return { ...accepted, mood, say };
+  }
+  return lesson.step === shown.step ? accepted : { ...accepted, say: [`step-${lesson.step}`] };
+}
+
+/** Keeps the line. After the last stroke of a step the letter stays on the card for a moment. */
+function accept(scene: Scene, line: Point[]): Scene {
+  const { lesson, shown } = scene;
+  const lines = [...scene.lines, line];
+  if (!lesson.done && lesson.step !== shown.step) return { ...scene, lines, busy: 'finished' };
+  return { ...scene, lines, busy: null, shown: lesson };
+}
