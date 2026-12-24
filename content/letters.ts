@@ -146,6 +146,7 @@ export const letters: Glyph[] = [
     id: 'R',
     kind: 'letter',
     sound: 'sound-r',
+    // Placeholder: order and direction have no source yet.
     strokes: [
       { path: 'M26 0 V100' }, // the stem, down
       { path: 'M26 0 H46 C62 0 72 9 72 24 C72 39 62 48 46 48 H26' }, // from the same start, the bowl
@@ -157,6 +158,7 @@ export const letters: Glyph[] = [
     id: 'P',
     kind: 'letter',
     sound: 'sound-p',
+    // Placeholder: order and direction have no source yet.
     strokes: [
       { path: 'M26 0 V100' }, // the stem, down
       { path: 'M26 0 H46 C62 0 72 9 72 24 C72 39 62 48 46 48 H26' }, // from the same start, the bowl
@@ -167,6 +169,7 @@ export const letters: Glyph[] = [
     id: 'D',
     kind: 'letter',
     sound: 'sound-d',
+    // Placeholder: order and direction have no source yet.
     strokes: [
       { path: 'M22 0 V100' }, // the stem, down
       { path: 'M22 0 H46 C74 0 90 20 90 50 C90 80 74 100 46 100 H22' }, // from the same start, the bowl
@@ -177,6 +180,7 @@ export const letters: Glyph[] = [
     id: 'B',
     kind: 'letter',
     sound: 'sound-b',
+    // Placeholder: order and direction have no source yet.
     strokes: [
       { path: 'M24 0 V100' }, // the stem, down
       { path: 'M24 0 H44 C60 0 70 9 70 22 C70 36 60 45 44 45 H24' }, // from the same start, the top bowl
