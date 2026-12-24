@@ -10,6 +10,7 @@ An offline Android tablet game that teaches young children to handwrite Croatian
 - Everything Timo says and everything on screen is in Croatian.
 - Two sections from the start screen: Slova (letters) and Brojevi (numbers). Same steps, checker, canvas and Timo; separate maps and progress.
 - Fully offline. No backend, login, ads, analytics or AI model.
+- Progress stays on the tablet: Android cloud backup is off.
 - Capital print letters first, taught by sound ("mmm", not "em").
 - Handwriting is checked with geometry, not machine learning.
 - Timo is drawn in code with Skia, not Rive.

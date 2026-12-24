@@ -7,7 +7,8 @@
     "platforms": ["android"],
     "orientation": "landscape",
     "android": {
-      "package": "com.timoslova.app"
+      "package": "com.timoslova.app",
+      "allowBackup": false
     },
     "plugins": [
       "expo-router",
