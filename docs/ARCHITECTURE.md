@@ -80,7 +80,8 @@ src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
 src/timo/       robot drawing and moods
-src/canvas/     ink, guides, sparks
+src/canvas/     ink, guides
+src/reward/     the picture a finished letter turns into, sparks
 src/voice/      line lookup and playback
 src/storage/    saved progress
 content/        letters, numbers, words, voice lines

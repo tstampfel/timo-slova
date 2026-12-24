@@ -1,0 +1,86 @@
+import type { Transforms3d } from '@shopify/react-native-skia';
+
+// How the parts of the reward pictures move. Everything here runs once per frame on the UI thread.
+// At 0 ms every part is where its path says, so a picture without motion is the drawing itself.
+
+export type Moved = { transform: Transforms3d; opacity?: number };
+export type Move = {
+  origin?: { x: number; y: number }; // what it turns, tilts or stretches around
+  at: (ms: number) => Moved;
+};
+
+/** 0, then up to 1 and back to 0 at the end of every period. */
+function pulse(ms: number, every: number, length: number): number {
+  'worklet';
+  const since = (ms % every) - (every - length);
+  return since > 0 ? Math.sin((since / length) * Math.PI) : 0;
+}
+
+/** A flag on a pole: the pole side stays, the free side swings. */
+export const wave = (x: number, y: number): Move => ({
+  origin: { x, y },
+  at: (ms) => {
+    'worklet';
+    return {
+      transform: [
+        { skewY: 0.2 * Math.sin(ms / 260) },
+        { scaleX: 1 - 0.12 * pulse(ms, 1100, 1100) },
+      ],
+    };
+  },
+});
+
+export const flicker = (x: number, y: number): Move => ({
+  origin: { x, y },
+  at: (ms) => {
+    'worklet';
+    return {
+      transform: [
+        { skewX: 0.14 * Math.sin(ms / 170) },
+        { scaleY: 1 + 0.1 * Math.sin(ms / 90) * Math.sin(ms / 370) },
+      ],
+    };
+  },
+});
+
+export const blink = (x: number, y: number): Move => ({
+  origin: { x, y },
+  at: (ms) => {
+    'worklet';
+    return { transform: [{ scaleY: 1 - 0.92 * pulse(ms, 2800, 260) }] };
+  },
+});
+
+export const lookAround: Move = {
+  at: (ms) => {
+    'worklet';
+    return {
+      transform: [{ translateX: 24 * Math.sin(ms / 800) }, { translateY: 8 * Math.sin(ms / 1300) }],
+    };
+  },
+};
+
+export const bounce: Move = {
+  at: (ms) => {
+    'worklet';
+    return { transform: [{ translateY: -5 * Math.abs(Math.sin(ms / 240)) }] };
+  },
+};
+
+/** Two quick flashes, then a break. */
+export const flash: Move = {
+  at: (ms) => {
+    'worklet';
+    const off = pulse(ms, 1800, 300) + pulse(ms + 400, 1800, 300);
+    return { transform: [], opacity: 1 - 0.75 * off };
+  },
+};
+
+export const twitch = (x: number, y: number): Move => ({
+  origin: { x, y },
+  at: (ms) => {
+    'worklet';
+    const shake = pulse(ms, 1700, 600) * Math.sin(ms / 35);
+    return { transform: [{ scaleY: 1 + 0.35 * shake }] };
+  },
+});
