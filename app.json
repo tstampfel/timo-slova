@@ -6,9 +6,15 @@
     "version": "1.0.0",
     "platforms": ["android"],
     "orientation": "landscape",
+    "icon": "./assets/images/icon.png",
     "android": {
       "package": "com.timoslova.app",
-      "allowBackup": false
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon-foreground.png",
+        "monochromeImage": "./assets/images/icon-monochrome.png",
+        "backgroundColor": "#1F8A6D"
+      }
     },
     "plugins": [
       "expo-router",
