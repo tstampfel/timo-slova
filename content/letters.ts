@@ -188,4 +188,61 @@ export const letters: Glyph[] = [
     ],
     words: ['BROD'],
   },
+  {
+    id: 'Z',
+    kind: 'letter',
+    sound: 'sound-z',
+    // Placeholder: order and direction have no source yet.
+    // The top bar, slanted down to the left, and the bottom bar.
+    strokes: [{ path: 'M23 0 H78 L21 100 H79' }],
+    words: ['ZMAJ'],
+  },
+  {
+    id: 'G',
+    kind: 'letter',
+    sound: 'sound-g',
+    // Placeholder: order and direction have no source yet.
+    // From the top right, round to the left and the bottom, then up and in to the left.
+    strokes: [
+      {
+        path: 'M82 14 C74 5 64 0 53 0 C29 0 13 22 13 50 C13 78 29 100 53 100 C66 100 76 95 84 86 V46 H58',
+      },
+    ],
+    words: ['GLJIVA'],
+  },
+  {
+    id: 'C',
+    kind: 'letter',
+    sound: 'sound-c',
+    // Placeholder: order and direction have no source yet.
+    // From the top right, round to the left and the bottom.
+    strokes: [
+      { path: 'M82 15 C74 5 64 0 54 0 C30 0 13 22 13 50 C13 78 30 100 54 100 C66 100 76 95 84 85' },
+    ],
+    words: ['CVIJET'],
+  },
+  {
+    id: 'H',
+    kind: 'letter',
+    sound: 'sound-h',
+    // Placeholder: order and direction have no source yet.
+    strokes: [
+      { path: 'M20 0 V100' }, // the left line, down
+      { path: 'M80 0 V100' }, // the right line, down
+      { path: 'M20 46 H80' }, // then the bar, left to right
+    ],
+    words: ['HOBOTNICA'],
+  },
+  {
+    id: 'F',
+    kind: 'letter',
+    sound: 'sound-f',
+    // Placeholder: order and direction have no source yet.
+    strokes: [
+      { path: 'M28 0 V100' }, // down
+      { path: 'M28 0 H74' }, // the top bar, left to right
+      { path: 'M28 46 H70' }, // then the middle bar, left to right
+    ],
+    words: ['FOKA'],
+  },
 ];
