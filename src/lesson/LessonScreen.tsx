@@ -7,8 +7,10 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { voiceLines } from '../../content/voice-lines';
 import { LessonCanvas } from '../canvas/LessonCanvas';
+import { RewardScreen } from '../reward/RewardScreen';
 import { Timo } from '../timo/Timo';
 import type { Glyph, Point, Step } from '../types';
+import { ARROW, HOUSE, Icon } from '../ui/Icon';
 import { useLesson } from './useLesson';
 
 // Sizes and colours from docs/design/Main.dc.html, on its 1280 x 800 screen.
@@ -20,10 +22,8 @@ const STEPS: [Step, string][] = [
   ['alone', 'Sam'],
 ];
 
-const HOUSE = 'M4 11 12 4l8 7v9h-5v-6H9v6H4z';
 const SPEAKER = 'M4 9.5h3.5L12 5.5v13l-4.5-4H4z';
 const SOUND_WAVES = 'M15.5 9a4.5 4.5 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11';
-const ARROW = 'M5 12h14M13 6l6 6-6 6';
 
 type LessonScreenProps = {
   glyph: Glyph;
@@ -38,6 +38,12 @@ export function LessonScreen({ glyph, onNext }: LessonScreenProps) {
   const leave = useLeave();
   // A swipe brings the navigation bar back over the bottom 60, so everything ends 12 above it.
   const bottom = 72;
+
+  if (lesson.done && !busy && glyph.words.length > 0) {
+    const says = voiceLines[line]?.text;
+    const next = onNext ?? leave;
+    return <RewardScreen glyph={glyph} ink={lines} says={says} onNext={next} onLeave={leave} />;
+  }
 
   return (
     <View style={styles.screen}>
@@ -88,7 +94,7 @@ export function LessonScreen({ glyph, onNext }: LessonScreenProps) {
         penAt={penAt}
         style={[styles.card, { bottom }]}
       />
-      {/* A fixed ending until the reward picture (#11). */}
+      {/* A digit has no word, so no reward picture. */}
       {lesson.done && !busy && (
         <Pressable
           accessibilityRole="button"
@@ -137,27 +143,6 @@ function StepLabel({ number, name, on }: { number: number; name: string; on: boo
       </View>
       <Text style={[styles.stepText, on && styles.stepTextOn]}>{name}</Text>
     </View>
-  );
-}
-
-/** Lines on a 24 x 24 grid. */
-function Icon({ paths, size, color }: { paths: string[]; size: number; color: string }) {
-  return (
-    <Canvas style={{ width: size, height: size }} pointerEvents="none">
-      <Group transform={[{ scale: size / 24 }]}>
-        {paths.map((path) => (
-          <Path
-            key={path}
-            path={path}
-            color={color}
-            style="stroke"
-            strokeWidth={2.6}
-            strokeCap="round"
-            strokeJoin="round"
-          />
-        ))}
-      </Group>
-    </Canvas>
   );
 }
 

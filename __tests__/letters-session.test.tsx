@@ -20,6 +20,7 @@ jest.mock('../src/canvas/LessonCanvas', () => ({
   },
 }));
 jest.mock('../src/timo/Timo', () => ({ Timo: () => null }));
+jest.mock('../src/reward/RewardDrawings', () => ({}));
 jest.mock('../src/voice', () => ({ sayAll: jest.fn(async () => {}), stop: jest.fn() }));
 jest.mock('@shopify/react-native-skia', () => ({
   Canvas: () => null,
@@ -33,6 +34,9 @@ jest.mock('react-native-reanimated', () => ({
   Easing: { inOut: jest.fn(), quad: jest.fn() },
   useAnimatedReaction: jest.fn(),
   useAnimatedStyle: jest.fn(),
+  useDerivedValue: jest.fn(),
+  useFrameCallback: jest.fn(),
+  useReducedMotion: () => false,
   useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),
   withRepeat: jest.fn(),
   withTiming: jest.fn(),
@@ -125,6 +129,7 @@ test('the first session is one letter, and the map marks it afterwards', async (
   expect(text(root.container)).toContain('0 od 30 slova');
   await press('Slovo I');
   await write();
+  expect(text(root.container)).toContain('IGLU');
   await press('Dalje');
   expect(isLesson()).toBe(false);
   expect(text(root.container)).toContain('1 od 30 slova');
