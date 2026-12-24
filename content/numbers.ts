@@ -1,8 +1,7 @@
 import type { Glyph, NumberLesson } from '../src/types';
 
-// PLACEHOLDER STROKES: the owner has not yet checked stroke order, direction and shape against
-// the Croatian school standard (see "Not final" in docs/ARCHITECTURE.md). Remove this note
-// only after that check.
+// PLACEHOLDER STROKES: Shapes follow the school standard. Stroke order and direction are not
+// checked yet. See "Not final" in docs/ARCHITECTURE.md. Remove this note only after that check.
 //
 // The same path rules as in letters.ts apply.
 function digit(id: string, ...paths: string[]): Glyph {
@@ -17,9 +16,9 @@ function digit(id: string, ...paths: string[]): Glyph {
 
 export const digits: Glyph[] = [
   // From the top, to the left first, and back to the start.
-  digit('0', 'M50 0 C30 0 18 22 18 50 C18 78 30 100 50 100 C70 100 82 78 82 50 C82 22 70 0 50 0'),
+  digit('0', 'M50 0 C28 0 12 22 12 50 C12 78 28 100 50 100 C72 100 88 78 88 50 C88 22 72 0 50 0'),
   // Up to the top, then down.
-  digit('1', 'M28 32 L56 0 V100'),
+  digit('1', 'M36 25 L54 0 V100'),
   digit('2', 'M20 26 C20 8 34 0 50 0 C68 0 80 11 80 28 C80 50 40 72 18 100 H82'),
   digit(
     '3',
@@ -27,18 +26,18 @@ export const digits: Glyph[] = [
   ),
   digit(
     '4',
-    'M52 0 L16 66 H84', // down and to the right
-    'M62 36 V100', // then the line down
+    'M60 0 L15 70 H85', // down to the left, then to the right
+    'M60 0 V100', // then from the same start, straight down
   ),
   digit(
     '5',
-    'M30 0 L26 44 C34 38 42 36 50 36 C70 36 82 50 82 68 C82 87 68 100 48 100 C34 100 24 95 18 86', // down and round
-    'M30 0 H76', // then the top, left to right
+    'M30 0 V42 H46 C66 42 78 54 78 71 C78 88 66 100 48 100 C36 100 26 96 20 88', // down, to the right and round
+    'M30 0 H72', // then the top, left to right
   ),
-  // From the top, down the left side, and round to close the loop.
+  // From the right, over the top, down the left side, and round to close the loop.
   digit(
     '6',
-    'M70 0 C40 12 20 40 20 68 C20 88 33 100 50 100 C67 100 80 88 80 70 C80 53 67 42 50 42 C35 42 22 52 20 68',
+    'M72 6 C66 2 60 0 54 0 C34 0 20 26 20 64 C20 87 32 100 50 100 C67 100 80 88 80 71 C80 54 67 42 50 42 C35 42 22 50 20 64',
   ),
   digit('7', 'M18 0 H82 L40 100'),
   // From the top, to the left first, across the middle, and back up to the start.
@@ -46,10 +45,10 @@ export const digits: Glyph[] = [
     '8',
     'M50 0 C32 0 22 10 22 24 C22 52 80 44 80 74 C80 90 68 100 50 100 C32 100 20 90 20 74 C20 44 78 52 78 24 C78 10 68 0 50 0',
   ),
-  // From the right, over the top and round to close the loop, then down.
+  // From the right, over the top and round to close the loop, then down and round to the left.
   digit(
     '9',
-    'M78 30 C78 12 66 0 49 0 C32 0 20 13 20 30 C20 47 32 58 49 58 C66 58 78 46 78 30 C78 62 66 88 38 100',
+    'M80 28 C80 11 68 0 52 0 C36 0 24 12 24 28 C24 44 36 56 52 56 C68 56 80 45 80 28 V44 C80 78 70 100 48 100 C38 100 30 97 24 91',
   ),
 ];
 
