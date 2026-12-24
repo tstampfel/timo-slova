@@ -1,6 +1,6 @@
 import { ExpoRoot, Stack } from 'expo-router';
 import { act } from 'react';
-import { createRoot, type Root } from 'test-renderer'; // comes with jest-expo
+import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
 import CountRoute from '../app/count/[value]';
 import NumbersScreen from '../app/numbers';
@@ -39,6 +39,8 @@ const context = Object.assign((id: string) => routes[id], {
 
 let root: Root;
 
+const text = (node: TestInstance | string): string =>
+  typeof node === 'string' ? node : node.children.map(text).join('');
 const labelled = (label: string) =>
   root.container.queryAll((node) => node.props.accessibilityLabel === label);
 const numberButtons = () =>
@@ -61,6 +63,10 @@ afterEach(async () => {
 test('all numbers are shown, but only done ones and the next one are buttons', () => {
   for (let value = 0; value <= 10; value++) expect(labelled(`Broj ${value}`)).toHaveLength(1);
   expect(numberButtons()).toEqual(['Broj 1', 'Broj 2', 'Broj 3']);
+});
+
+test('nothing else is written on the map, so nothing looks like a button that does nothing', () => {
+  expect(text(root.container)).toBe('Timova radionica brojeva' + '12345' + '678910' + '0');
 });
 
 test.each([1, 3])('one tap opens %i', async (value) => {

@@ -25,38 +25,27 @@ export default function NumbersScreen() {
           <View style={styles.timo}>
             <BobbingTimo mood="show" letter={String(map.first)} />
           </View>
-          {ROWS.map((row, r) =>
-            row.map((value, i) => (
-              <NumberWheel
-                key={value}
-                value={value}
-                status={map.status(value)}
-                x={320 + i * 195}
-                y={124 + r * 172}
-                // Straight to counting, until the number lesson (#23) comes before it.
-                onOpen={() => router.navigate(`/count/${value}`)}
-              />
-            )),
-          )}
+          <View style={styles.numbers}>
+            {ROWS.map((row) => (
+              <View key={row[0]} style={styles.row}>
+                {row.map((value) => (
+                  <NumberWheel
+                    key={value}
+                    value={value}
+                    status={map.status(value)}
+                    // Straight to counting, until the number lesson (#23) comes before it.
+                    onOpen={() => router.navigate(`/count/${value}`)}
+                  />
+                ))}
+              </View>
+            ))}
+          </View>
         </>
       )}
-      <Games />
       <HomeButton />
     </View>
   );
 }
-
-/** The games of the workshop. They are only a picture until #24 and #25. */
-function Games() {
-  return (
-    <View style={styles.games} pointerEvents="none">
-      <Text style={styles.game}>Koliko ih je?</Text>
-      <Text style={styles.game}>Koji nedostaje?</Text>
-    </View>
-  );
-}
-
-const text = { fontFamily: 'Baloo2_700Bold', color: '#12304A' };
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#F3DDB3' },
@@ -70,17 +59,27 @@ const styles = StyleSheet.create({
     borderColor: '#8F6637',
     backgroundColor: '#B98A55',
   },
-  title: { ...text, position: 'absolute', left: 132, top: 28, fontSize: 52, lineHeight: 66 },
+  title: {
+    position: 'absolute',
+    left: 132,
+    top: 28,
+    fontFamily: 'Baloo2_700Bold',
+    fontSize: 52,
+    lineHeight: 66,
+    color: '#12304A',
+  },
   // His raised claws reach past this box, so nothing here may clip.
   timo: { position: 'absolute', left: 36, top: 366, width: 250 },
-  games: { position: 'absolute', left: 520, top: 516, flexDirection: 'row', gap: 20 },
-  game: {
-    ...text,
-    paddingVertical: 14,
-    paddingHorizontal: 28,
-    borderRadius: 30,
-    backgroundColor: '#FFFFFF',
-    fontSize: 30,
-    lineHeight: 36,
+  // The free space: right of Timo, from below the title down to the floor.
+  numbers: {
+    position: 'absolute',
+    left: 286,
+    right: 0,
+    top: 94,
+    height: 586,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
   },
+  row: { flexDirection: 'row', gap: 35 },
 });

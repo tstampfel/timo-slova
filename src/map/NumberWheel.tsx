@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { NumberStatus } from './numbersMap';
 
-export const WHEEL_SIZE = 160;
+const WHEEL_SIZE = 160;
 
 /** Twelve teeth around 0, 0. */
 const WHEEL =
@@ -15,11 +15,10 @@ const COLORS: Record<NumberStatus, { wheel: string; number: string }> = {
   later: { wheel: '#D3DEE4', number: '#4A6070' },
 };
 
-type Props = { value: number; status: NumberStatus; x: number; y: number; onOpen: () => void };
+type Props = { value: number; status: NumberStatus; onOpen: () => void };
 
-/** A number on its cog wheel, with the top left corner at x, y. A later one is only a picture. */
-export function NumberWheel({ value, status, x, y, onOpen }: Props) {
-  const place = [styles.place, { left: x, top: y }];
+/** A number on its cog wheel. A later one is only a picture. */
+export function NumberWheel({ value, status, onOpen }: Props) {
   const label = `Broj ${value}`;
   const { wheel, number } = COLORS[status];
   const picture = (
@@ -36,7 +35,7 @@ export function NumberWheel({ value, status, x, y, onOpen }: Props) {
 
   if (status === 'later') {
     return (
-      <View accessible accessibilityLabel={label} style={place}>
+      <View accessible accessibilityLabel={label} style={styles.wheel}>
         {picture}
       </View>
     );
@@ -46,7 +45,7 @@ export function NumberWheel({ value, status, x, y, onOpen }: Props) {
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onOpen}
-      style={({ pressed }) => [place, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.wheel, pressed && styles.pressed]}
     >
       {picture}
     </Pressable>
@@ -54,8 +53,7 @@ export function NumberWheel({ value, status, x, y, onOpen }: Props) {
 }
 
 const styles = StyleSheet.create({
-  place: {
-    position: 'absolute',
+  wheel: {
     width: WHEEL_SIZE,
     height: WHEEL_SIZE,
     alignItems: 'center',
