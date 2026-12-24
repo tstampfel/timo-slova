@@ -88,6 +88,21 @@ describe.each(letters)('letter $id', ({ id, sound, strokes, words }) => {
     },
   );
 
+  test('is right when the whole letter sits to the side, by up to the tolerance', () => {
+    const off = TOLERANCE - 0.1; // not the exact limit, because of rounding
+    for (const stroke of strokes) {
+      for (const [dx, dy] of [
+        [off, 0],
+        [-off, 0],
+        [0, off],
+        [0, -off],
+      ]) {
+        const moved = pathToPoints(stroke.path).map(({ x, y }) => ({ x: x + dx, y: y + dy }));
+        expect(checkStroke(moved, stroke, TOLERANCE)).toEqual({ ok: true });
+      }
+    }
+  });
+
   test('has a sound, which the tablet voice never says for a consonant', () => {
     expect(voiceLines).toHaveProperty(sound);
     if (!isVowel) expect(voiceLines[sound].recordedOnly).toBe(true);

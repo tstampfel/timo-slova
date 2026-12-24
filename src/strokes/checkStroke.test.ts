@@ -103,7 +103,7 @@ describe('short accent', () => {
   });
 
   test.each<[string, Point[], StrokeResult]>([
-    ['the opposite slant', [p(50, 2), p(60, 10)], miss('start')],
+    ['the opposite slant', [p(50, 2), p(60, 10)], miss('shape')],
     [
       'a scribble on the spot',
       Array.from({ length: 13 }, (_, i) => p(i % 2 ? 54 : 52, 8)),
@@ -190,9 +190,16 @@ describe('small marks', () => {
         ['rubbing from side to side', at([0, -10], [28, -10], [0, -10], [28, -10])],
         ['only its first half', at([0, -17], [14, -4])],
         ['only its second half', at([14, -4], [28, -17])],
-        ['one far to the side', at([14, -17], [28, -4], [42, -17])],
+        ['one far to the side', at([18, -17], [32, -4], [46, -17])],
         ['an almost flat line', at([0, -11.25], [14, -9.75], [28, -11.25])],
         ['a wavy flat line', at([0, -12], [7, -9], [14, -9], [21, -9], [28, -12])],
+        [
+          'a zigzag',
+          at([0, -17], [4.7, -4], [9.3, -17], [14, -4], [18.7, -17], [23.3, -4], [28, -17]),
+        ],
+        ['two carons in a row', at([0, -17], [7, -4], [14, -17], [21, -4], [28, -17])],
+        ['a W', at([0, -17], [8, -4], [14, -10.5], [20, -4], [28, -17])],
+        ['a wave', at([0, -10], [7, -4], [21, -17], [28, -10])],
         ['one with a third of its depth', at([0, -13], [14, -8.7], [28, -13])],
         ['one with its corner at the end', at([0, -17], [28, -4], [28, -17])],
       ])('rejects %s', (_name, pen) => {
@@ -223,7 +230,7 @@ describe('small marks', () => {
         ['only the middle half', [p(61, -14), p(55, -7)]],
         ['just over its first half', [p(64, -17), p(57.4, -9.85)]],
         ['the opposite slant', [p(52, -17), p(64, -4)]],
-        ['one far to the side', [p(76, -17), p(64, -4)]],
+        ['one far to the side', [p(82, -17), p(70, -4)]],
       ])('rejects %s', (_name, pen) => {
         expect(passes(pen, acute)).toBe(false);
       });
@@ -249,7 +256,7 @@ describe('small marks', () => {
         ['a steep slope', [p(9, 35), p(45, 57)]],
         ['a slope of 24 degrees', [p(8, 37.7), p(46, 54.3)]],
         ['a zigzag', Array.from({ length: 12 }, (_, i) => p(8 + (i * 38) / 11, i % 2 ? 55 : 37))],
-        ['one that misses the stem at x = 22', [p(23, 46), p(61, 46)]],
+        ['one far to the right', [p(26, 46), p(64, 46)]],
       ])('rejects %s', (_name, pen) => {
         expect(passes(pen, bar)).toBe(false);
       });
@@ -278,7 +285,7 @@ describe('small marks', () => {
     ['half a caron', [p(40, -17), p(54, -4)], caronC, miss('coverage')],
     ['a flat accent', [p(66, -10), p(50, -10)], acute, miss('shape')],
     ['a flat caron', [p(40, -10), p(68, -10)], caronC, miss('shape')],
-    ['a bar too far to the right', [p(20, 46), p(58, 46)], bar, miss('start')],
+    ['a bar too far to the right', [p(26, 46), p(64, 46)], bar, miss('start')],
   ])('says what is wrong with %s', (_name, pen, stroke, result) => {
     expect(checkStroke(pen, stroke, 16)).toEqual(result);
   });
@@ -340,11 +347,20 @@ describe('small marks', () => {
     },
   );
 
+  test('accepts the accent with a wobble of 2 units, whichever way it begins', () => {
+    for (let turn = 0; turn < 6.3; turn += 0.1) {
+      const wobbly = resample(pathToPoints(acute.path)).map(({ x, y }, i) =>
+        p(x + 2 * Math.sin(i + turn), y + 2 * Math.cos(i + turn)),
+      );
+      expect(check(wobbly, acute)).toEqual(ok);
+    }
+  });
+
   test('says "start" only if the pen began away from the start', () => {
     const topOf5: Stroke = { path: 'M30 0 H72' };
     const sagging = [p(30, 0), p(33, 15), p(69, 15), p(72, 0)];
     expect(checkStroke(sagging, topOf5, 16)).toEqual(miss('shape'));
-    expect(checkStroke([p(30, 12), p(72, 12)], topOf5, 16)).toEqual(miss('start'));
+    expect(checkStroke([p(30, 18), p(72, 18)], topOf5, 16)).toEqual(miss('start'));
   });
 
   // The short bars of A, E and F.
@@ -362,9 +378,28 @@ describe('small marks', () => {
     },
   );
 
-  test('a stroke of 50 units or more keeps the whole tolerance', () => {
-    const moved = [p(10, 61), p(60, 61)];
-    expect(check(moved, { path: 'M10 50 H60' })).toEqual(ok);
-    expect(check(moved, { path: 'M10 50 H59' })).toEqual(miss('start'));
+  test('a stroke of 50 units or more is checked only with the tolerance', () => {
+    const deepV = [p(10, 40), p(35, 60), p(60, 40)];
+    expect(check(deepV, { path: 'M10 50 H60' })).toEqual(ok);
+    expect(check(deepV, { path: 'M10 50 H59' })).toEqual(miss('shape'));
   });
+
+  // The whole letter may sit to the side. Its long strokes may be off by the tolerance, so a mark
+  // that is drawn in the right place on that letter may be off as much.
+  test.each([caronC, caronSZ, caronDZ, acute, bar])(
+    '$path may be off by the tolerance',
+    (stroke) => {
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        const moved = (by: number) =>
+          pathToPoints(stroke.path).map(({ x, y }) => p(x + dx * by, y + dy * by));
+        expect(checkStroke(moved(15.9), stroke, 16)).toEqual(ok);
+        expect(checkStroke(moved(17), stroke, 16)).toEqual(miss('start'));
+      }
+    },
+  );
 });

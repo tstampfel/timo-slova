@@ -6,7 +6,6 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 // Strokes shorter than this are checked more closely: the marks ˇ and ´, the bar of Đ, the top of 5
 // and the short bars of A, E and F (40 to 48). The next longer stroke is the bar of H (60).
 const SHORT_STROKE = 50;
-const SHORT_SHIFT = 10; // units: how far a whole short stroke may be from its place
 const LEAST_REACH = 0.6; // of the distance from start to end: less is only a part of the stroke
 // How far the shape may be off, as a part of the length. The accent of Ć is so small that a finger
 // needs a bigger part.
@@ -15,6 +14,7 @@ const TINY_STROKE = 25;
 const TINY_SHAPE = 0.28;
 const LEAST_BEND = 0.4; // of the depth of the ˇ: a flatter line is not a ˇ
 const EXTRA_BEND = 0.3; // of the length: how much deeper than expected a line may bend
+const BIG_SWING = 0.45; // of the depth of the drawn line: a smaller swing is only shaking
 
 // A first part shorter than this, before a sharp corner, is checked by itself: the start of 1.
 const SHORT_START = 40;
@@ -22,14 +22,13 @@ const START_SHAPE = 0.5; // of its length: how far the corner may be off
 
 /**
  * Compares one pen line with the one expected stroke.
- * `maxTolerance` is how far the pen may stray, in writing box units (the box is 100 wide).
- * Strokes shorter than twice the tolerance, such as accents, get half their own length instead.
- * Short strokes and short starts are then checked more closely.
+ * `tolerance` is how far the pen may stray, in writing box units (the box is 100 wide).
+ * It is the same for every stroke, so a letter that sits a little to the side stays right as a
+ * whole. The shape of short strokes and short starts is then checked more closely.
  */
-export function checkStroke(pen: Point[], stroke: Stroke, maxTolerance: number): StrokeResult {
+export function checkStroke(pen: Point[], stroke: Stroke, tolerance: number): StrokeResult {
   const path = pathToPoints(stroke.path);
   const length = lineLength(path);
-  const tolerance = Math.min(maxTolerance, length / 2);
   if (pen.length === 0) return { ok: false, why: 'coverage' };
 
   const short = length < SHORT_STROKE;
@@ -86,16 +85,13 @@ function resampleFinely(pen: Point[]): Point[] {
 
 /**
  * The normal tolerance is about as big as a small mark, so a flat line would pass for a ˇ.
- * Here the stroke may sit a little off its place, but once moved there its shape must fit closely.
+ * Here the stroke is first moved to its place, and then its shape must fit closely.
  * Nothing here may depend on how long the drawn line is, because of resting fingers.
  */
-function shortMistake(drawn: Point[], expected: Point[]): 'start' | 'coverage' | 'shape' | null {
+function shortMistake(drawn: Point[], expected: Point[]): 'coverage' | 'shape' | null {
   if (reach(drawn) < reach(expected) * LEAST_REACH) return 'coverage';
 
   const [from, to] = [middle(drawn), middle(expected)];
-  if (distance(from, to) > SHORT_SHIFT) {
-    return distance(drawn[0], expected[0]) > SHORT_SHIFT ? 'start' : 'shape';
-  }
   const moved = drawn.map(({ x, y }) => ({ x: x + to.x - from.x, y: y + to.y - from.y }));
   const length = lineLength(expected);
   const limit = length * (length < TINY_STROKE ? TINY_SHAPE : SHORT_SHAPE);
@@ -103,12 +99,18 @@ function shortMistake(drawn: Point[], expected: Point[]): 'start' | 'coverage' |
 
   // The box can hide half of a bend, so the bends are compared by themselves. Without this an
   // almost flat line passes for a ˇ.
-  const expectedBends = bends(expected);
-  const wrong = bends(drawn).some((depth, side) => {
-    const right = expectedBends[side];
+  const [sides, expectedSides] = [sidesOf(drawn), sidesOf(expected)];
+  const wrong = [1, -1].some((side) => {
+    const [depth, right] = [sides, expectedSides].map((all) =>
+      Math.max(...all.map((n) => n * side)),
+    );
     return depth < right * LEAST_BEND || depth > right + length * EXTRA_BEND;
   });
-  return wrong ? 'shape' : null;
+  if (wrong) return 'shape';
+
+  // A ˇ goes down and up once. A zigzag does it more often.
+  const bent = expectedSides.some((n) => n !== 0);
+  return bent && swings(sides) !== swings(expectedSides) ? 'shape' : null;
 }
 
 /** How far apart the two ends are. */
@@ -126,15 +128,26 @@ function middle(line: Point[]): Point {
 }
 
 /**
- * How far the line goes away from the straight line between its ends, on either side. In whole
- * units, so a rounding error is not a bend.
+ * How far each point is from the straight line between the two ends, positive on one side and
+ * negative on the other. In whole units, so a rounding error is not a bend.
  */
-function bends(line: Point[]): number[] {
+function sidesOf(line: Point[]): number[] {
   const [a, b] = [line[0], line[line.length - 1]];
-  const sides = line.map(
-    (p) => ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) / distance(a, b),
+  return line.map((p) =>
+    Math.round(((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) / distance(a, b)),
   );
-  return [Math.max(...sides), -Math.min(...sides)].map(Math.round);
+}
+
+/** The big swings in order, '+-' for a ˇ. */
+function swings(sides: number[]): string {
+  const big = (Math.max(...sides) - Math.min(...sides)) * BIG_SWING;
+  let [low, high, found] = [sides[0], sides[0], ''];
+  for (const n of sides) {
+    [low, high] = [Math.min(low, n), Math.max(high, n)];
+    if (!found.endsWith('+') && n - low > big) [found, high] = [found + '+', n];
+    if (!found.endsWith('-') && high - n > big) [found, low] = [found + '-', n];
+  }
+  return found;
 }
 
 /** Finds a start that is flat or almost missing, which the tolerance alone lets through. */

@@ -136,6 +136,20 @@ test.each<[string, Point[]]>([
   expect(checkStroke(pen, strokesOf('1')[0], TOLERANCE)).toEqual({ ok: true });
 });
 
+test.each(digits)('$id is right when the whole digit sits to the side', ({ strokes }) => {
+  for (const stroke of strokes) {
+    for (const [dx, dy] of [
+      [15.9, 0],
+      [-15.9, 0],
+      [0, 15.9],
+      [0, -15.9],
+    ]) {
+      const moved = pathToPoints(stroke.path).map(({ x, y }) => p(x + dx, y + dy));
+      expect(checkStroke(moved, stroke, 16)).toEqual({ ok: true });
+    }
+  }
+});
+
 test('an exact 1 is judged the same when it sits too high or too low', () => {
   const [{ path }] = strokesOf('1');
   const moved = (dy: number) => pathToPoints(path).map(({ x, y }) => p(x, y + dy));
