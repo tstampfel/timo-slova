@@ -1,4 +1,5 @@
 // What Timo says, by line ID. The owner checks these texts.
+// Avoid forms that only fit a boy or a girl ("Uspio si", "sam").
 // IDs are plain a-z, 0-9 and '-', because recording folders are named after them
 // (see src/voice/recordings.ts).
 export const voiceLines: Record<string, string> = {
@@ -6,7 +7,7 @@ export const voiceLines: Record<string, string> = {
   'step-watch': 'Gledaj kako ja pišem!',
   'step-trace': 'Kreni od žute točke!',
   'step-help': 'Sad s manje pomoći!',
-  'step-alone': 'Sad sasvim sam!',
+  'step-alone': 'Sad bez pomoći!',
   'your-turn': 'Sad ti!',
 
   // A stroke went well
@@ -23,7 +24,7 @@ export const voiceLines: Record<string, string> = {
   'help-together': 'Idemo zajedno!',
 
   // End of a letter
-  'letter-done': 'Uspio si!',
+  'letter-done': 'Bravo!',
 
   // Sounds, not letter names
   'sound-i': 'Iii',
