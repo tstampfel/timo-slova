@@ -11,7 +11,7 @@ Before you start, read `CLAUDE.md` and `docs/ARCHITECTURE.md`, then load the Orc
 | Orca repo | `name:timo-slova`, worktrees start from `origin/main` |
 | Work list | open GitHub issues in `tstampfel/timo-slova`, lowest number first |
 | Labels | `in-progress`, `ready-to-merge`, `needs-owner` |
-| Employees at once | at most 2 |
+| Employees at once | at most 4 |
 | Approval to start | not needed; start the next ready issue and tell the owner |
 | Review rounds | at most 3 per issue, then ask the owner |
 | Branch and worktree name | `<issue>-<slug>`, e.g. `1-stroke-checker` |

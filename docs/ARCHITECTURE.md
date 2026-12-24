@@ -1,12 +1,14 @@
 # Timo: architecture
 
-An offline Android tablet game that teaches young children to handwrite Croatian letters and words. The child teaches Timo, a robot who crash-landed and lost all his letters. Every letter written lights a lamp on Timo; every word written comes alive.
+An offline Android tablet game that teaches young children to handwrite Croatian letters, words and numbers. The child teaches Timo, a robot who crash-landed and lost all his letters. Every letter written lights a lamp on Timo; every word written comes alive.
 
 ## Decisions
 
 - Expo SDK 58, React Native, TypeScript. Android tablet, landscape.
 - Installed from a laptop over USB. Never published to a store. No EAS.
 - Built for one tablet: no profiles, settings, parents' screen or support for other devices.
+- Everything Timo says and everything on screen is in Croatian.
+- Two sections from the start screen: Slova (letters) and Brojevi (numbers). Same steps, checker, canvas and Timo; separate maps and progress.
 - Fully offline. No backend, login, ads, analytics or AI model.
 - Capital print letters first, taught by sound ("mmm", not "em").
 - Handwriting is checked with geometry, not machine learning.
@@ -26,7 +28,9 @@ An offline Android tablet game that teaches young children to handwrite Croatian
 | help | Pomozi | Faint shadow and start dots only |
 | alone | Sam | Empty writing line |
 
-Then Timo says the sound and a word ("M kao MAČKA!") and the letter turns into a picture. A session is one new letter, one review letter and one word, 5-10 minutes.
+Letters: Timo says the sound and a word ("M kao MAČKA!") and the letter turns into a picture. A session is one new letter, one review letter and one word, 5-10 minutes.
+
+Numbers: see Numbers. A session is one new number and one review number.
 
 ## Letter order
 
@@ -40,16 +44,30 @@ Then Timo says the sound and a word ("M kao MAČKA!") and the letter turns into 
 | 6 | Č Ć Š Ž Đ | MIŠ, ŽABA, KUĆA, ĐAK |
 | 7 | LJ NJ DŽ | KONJ, DŽEP, LJULJAČKA |
 
+## Numbers
+
+Each number is written with the same four steps, then counted: write 3, Timo says "Tri!", then place three cogs while Timo counts "jedan, dva, tri".
+
+| Stage | Numbers | Game it unlocks |
+| --- | --- | --- |
+| 1 | 1 2 3 4 5 | Koliko ih je? Count and write the number |
+| 2 | 6 7 8 9 0 | Koji nedostaje? Write the missing number |
+| 3 | 10 | Count to ten and start Timo's machine |
+
+- 10 is written as the digits 1 and 0.
+- The board has 5 pegs for 1-5 and 10 pegs for 6-10. Counting ends by itself at the right amount. Extra taps do nothing.
+- For 0 the board stays empty: "Nula! Nema nijednog kotačića."
+
 ## Structure
 
 ```
-app/            screens: home, lesson, word
-src/engine/     lesson steps, next-letter rule
+app/            screens: start, letters map, numbers map, lesson, word, count
+src/engine/     lesson steps, next-glyph rule
 src/strokes/    stroke checker and its tests
 src/timo/       robot drawing and moods
 src/canvas/     ink, guides, sparks
 src/voice/      line lookup and playback
-content/        letters, words, voice lines
+content/        letters, numbers, words, voice lines
 assets/         pictures; assets/voice/ is git-ignored
 docs/           this file and the designs
 ```
@@ -63,7 +81,18 @@ Flow: canvas -> stroke checker -> lesson engine -> one reaction carried out by T
 ```ts
 export type Point = { x: number; y: number };   // 0-100 inside the writing box, y down
 export type Stroke = { path: string };          // SVG path in the same units
-export type Letter = { id: string; sound: string; strokes: Stroke[]; words: string[] };
+export type Glyph = {
+  id: string;                         // 'M' or '3'
+  kind: 'letter' | 'digit';
+  sound: string;                      // voice line ID
+  strokes: Stroke[];
+  words: string[];                    // empty for digits
+};
+export type NumberLesson = {
+  value: number;                      // 0-10
+  glyphs: string[];                   // ['3'], or ['1', '0'] for ten
+  sound: string;                      // voice line ID
+};
 
 export type Step = 'watch' | 'trace' | 'help' | 'alone';
 export type Mood = 'idle' | 'watch' | 'show' | 'cheer' | 'think' | 'encourage' | 'sleepy';
@@ -72,13 +101,21 @@ export type StrokeResult =
   | { ok: true }
   | { ok: false; why: 'start' | 'direction' | 'shape' | 'coverage' };
 
-export type LessonState = { letter: string; step: Step; stroke: number; misses: number };
+export type LessonState = {
+  glyph: string;
+  step: Step;
+  stroke: number;                     // index of the expected stroke
+  misses: number;                     // on this stroke, in this step
+  missesPerStroke: number[];          // one entry per stroke, highest count in this lesson
+  done: boolean;
+};
 export type LessonEvent = { type: 'DEMO_DONE' } | { type: 'STROKE'; result: StrokeResult };
 export type Reaction = {
   mood: Mood;
   say?: string;                       // voice line ID
   effect?: 'sparks' | 'comeAlive';
-  replayStroke?: boolean;
+  replayStroke?: boolean;             // after 2 misses
+  drawTogether?: boolean;             // after 4 misses, then the lesson moves on
 };
 
 // next(state, event) => { state, reaction }
@@ -86,30 +123,37 @@ export type Reaction = {
 
 export type Progress = {
   version: 1;
-  letters: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
+  glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[];
+  numbers: number[];                  // values counted correctly
   hand: 'left' | 'right';
 };
 ```
+
+The start state has `missesPerStroke` filled with one 0 per stroke, so its length is the stroke count. A glyph returns next session if any entry is 4 or more.
+
+0-100 is a square centred in the writing card. Points may fall outside it. The top writing line is y = 0 and the bottom one is y = 100, so the side of the square is the distance between them. x and y use one scale.
 
 ## Stroke checker rules
 
 - Resample the pen line to 32 evenly spaced points and compare with the expected stroke.
 - Check start, direction, shape and coverage. Order is implicit: only the next stroke is expected.
-- After 2 misses Timo shows the stroke again. After 4 they draw it together and move on; the letter returns next session.
+- After 2 misses Timo shows the stroke again. After 4 they draw it together and move on; the glyph returns next session.
 - One pointer draws. While a pen is in use, touches are ignored. A short lift mid-stroke is joined.
 
 ## Voice
 
 Line IDs map to a text and one or more recordings; never play the same version twice in a row. A build script (later) trims, levels and slightly pitches the recordings and saves a loudness curve that drives Timo's mouth.
 
+Lines avoid forms that only fit a boy or a girl.
+
 ## Not final
 
-Stroke order and direction must follow the Croatian school standard (Bežen, Reberski, 2014). Until checked against it, mark letter data as placeholder. Do not commit scans of the handbook.
+Stroke order and direction must follow the Croatian school standard (Bežen, Reberski, 2014). Until checked against it, mark stroke data for letters and numbers as placeholder. Do not commit scans of the handbook.
 
 ## Designs
 
-`docs/design/*.dc.html` are mock sources, for reading: colours, sizes, robot shapes, copy. They are not runnable on their own and not code to import. `Main` = lesson, `Home` = map, `Nagrada` = reward, `Rijec` = magic word, `Timo` + `Moods` = robot. Font: Baloo 2.
+`docs/design/*.dc.html` are mock sources, for reading: colours, sizes, robot shapes, copy. They are not runnable on their own and not code to import. `Pocetak` = start, `Main` = lesson, `Home` = letters map, `BrojeviKarta` = numbers map, `Brojevi` = counting, `Nagrada` = reward, `Rijec` = magic word, `Timo` + `Moods` = robot. Font: Baloo 2.
 
 ## Build order
 
@@ -119,5 +163,6 @@ Stroke order and direction must follow the Croatian school standard (Bežen, Reb
 4. Lesson engine
 5. Timo
 6. Voice
-7. Lesson screen with I, T, O
-8. Test with a child, then tune
+7. Lesson screen with I, T, O; in parallel the start screen, both maps, number data and the counting screen
+8. Test on the tablet, then tune
+9. Letters A and M, then numbers 1-5 joined up, then the rest

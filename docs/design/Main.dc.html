@@ -107,7 +107,7 @@ class Component extends DCLogic {
   }
   go(step) {
     cancelAnimationFrame(this.raf); this.pts = null;
-    const msg = ['Gledaj kako ja pišem!', 'Kreni od žute točke!', 'Sad s manje pomoći!', 'Sad sasvim sam!'][step];
+    const msg = ['Gledaj kako ja pišem!', 'Kreni od žute točke!', 'Sad s manje pomoći!', 'Sad bez pomoći!'][step];
     this.setState({ step, idx: 0, done: [], cur: '', miss: 0, won: false, demo: 0, msg, mood: step < 2 ? 'show' : 'encourage' });
     if (step === 0) this.play();
   }
@@ -149,7 +149,7 @@ class Component extends DCLogic {
     if (st.idx < 3) { this.setState({ done, cur: '', idx: st.idx + 1, miss: 0, msg: ['Bravo!', 'Odlično!', 'Još jedna!'][st.idx], mood: 'show' }); return; }
     if (st.step < 3) { this.setState({ done, cur: '', msg: 'Super! Dodirni ' + (st.step + 2) + '.', mood: 'cheer', idx: 4 }); return; }
     this.speak('M kao mačka');
-    this.setState({ done, cur: '', idx: 4, won: true, msg: 'Mmm… M! Uspio si!', mood: 'cheer' });
+    this.setState({ done, cur: '', idx: 4, won: true, msg: 'Mmm… M! Bravo!', mood: 'cheer' });
   }
   renderVals() {
     const st = this.state, live = st.step > 0 && st.idx < 4, s = S[Math.min(st.idx, 3)];

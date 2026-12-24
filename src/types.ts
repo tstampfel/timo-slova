@@ -2,7 +2,18 @@
 
 export type Point = { x: number; y: number }; // 0-100 inside the writing box, y down
 export type Stroke = { path: string }; // SVG path in the same units
-export type Letter = { id: string; sound: string; strokes: Stroke[]; words: string[] };
+export type Glyph = {
+  id: string; // 'M' or '3'
+  kind: 'letter' | 'digit';
+  sound: string; // voice line ID
+  strokes: Stroke[];
+  words: string[]; // empty for digits
+};
+export type NumberLesson = {
+  value: number; // 0-10
+  glyphs: string[]; // ['3'], or ['1', '0'] for ten
+  sound: string; // voice line ID
+};
 
 export type Step = 'watch' | 'trace' | 'help' | 'alone';
 export type Mood = 'idle' | 'watch' | 'show' | 'cheer' | 'think' | 'encourage' | 'sleepy';
@@ -10,13 +21,21 @@ export type Mood = 'idle' | 'watch' | 'show' | 'cheer' | 'think' | 'encourage' |
 export type StrokeResult =
   { ok: true } | { ok: false; why: 'start' | 'direction' | 'shape' | 'coverage' };
 
-export type LessonState = { letter: string; step: Step; stroke: number; misses: number };
+export type LessonState = {
+  glyph: string;
+  step: Step;
+  stroke: number; // index of the expected stroke
+  misses: number; // on this stroke, in this step
+  missesPerStroke: number[]; // one entry per stroke, highest count in this lesson
+  done: boolean;
+};
 export type LessonEvent = { type: 'DEMO_DONE' } | { type: 'STROKE'; result: StrokeResult };
 export type Reaction = {
   mood: Mood;
   say?: string; // voice line ID
   effect?: 'sparks' | 'comeAlive';
-  replayStroke?: boolean;
+  replayStroke?: boolean; // after 2 misses
+  drawTogether?: boolean; // after 4 misses, then the lesson moves on
 };
 
 // next(state, event) => { state, reaction }
@@ -24,7 +43,8 @@ export type Reaction = {
 
 export type Progress = {
   version: 1;
-  letters: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
+  glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[];
+  numbers: number[]; // values counted correctly
   hand: 'left' | 'right';
 };
