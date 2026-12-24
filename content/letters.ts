@@ -99,4 +99,47 @@ export const letters: Glyph[] = [
     strokes: [{ path: 'M28 0 V100 H76' }], // down, then right without lifting
     words: ['LOPTA'],
   },
+  {
+    id: 'N',
+    kind: 'letter',
+    sound: 'sound-n',
+    // Order and direction after Čitam i pišem 1, Pisančica A (Alfa).
+    strokes: [
+      { path: 'M20 0 V100' }, // the left side, down
+      { path: 'M20 0 L80 100' }, // from the same start, down to the right
+      { path: 'M80 0 V100' }, // then the right side, down
+    ],
+    words: ['NOS'],
+  },
+  {
+    id: 'V',
+    kind: 'letter',
+    sound: 'sound-v',
+    // Order and direction after Čitam i pišem 1, Pisančica A (Alfa).
+    strokes: [
+      { path: 'M18 0 L50 100' }, // from the top left, down to the middle
+      { path: 'M82 0 L50 100' }, // from the top right, down to the same point
+    ],
+    words: ['VLAK'],
+  },
+  {
+    id: 'K',
+    kind: 'letter',
+    sound: 'sound-k',
+    // Order and direction after Čitam i pišem 1, Pisančica A (Alfa).
+    strokes: [
+      { path: 'M24 0 V100' }, // down
+      { path: 'M74 0 L24 50' }, // from the top right, in to the middle
+      { path: 'M37 37 L83 100' }, // from that line, down to the right
+    ],
+    words: ['KUĆA'],
+  },
+  {
+    id: 'J',
+    kind: 'letter',
+    sound: 'sound-j',
+    // Placeholder: order and direction have no source yet.
+    strokes: [{ path: 'M62 0 V96 C62 109 54 115 40 115' }], // down below the bottom line, then to the left
+    words: ['JABUKA'],
+  },
 ];

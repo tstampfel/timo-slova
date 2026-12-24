@@ -39,6 +39,10 @@ test('has the letters with their sound and first word', () => {
     ['U', 'letter', 'sound-u', 'UHO'],
     ['S', 'letter', 'sound-s', 'SUNCE'],
     ['L', 'letter', 'sound-l', 'LOPTA'],
+    ['N', 'letter', 'sound-n', 'NOS'],
+    ['V', 'letter', 'sound-v', 'VLAK'],
+    ['K', 'letter', 'sound-k', 'KUĆA'],
+    ['J', 'letter', 'sound-j', 'JABUKA'],
   ]);
 });
 
