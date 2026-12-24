@@ -5,7 +5,7 @@ import type { SharedValue } from 'react-native-reanimated';
 
 import type { Mood } from '../types';
 import { approachPose } from './motion';
-import { BOX, OVERHANG, POSES } from './poses';
+import { BOX, GAZES, OVERHANG, POSES } from './poses';
 import { Robot } from './Robot';
 
 // Draws the real robot with Skia's web build, so no device is needed.
@@ -47,7 +47,7 @@ function still<T>(value: T): SharedValue<T> {
 async function draw(
   mood: Mood,
   letter: string,
-  { scale = 1, blinking = false, pose = POSES[mood], gaze = POSES[mood].gaze } = {},
+  { scale = 1, blinking = false, pose = POSES[mood], gaze = GAZES[mood] } = {},
 ) {
   const width = (BOX.width + 2 * OVERHANG) * scale;
   const height = BOX.height * scale;

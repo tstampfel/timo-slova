@@ -1,5 +1,5 @@
 import type { Mood } from '../types';
-import { approach, approachPose, GAZE_REACH, gazeAt } from './motion';
+import { approach, approachPose, atRest, GAZE_REACH, gazeAt } from './motion';
 import { POSES, type Pose } from './poses';
 
 const FRAME_MS = 1000 / 60;
@@ -61,6 +61,15 @@ test('a mood that changes halfway goes on from where he is', () => {
   const next = approachPose(halfway, POSES.sleepy, FRAME_MS);
   const jump = Math.abs(next.leftArm[5] - halfway.leftArm[5]);
   expect(jump).toBeLessThan(Math.abs(POSES.sleepy.leftArm[5] - halfway.leftArm[5]) * 0.25);
+});
+
+test.each(MOODS)('%s: may stop only when asleep and the change has finished', (to) => {
+  for (const from of MOODS) {
+    const shown = frames(POSES[from], POSES[to]);
+    const arrived = shown.pop()!;
+    expect(shown.some((pose) => atRest(pose, POSES[to]))).toBe(false);
+    expect(atRest(arrived, POSES[to])).toBe(to === 'sleepy');
+  }
 });
 
 test('raised claws swing past his sides, not through his body', () => {

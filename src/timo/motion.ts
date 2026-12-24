@@ -40,6 +40,12 @@ export function approachPose(shown: Pose, target: Pose, ms: number): Pose {
   return arrived ? target : next;
 }
 
+/** Nothing is left to move: the change is over, the cogs stand still and closed eyes hide the rest. */
+export function atRest(shown: Pose, target: Pose): boolean {
+  'worklet';
+  return shown === target && target.cogSpeed[0] === 0 && target.eyesShut[0] === 1;
+}
+
 type Position = { x: number; y: number };
 /** Where Timo is in the window, as Reanimated's `measure` returns it. */
 type Box = { pageX: number; pageY: number; width: number };

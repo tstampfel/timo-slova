@@ -48,8 +48,6 @@ export type Pose = {
   eyesShut: number[];
   /** Height of a closed eye's line at its ends and at its bend. */
   lid: number[];
-  /** How far the pupils look away from the middle: x and y. */
-  gaze: number[];
   /** Red, green and blue. */
   lamp: number[];
   /** Turning speed of the chest cogs, in degrees per second. */
@@ -71,7 +69,6 @@ const resting: Pose = {
   mouth: [104, 143, 120, 153, 136, 143, 120, 153],
   eyesShut: [0],
   lid: LID_DOWN,
-  gaze: [0, 0],
   lamp: RED,
   cogSpeed: [30],
 };
@@ -81,7 +78,6 @@ export const POSES: Record<Mood, Pose> = {
   watch: {
     ...resting,
     mouth: [110, 146, 120, 146, 130, 146, 120, 146],
-    gaze: [5, 4],
   },
   show: {
     ...resting,
@@ -106,7 +102,6 @@ export const POSES: Record<Mood, Pose> = {
     rightArm: [174, 206, 226, 214, 222, 182],
     rightClaw: [221, 170, -95],
     mouth: [110, 148, 120, 142, 131, 147, 120, 142],
-    gaze: [5, -6],
     cogSpeed: [76],
   },
   encourage: {
@@ -124,4 +119,17 @@ export const POSES: Record<Mood, Pose> = {
     lamp: GREY,
     cogSpeed: [0],
   },
+};
+
+const AHEAD = [0, 0];
+
+/** How far the pupils look away from the middle, x and y, while there is no point to follow. */
+export const GAZES: Record<Mood, number[]> = {
+  idle: AHEAD,
+  watch: [5, 4],
+  show: AHEAD,
+  cheer: AHEAD,
+  think: [5, -6],
+  encourage: AHEAD,
+  sleepy: AHEAD,
 };
