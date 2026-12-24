@@ -43,6 +43,18 @@ grep -o 'allowBackup="[a-z]*"' android/app/build/intermediates/merged_manifest/r
 
 The last command must print `allowBackup="false"`. If it does not, do not install. The next build is slow again.
 
+Before each install, compare the signing certificate of the new build with this SHA-256 fingerprint. If it differs, stop and ask the owner; never uninstall.
+
+```text
+FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C
+```
+
+The build signs with the public Expo debug key in `android/`, so this shows its fingerprint before you install (if there is no `android/` yet, run `npx expo prebuild --platform android` first):
+
+```sh
+"$JAVA_HOME/bin/keytool" -list -v -keystore android/app/debug.keystore -storepass android | grep SHA256:
+```
+
 If the install fails because the signature is different (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`), stop and ask the owner. Never uninstall the app or clear its data to get past it.
 
 ## Checks
