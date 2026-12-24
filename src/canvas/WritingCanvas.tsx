@@ -1,6 +1,6 @@
 import { Canvas, Path, type SkPathBuilder, usePathValue } from '@shopify/react-native-skia';
 import { useLayoutEffect, useState } from 'react';
-import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
+import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import {
   GestureDetector,
   GestureStateManager,
@@ -125,12 +125,14 @@ export function WritingCanvas({ lines, onLine, style }: Props) {
 
   const stroke = { style: 'stroke', strokeCap: 'round', strokeJoin: 'round', strokeWidth } as const;
   return (
-    <GestureDetector gesture={gesture}>
-      <Canvas style={[styles.box, style]} onSize={size}>
-        <Path path={keptPath} color={KEPT_COLOR} {...stroke} />
-        <Path path={livePath} color={INK_COLOR} {...stroke} />
-      </Canvas>
-    </GestureDetector>
+    <View style={[styles.box, style]}>
+      <GestureDetector gesture={gesture}>
+        <Canvas style={styles.box} onSize={size}>
+          <Path path={keptPath} color={KEPT_COLOR} {...stroke} />
+          <Path path={livePath} color={INK_COLOR} {...stroke} />
+        </Canvas>
+      </GestureDetector>
+    </View>
   );
 }
 
