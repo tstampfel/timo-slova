@@ -8,7 +8,7 @@ An offline Android tablet game that teaches young children to handwrite Croatian
 - Installed from a laptop over USB. Never published to a store. No EAS.
 - Built for one tablet: no profiles, settings, parents' screen or support for other devices.
 - Everything Timo says and everything on screen is in Croatian.
-- Two sections from the start screen: Slova (letters) and Brojevi (numbers). Same steps, checker and Timo; separate maps and progress.
+- Two sections from the start screen: Slova (letters) and Brojevi (numbers). Same steps, checker, canvas and Timo; separate maps and progress.
 - Fully offline. No backend, login, ads, analytics or AI model.
 - Capital print letters first, taught by sound ("mmm", not "em").
 - Handwriting is checked with geometry, not machine learning.
@@ -28,7 +28,9 @@ An offline Android tablet game that teaches young children to handwrite Croatian
 | help | Pomozi | Faint shadow and start dots only |
 | alone | Sam | Empty writing line |
 
-Then Timo says the sound and a word ("M kao MAČKA!") and the letter turns into a picture. A session is one new letter, one review letter and one word, 5-10 minutes.
+Letters: Timo says the sound and a word ("M kao MAČKA!") and the letter turns into a picture. A session is one new letter, one review letter and one word, 5-10 minutes.
+
+Numbers: see Numbers. A session is one new number and one review number.
 
 ## Letter order
 
@@ -46,11 +48,15 @@ Then Timo says the sound and a word ("M kao MAČKA!") and the letter turns into 
 
 Each number is written with the same four steps, then counted: write 3, Timo says "Tri!", then place three cogs while Timo counts "jedan, dva, tri".
 
-| Stage | Numbers | Game |
+| Stage | Numbers | Game it unlocks |
 | --- | --- | --- |
 | 1 | 1 2 3 4 5 | Koliko ih je? Count and write the number |
 | 2 | 6 7 8 9 0 | Koji nedostaje? Write the missing number |
 | 3 | 10 | Count to ten and start Timo's machine |
+
+- 10 is written as the digits 1 and 0.
+- The board has 5 pegs for 1-5 and 10 pegs for 6-10. Counting ends by itself at the right amount. Extra taps do nothing.
+- For 0 the board stays empty: "Nula! Nema nijednog kotačića."
 
 ## Structure
 
@@ -82,8 +88,11 @@ export type Glyph = {
   strokes: Stroke[];
   words: string[];                    // empty for digits
 };
-// 10 is written as the glyphs 1 and 0
-export type NumberLesson = { value: number; glyphs: string[]; sound: string };
+export type NumberLesson = {
+  value: number;                      // 0-10
+  glyphs: string[];                   // ['3'], or ['1', '0'] for ten
+  sound: string;                      // voice line ID
+};
 
 export type Step = 'watch' | 'trace' | 'help' | 'alone';
 export type Mood = 'idle' | 'watch' | 'show' | 'cheer' | 'think' | 'encourage' | 'sleepy';
@@ -92,13 +101,21 @@ export type StrokeResult =
   | { ok: true }
   | { ok: false; why: 'start' | 'direction' | 'shape' | 'coverage' };
 
-export type LessonState = { glyph: string; step: Step; stroke: number; misses: number };
+export type LessonState = {
+  glyph: string;
+  step: Step;
+  stroke: number;                     // index of the expected stroke
+  misses: number;                     // on this stroke, in this step
+  missesPerStroke: number[];          // one entry per stroke, highest count in this lesson
+  done: boolean;
+};
 export type LessonEvent = { type: 'DEMO_DONE' } | { type: 'STROKE'; result: StrokeResult };
 export type Reaction = {
   mood: Mood;
   say?: string;                       // voice line ID
   effect?: 'sparks' | 'comeAlive';
-  replayStroke?: boolean;
+  replayStroke?: boolean;             // after 2 misses
+  drawTogether?: boolean;             // after 4 misses, then the lesson moves on
 };
 
 // next(state, event) => { state, reaction }
@@ -112,6 +129,8 @@ export type Progress = {
   hand: 'left' | 'right';
 };
 ```
+
+The start state has `missesPerStroke` filled with one 0 per stroke, so its length is the stroke count. A glyph returns next session if any entry is 4 or more.
 
 ## Stroke checker rules
 
@@ -140,6 +159,6 @@ Stroke order and direction must follow the Croatian school standard (Bežen, Reb
 4. Lesson engine
 5. Timo
 6. Voice
-7. Lesson screen with I, T, O
-8. Test with a child, then tune
-9. World 1 letters, then numbers 1-5, then the rest
+7. Lesson screen with I, T, O; in parallel the start screen, both maps, number data and the counting screen
+8. Test on the tablet, then tune
+9. Letters A and M, then numbers 1-5 joined up, then the rest

@@ -9,8 +9,11 @@ export type Glyph = {
   strokes: Stroke[];
   words: string[]; // empty for digits
 };
-// 10 is written as the glyphs 1 and 0
-export type NumberLesson = { value: number; glyphs: string[]; sound: string };
+export type NumberLesson = {
+  value: number; // 0-10
+  glyphs: string[]; // ['3'], or ['1', '0'] for ten
+  sound: string; // voice line ID
+};
 
 export type Step = 'watch' | 'trace' | 'help' | 'alone';
 export type Mood = 'idle' | 'watch' | 'show' | 'cheer' | 'think' | 'encourage' | 'sleepy';
@@ -18,13 +21,21 @@ export type Mood = 'idle' | 'watch' | 'show' | 'cheer' | 'think' | 'encourage' |
 export type StrokeResult =
   { ok: true } | { ok: false; why: 'start' | 'direction' | 'shape' | 'coverage' };
 
-export type LessonState = { glyph: string; step: Step; stroke: number; misses: number };
+export type LessonState = {
+  glyph: string;
+  step: Step;
+  stroke: number; // index of the expected stroke
+  misses: number; // on this stroke, in this step
+  missesPerStroke: number[]; // one entry per stroke, highest count in this lesson
+  done: boolean;
+};
 export type LessonEvent = { type: 'DEMO_DONE' } | { type: 'STROKE'; result: StrokeResult };
 export type Reaction = {
   mood: Mood;
   say?: string; // voice line ID
   effect?: 'sparks' | 'comeAlive';
-  replayStroke?: boolean;
+  replayStroke?: boolean; // after 2 misses
+  drawTogether?: boolean; // after 4 misses, then the lesson moves on
 };
 
 // next(state, event) => { state, reaction }
