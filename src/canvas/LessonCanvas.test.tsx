@@ -4,7 +4,6 @@ import type { SharedValue } from 'react-native-reanimated';
 import { letters } from '../../content/letters';
 import { digits } from '../../content/numbers';
 import type { Glyph } from '../types';
-import { arrowOn } from './guides';
 import { LessonCanvas } from './LessonCanvas';
 
 // Draws the layers of the lesson canvas on one surface, in their real order. Each canvas and view
@@ -36,7 +35,6 @@ jest.mock('./WritingCanvas', () => ({ WritingCanvas: () => mockInk }));
 type Headless = typeof import('@shopify/react-native-skia/lib/typescript/src/headless');
 
 const ARROW = [91, 147, 181, 255].join();
-const WIDE_PATH = [217, 236, 245, 255].join();
 const INK = [31, 138, 109, 255].join();
 
 const idle = { value: false, get: () => false } as SharedValue<boolean>;
@@ -95,10 +93,7 @@ test.each(['T', '4'])('%s: accepted ink does not hide the arrow of stroke 2', as
   expect(arrow.length).toBeGreaterThan(400);
   expect(arrow.filter((i) => inked[i] !== ARROW)).toEqual([]);
 
-  // Blue on green is hard to see, so the arrowhead keeps a light edge on the ink.
-  const { x, y, angle } = arrowOn(glyph.strokes[1].path);
-  const [back, aside] = [-16 - 4 - 2, 16]; // the end of a wing, half its line, and into the edge
-  const left = Math.round(184 + x * 4.4 + Math.cos(angle) * back - Math.sin(angle) * aside);
-  const top = Math.round(104 + y * 4.4 + Math.sin(angle) * back + Math.cos(angle) * aside);
-  expect(inked[top * 808 + left]).toBe(WIDE_PATH);
+  // Blue on green is hard to see, so the arrow keeps a light edge where its dots cross the ink.
+  const around = arrow.flatMap((i) => [i - 3, i + 3, i - 3 * 808, i + 3 * 808]);
+  expect(around.filter((i) => inked[i] === INK)).toEqual([]);
 });

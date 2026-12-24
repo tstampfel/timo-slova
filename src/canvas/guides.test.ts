@@ -1,3 +1,7 @@
+import { letters } from '../../content/letters';
+import { digits } from '../../content/numbers';
+import { pathToPoints } from '../strokes/path';
+import type { Point } from '../types';
 import { arrowOn, guidesFor, startOf } from './guides';
 
 describe('guidesFor', () => {
@@ -28,15 +32,19 @@ test('startOf is the first point of the path', () => {
 describe('arrowOn', () => {
   const degrees = (path: string) => (arrowOn(path).angle * 180) / Math.PI;
 
-  test('sits a little past the middle of the stroke', () => {
+  test('sits 20 units from the start', () => {
     expect(arrowOn('M50 0 V100').x).toBeCloseTo(50);
-    expect(arrowOn('M50 0 V100').y).toBeCloseTo(55);
+    expect(arrowOn('M50 0 V100').y).toBeCloseTo(20);
+  });
+
+  test('sits at 55 percent of a stroke too short for that', () => {
+    expect(arrowOn('M50 0 V20').y).toBeCloseTo(11);
   });
 
   test('measures along the stroke, around corners', () => {
-    // 40 down and 60 to the right, so 55 is 15 past the corner.
-    expect(arrowOn('M0 0 V40 H60').x).toBeCloseTo(15);
-    expect(arrowOn('M0 0 V40 H60').y).toBeCloseTo(40);
+    // 10 down and 60 to the right, so 20 is 10 past the corner.
+    expect(arrowOn('M0 0 V10 H60').x).toBeCloseTo(10);
+    expect(arrowOn('M0 0 V10 H60').y).toBeCloseTo(10);
   });
 
   test.each([
@@ -49,9 +57,54 @@ describe('arrowOn', () => {
   });
 
   test('follows a curve', () => {
-    // A bowl from left to right: past the lowest point it turns up.
+    // A bowl from left to right: it starts at 63 degrees and flattens towards the lowest point.
     const angle = degrees('M0 0 Q50 100 100 0');
-    expect(angle).toBeLessThan(0);
-    expect(angle).toBeGreaterThan(-45);
+    expect(angle).toBeLessThan(62);
+    expect(angle).toBeGreaterThan(45);
+  });
+});
+
+describe('the arrow on every stroke in content/', () => {
+  const strokes = [...letters, ...digits].flatMap(({ id, strokes }) =>
+    strokes.map(({ path }, i) => ({ name: `${id}, stroke ${i + 1}`, path })),
+  );
+  const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  /** Where the line turns by more than 30 degrees at once. A curve turns far less per point. */
+  function sharpCorners(path: string): Point[] {
+    const points = pathToPoints(path);
+    return points.slice(1, -1).filter((corner, i) => {
+      const [before, after] = [points[i], points[i + 2]];
+      const turn =
+        Math.atan2(after.y - corner.y, after.x - corner.x) -
+        Math.atan2(corner.y - before.y, corner.x - before.x);
+      return Math.cos(turn) < Math.cos(Math.PI / 6);
+    });
+  }
+
+  test('the corners are found', () => {
+    const found = strokes.filter(({ path }) => sharpCorners(path).length > 0);
+    expect(found.map(({ name }) => name)).toEqual([
+      '1, stroke 1',
+      '2, stroke 1',
+      '3, stroke 1',
+      '4, stroke 1',
+      '5, stroke 1',
+      '7, stroke 1',
+      '9, stroke 1',
+    ]);
+  });
+
+  test.each(strokes)('$name: at least 8 units from any sharp corner', ({ path }) => {
+    const near = sharpCorners(path).filter((corner) => distance(corner, arrowOn(path)) < 8);
+    expect(near).toEqual([]);
+  });
+
+  test.each(strokes)('$name: does not touch the start dot', ({ path }) => {
+    // From GuideDrawings.tsx, in card pixels: the radius of the dot, and the farthest the
+    // arrowhead reaches from its position, which is the end of a wing with its light edge.
+    const dot = 27;
+    const arrow = Math.hypot(16, 16) + 4 + 5;
+    expect(distance(startOf(path), arrowOn(path))).toBeGreaterThan((dot + arrow) / 4.4);
   });
 });
