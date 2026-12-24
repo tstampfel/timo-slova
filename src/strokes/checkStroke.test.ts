@@ -1,6 +1,6 @@
 import type { Point, Stroke, StrokeResult } from '../types';
 import { checkStroke } from './checkStroke';
-import { pathToPoints } from './path';
+import { pathToPoints, resample } from './path';
 
 const TOLERANCE = 12;
 
@@ -175,6 +175,8 @@ describe('small marks', () => {
         ['moved 6 up', at([0, -23], [14, -10], [28, -23])],
         ['smaller', at([3, -16], [14, -5], [25, -16])],
         ['larger', at([-3, -19], [14, -2], [31, -19])],
+        ['half as deep', at([0, -14], [14, -7.5], [28, -14])],
+        ['very shaky', at([3, -13], [5, -15], [8, -5], [17, -8], [16, -2], [22, -8], [24, -20])],
       ])('accepts one that is %s', (_name, pen) => {
         expect(passes(pen, stroke)).toBe(true);
       });
@@ -189,6 +191,10 @@ describe('small marks', () => {
         ['only its first half', at([0, -17], [14, -4])],
         ['only its second half', at([14, -4], [28, -17])],
         ['one far to the side', at([14, -17], [28, -4], [42, -17])],
+        ['an almost flat line', at([0, -11.25], [14, -9.75], [28, -11.25])],
+        ['a wavy flat line', at([0, -12], [7, -9], [14, -9], [21, -9], [28, -12])],
+        ['one with a third of its depth', at([0, -13], [14, -8.7], [28, -13])],
+        ['one with its corner at the end', at([0, -17], [28, -4], [28, -17])],
       ])('rejects %s', (_name, pen) => {
         expect(passes(pen, stroke)).toBe(false);
       });
@@ -204,6 +210,8 @@ describe('small marks', () => {
         ['moved 5 up', [p(64, -22), p(52, -9)]],
         ['a bit short', [p(62, -15), p(53, -5)]],
         ['a bit long', [p(66, -19), p(51, -3)]],
+        ['much flatter', [p(66.5, -13.1), p(49.5, -7.9)]],
+        ['a third too short', [p(61.9, -14.7), p(54.1, -6.3)]],
       ])('accepts one that is %s', (_name, pen) => {
         expect(passes(pen, acute)).toBe(true);
       });
@@ -226,6 +234,7 @@ describe('small marks', () => {
         ['exact', [p(8, 46), p(46, 46)]],
         ['shaky', [p(9, 48), p(16, 43), p(24, 49), p(33, 43), p(40, 48), p(45, 45)]],
         ['sloping a little', [p(8, 50), p(46, 42)]],
+        ['sloping 20 degrees', [p(8, 39), p(46, 53)]],
         ['moved 6 down', [p(8, 52), p(46, 52)]],
         ['a bit short', [p(12, 46), p(42, 46)]],
         ['a bit long', [p(4, 46), p(50, 46)]],
@@ -238,6 +247,7 @@ describe('small marks', () => {
         ['rubbing in the middle', [p(17, 46), p(37, 46), p(17, 46), p(37, 46)]],
         ['a V', [p(8, 38), p(27, 55), p(46, 38)]],
         ['a steep slope', [p(9, 35), p(45, 57)]],
+        ['a slope of 24 degrees', [p(8, 37.7), p(46, 54.3)]],
         ['a zigzag', Array.from({ length: 12 }, (_, i) => p(8 + (i * 38) / 11, i % 2 ? 55 : 37))],
         ['one that misses the stem at x = 22', [p(23, 46), p(61, 46)]],
       ])('rejects %s', (_name, pen) => {
@@ -271,6 +281,70 @@ describe('small marks', () => {
     ['a bar too far to the right', [p(20, 46), p(58, 46)], bar, miss('start')],
   ])('says what is wrong with %s', (_name, pen, stroke, result) => {
     expect(checkStroke(pen, stroke, 16)).toEqual(result);
+  });
+
+  // A child often rests the finger on the start dot before moving, and may rest at the end or in
+  // the corner too. A resting finger wobbles, so it adds many points and a lot of length.
+  describe.each([
+    ['60 points within 0.5 units', 60, 0.5],
+    ['15 points within 1 unit', 15, 1],
+    ['60 points within 1 unit', 60, 1],
+    ['400 points within 1 unit', 400, 1],
+  ])('a rest of %s', (_name, count, size) => {
+    const rest = ({ x, y }: Point) =>
+      Array.from({ length: count }, (_, i) =>
+        p(x + size * Math.sin(i * 2.4), y + size * Math.cos(i * 3.7)),
+      );
+    const topOf5: Stroke = { path: 'M30 0 H72' };
+    const barOfA: Stroke = { path: 'M28 60 H72' };
+    const one: Stroke = { path: 'M36 25 L54 0 V100' };
+
+    test.each([caronC, caronSZ, caronDZ, acute, bar, topOf5, barOfA, one])(
+      'does not matter on $path',
+      (stroke) => {
+        const points = pathToPoints(stroke.path);
+        points.forEach((point, k) => {
+          const pen = [...points.slice(0, k), ...rest(point), ...points.slice(k)];
+          expect(checkStroke(pen, stroke, 16)).toEqual(ok); // the tolerance of the lesson
+        });
+      },
+    );
+
+    test.each<[string, Point[], Stroke]>([
+      ['a flat caron', [p(40, -10), p(68, -10)], caronC],
+      ['half a caron', [p(40, -17), p(54, -4)], caronC],
+      ['a flat accent', [p(66, -10), p(50, -10)], acute],
+      ['half an accent', [p(64, -17), p(58, -10.5)], acute],
+      ['half a bar', [p(8, 46), p(27, 46)], bar],
+      ['half the top of 5', [p(30, 0), p(51, 0)], topOf5],
+      ['a V as the top of 5', [p(30, -8), p(51, 11), p(72, -8)], topOf5],
+      ['a flat start of 1', [p(36, 13), p(54, 13), p(54, 100)], one],
+      ['nothing else', [p(58, -10)], acute],
+    ])('does not save %s', (_wrong, points, stroke) => {
+      const end = points[points.length - 1];
+      for (const tolerance of [TOLERANCE, 16]) {
+        expect(checkStroke([...rest(points[0]), ...points], stroke, tolerance).ok).toBe(false);
+        expect(checkStroke([...points, ...rest(end)], stroke, tolerance).ok).toBe(false);
+      }
+    });
+  });
+
+  // The same wobble as in content/letters.test.ts.
+  test.each([caronC, caronSZ, caronDZ, bar, { path: 'M28 46 H68' }, { path: 'M30 0 H72' }])(
+    'accepts $path with a wobble of 5 units',
+    (stroke) => {
+      const wobbly = resample(pathToPoints(stroke.path)).map(({ x, y }, i) =>
+        p(x + 5 * Math.sin(i), y + 5 * Math.cos(i)),
+      );
+      expect(check(wobbly, stroke)).toEqual(ok);
+    },
+  );
+
+  test('says "start" only if the pen began away from the start', () => {
+    const topOf5: Stroke = { path: 'M30 0 H72' };
+    const sagging = [p(30, 0), p(33, 15), p(69, 15), p(72, 0)];
+    expect(checkStroke(sagging, topOf5, 16)).toEqual(miss('shape'));
+    expect(checkStroke([p(30, 12), p(72, 12)], topOf5, 16)).toEqual(miss('start'));
   });
 
   // The short bars of A, E and F.

@@ -1,20 +1,24 @@
 import type { Point, Stroke, StrokeResult } from '../types';
-import { lineLength, pathToPoints, resample } from './path';
+import { lineLength, pathToPoints, resample, SAMPLES } from './path';
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // Strokes shorter than this are checked more closely: the marks ˇ and ´, the bar of Đ, the top of 5
 // and the short bars of A, E and F (40 to 48). The next longer stroke is the bar of H (60).
 const SHORT_STROKE = 50;
-// How far the shape of a short stroke may be off, as a part of its length. Half a line is off by
-// 0.25. A bent one needs a closer look, because a flat line is off by only 0.16 to 0.17.
-const STRAIGHT_SHAPE = 0.2;
-const BENT_SHAPE = 0.15;
 const SHORT_SHIFT = 10; // units: how far a whole short stroke may be from its place
+const LEAST_REACH = 0.6; // of the distance from start to end: less is only a part of the stroke
+// How far the shape may be off, as a part of the length. The accent of Ć is so small that a finger
+// needs a bigger part.
+const SHORT_SHAPE = 0.2;
+const TINY_STROKE = 25;
+const TINY_SHAPE = 0.28;
+const LEAST_BEND = 0.4; // of the depth of the ˇ: a flatter line is not a ˇ
+const EXTRA_BEND = 0.3; // of the length: how much deeper than expected a line may bend
 
 // A first part shorter than this, before a sharp corner, is checked by itself: the start of 1.
 const SHORT_START = 40;
-const START_SHAPE = 0.5; // of its length: how far its other end may be off
+const START_SHAPE = 0.5; // of its length: how far the corner may be off
 
 /**
  * Compares one pen line with the one expected stroke.
@@ -28,7 +32,8 @@ export function checkStroke(pen: Point[], stroke: Stroke, maxTolerance: number):
   const tolerance = Math.min(maxTolerance, length / 2);
   if (pen.length === 0) return { ok: false, why: 'coverage' };
 
-  const drawn = resample(pen);
+  const short = length < SHORT_STROKE;
+  const drawn = short ? resampleFinely(pen) : resample(pen);
   const expected = resample(path);
   const forward = gaps(drawn, expected);
   const backward = gaps(drawn, [...expected].reverse());
@@ -42,7 +47,7 @@ export function checkStroke(pen: Point[], stroke: Stroke, maxTolerance: number):
   }
   if (distance(drawn[0], expected[0]) > tolerance) return { ok: false, why: 'start' };
   if (longEnough && forward[last] <= tolerance) {
-    const why = length < SHORT_STROKE ? shortMistake(drawn, expected) : startMistake(drawn, path);
+    const why = short ? shortMistake(drawn, expected) : startMistake(resampleFinely(pen), path);
     return why ? { ok: false, why } : { ok: true };
   }
   // The pen followed the stroke correctly, but stopped before its end.
@@ -72,19 +77,64 @@ function gaps(drawn: Point[], expected: Point[]): number[] {
 }
 
 /**
- * The normal tolerance is about as big as a small mark, so a flat line would pass for a caron.
+ * A finger that rests somewhere wobbles, which adds a lot of length in one place. With a fixed
+ * number of points too few would be left for the stroke itself, so a longer line gets more.
+ */
+function resampleFinely(pen: Point[]): Point[] {
+  return resample(pen, Math.max(SAMPLES, Math.ceil(lineLength(pen) / 2)));
+}
+
+/**
+ * The normal tolerance is about as big as a small mark, so a flat line would pass for a ˇ.
  * Here the stroke may sit a little off its place, but once moved there its shape must fit closely.
+ * Nothing here may depend on how long the drawn line is, because of resting fingers.
  */
 function shortMistake(drawn: Point[], expected: Point[]): 'start' | 'coverage' | 'shape' | null {
-  const [from, to] = [middle(drawn), middle(expected)];
-  if (distance(from, to) > SHORT_SHIFT) return 'start';
+  if (reach(drawn) < reach(expected) * LEAST_REACH) return 'coverage';
 
-  const length = lineLength(expected);
-  const last = expected.length - 1;
-  const straight = distance(expected[0], expected[last]) > length * 0.95;
+  const [from, to] = [middle(drawn), middle(expected)];
+  if (distance(from, to) > SHORT_SHIFT) {
+    return distance(drawn[0], expected[0]) > SHORT_SHIFT ? 'start' : 'shape';
+  }
   const moved = drawn.map(({ x, y }) => ({ x: x + to.x - from.x, y: y + to.y - from.y }));
-  if (gaps(moved, expected)[last] <= length * (straight ? STRAIGHT_SHAPE : BENT_SHAPE)) return null;
-  return lineLength(drawn) < length * 0.6 ? 'coverage' : 'shape';
+  const length = lineLength(expected);
+  const limit = length * (length < TINY_STROKE ? TINY_SHAPE : SHORT_SHAPE);
+  if (gaps(moved, expected)[expected.length - 1] > limit) return 'shape';
+
+  // The box can hide half of a bend, so the bends are compared by themselves. Without this an
+  // almost flat line passes for a ˇ.
+  const expectedBends = bends(expected);
+  const wrong = bends(drawn).some((depth, side) => {
+    const right = expectedBends[side];
+    return depth < right * LEAST_BEND || depth > right + length * EXTRA_BEND;
+  });
+  return wrong ? 'shape' : null;
+}
+
+/** How far apart the two ends are. */
+function reach(line: Point[]): number {
+  return distance(line[0], line[line.length - 1]);
+}
+
+/** The middle of the box around the line. */
+function middle(line: Point[]): Point {
+  const [xs, ys] = [line.map(({ x }) => x), line.map(({ y }) => y)];
+  return {
+    x: (Math.min(...xs) + Math.max(...xs)) / 2,
+    y: (Math.min(...ys) + Math.max(...ys)) / 2,
+  };
+}
+
+/**
+ * How far the line goes away from the straight line between its ends, on either side. In whole
+ * units, so a rounding error is not a bend.
+ */
+function bends(line: Point[]): number[] {
+  const [a, b] = [line[0], line[line.length - 1]];
+  const sides = line.map(
+    (p) => ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) / distance(a, b),
+  );
+  return [Math.max(...sides), -Math.min(...sides)].map(Math.round);
 }
 
 /** Finds a start that is flat or almost missing, which the tolerance alone lets through. */
@@ -92,12 +142,10 @@ function startMistake(drawn: Point[], path: Point[]): 'shape' | null {
   const corner = path.findIndex((_, i) => i > 0 && i < path.length - 1 && turnsAt(path, i));
   if (corner < 0 || lineLength(path.slice(0, corner + 1)) >= SHORT_START) return null;
 
+  // Where the corner belongs, seen from where the pen really began.
   const [start, end] = [path[0], path[corner]];
-  const drawnEnd = drawn.reduce((a, b) => (distance(b, end) < distance(a, end) ? b : a));
-  const off = Math.hypot(
-    drawnEnd.x - drawn[0].x - (end.x - start.x),
-    drawnEnd.y - drawn[0].y - (end.y - start.y),
-  );
+  const target = { x: drawn[0].x + end.x - start.x, y: drawn[0].y + end.y - start.y };
+  const off = Math.min(...drawn.map((point) => distance(point, target)));
   return off > distance(start, end) * START_SHAPE ? 'shape' : null;
 }
 
@@ -106,11 +154,6 @@ function turnsAt(path: Point[], i: number): boolean {
   const [a, b, c] = [path[i - 1], path[i], path[i + 1]];
   const dot = (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y);
   return dot < distance(a, b) * distance(b, c) * Math.SQRT1_2;
-}
-
-function middle(points: Point[]): Point {
-  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
-  return { x: mean(points.map(({ x }) => x)), y: mean(points.map(({ y }) => y)) };
 }
 
 /** True if the pen leaves the start area heading away from where the stroke goes. */

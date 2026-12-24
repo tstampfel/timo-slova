@@ -84,7 +84,7 @@ test.each<[string, Point[], Miss]>([
   ['there and back again', [p(30, 0), p(72, 0), p(30, 0)], 'shape'],
   ['a deep bow', [p(30, 0), p(51, 25), p(72, 0)], 'shape'],
   ['a line half as long, in the middle', [p(40, 0), p(62, 0)], 'coverage'],
-  ['rubbing back and forth in the middle', [p(40, 0), p(62, 0), p(40, 0), p(62, 0)], 'shape'],
+  ['rubbing back and forth in the middle', [p(40, 0), p(62, 0), p(40, 0), p(62, 0)], 'coverage'],
   ['a V', [p(30, -8), p(51, 11), p(72, -8)], 'shape'],
   [
     'a zigzag',
@@ -102,6 +102,8 @@ test.each<[string, Point[]]>([
   ['moved 8 down', [p(30, 8), p(72, 8)]],
   ['a bit short', [p(35, 0), p(67, 0)]],
   ['a bit long', [p(26, 0), p(78, 0)]],
+  // Decided in #28: kind rather than strict.
+  ['stopping at 75 percent', [p(30, 0), p(61.5, 0)]],
 ])('the top of 5 accepts a line that is %s', (_name, pen) => {
   expect(checkStroke(pen, strokesOf('5')[1], TOLERANCE)).toEqual({ ok: true });
 });
@@ -116,6 +118,7 @@ test.each<[string, Point[], Miss]>([
   ['a flat start a little lower', [p(36, 13), p(54, 13), p(54, 100)], 'shape'],
   ['an almost flat start', [p(36, 14), p(54, 11), p(54, 100)], 'shape'],
   ['a tiny hook on the line down', [p(43, 16), p(48, 9), p(48, 100)], 'shape'],
+  ['a start with a third of its height', [p(36, 19.5), p(54, 11), p(54, 100)], 'shape'],
 ])('1 rejects %s', (_name, pen, why) => {
   expect(checkStroke(pen, strokesOf('1')[0], TOLERANCE)).toEqual({ ok: false, why });
 });
@@ -125,9 +128,18 @@ test.each<[string, Point[]]>([
   ['round at the top', [p(36, 25), p(46, 10), p(51, 5), p(54, 8), p(54, 100)]],
   ['starting a bit flatter', [p(35, 20), p(54, 2), p(54, 100)]],
   ['starting a bit steeper', [p(41, 26), p(54, 0), p(54, 100)]],
+  ['only half as high at the start', [p(36, 25), p(54, 11.5), p(54, 100)]],
   ['starting a bit short', [p(40, 19), p(54, 0), p(54, 100)]],
   ['moved 8 to the side', [p(44, 25), p(62, 0), p(62, 100)]],
   ['moved 8 down', [p(36, 33), p(54, 8), p(54, 108)]],
 ])('1 accepts one that is %s', (_name, pen) => {
   expect(checkStroke(pen, strokesOf('1')[0], TOLERANCE)).toEqual({ ok: true });
+});
+
+test('an exact 1 is judged the same when it sits too high or too low', () => {
+  const [{ path }] = strokesOf('1');
+  const moved = (dy: number) => pathToPoints(path).map(({ x, y }) => p(x, y + dy));
+  for (const dy of [-14, 14]) {
+    expect(checkStroke(moved(dy), { path }, 16)).toEqual({ ok: true });
+  }
 });
