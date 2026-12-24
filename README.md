@@ -26,6 +26,7 @@ Start an emulator or connect a device, then run `npm run android`. This builds a
 The installed app works without the laptop. No store, EAS or Expo account is needed.
 
 1. On the device, open Settings > About and tap **Build number** seven times. Then turn on **USB debugging** in Developer options.
+   On a Samsung tablet, **Build number** is under Settings > About tablet > Software information. If USB debugging is greyed out or the install is blocked, turn off **Auto Blocker** under Security and privacy while you install, then turn it back on.
 2. Connect the device with a USB cable that carries data and accept the prompt on its screen.
 3. Check that `adb devices` lists it as `device`.
 4. Run `npm run install:device` and pick the device.
