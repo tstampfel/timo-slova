@@ -42,12 +42,19 @@ export function RewardPicture({ picture, ink, ms, still }: PictureProps) {
   });
   const origin = { x: PICTURE.width / 2, y: PICTURE.height / 2 };
   const path = ink.map((line) => inkPath(line, letter)).join(' ');
+  const written = <Path path={path} {...round} strokeWidth={LETTER_WIDTH} color={LETTER_COLOR} />;
   return (
     <>
       <Group transform={grown} origin={origin}>
         <Parts parts={behind} ms={ms} />
       </Group>
-      <Path path={path} {...round} strokeWidth={LETTER_WIDTH} color={LETTER_COLOR} />
+      {letter.move ? (
+        <Moving move={letter.move} ms={ms}>
+          {written}
+        </Moving>
+      ) : (
+        written
+      )}
       <Group transform={grown} origin={origin}>
         <Parts parts={inFront} ms={ms} />
       </Group>
