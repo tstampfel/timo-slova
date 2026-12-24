@@ -61,92 +61,10 @@ describe('one pointer draws', () => {
   });
 
   test('a second pointer cannot press, draw or lift', () => {
-    const ink = drag(press(EMPTY_INK, 0, false, p(1, 2)).ink, 0, p(1, 5));
+    const { ink } = press(EMPTY_INK, 0, false, p(1, 2));
     expect(press(ink, 1, false, p(50, 50))).toEqual({ ink, finished: null });
     expect(drag(ink, 1, p(50, 50))).toEqual(ink);
     expect(lift(ink, 1, LIFTED)).toEqual(ink);
-  });
-});
-
-describe('a resting hand', () => {
-  const HAND = 0;
-  const FINGER = 1;
-  const resting = drag(press(EMPTY_INK, HAND, false, p(80, 90)).ink, HAND, p(82, 90));
-
-  test('gives the drawing to a finger, and its mark is dropped', () => {
-    const { ink, finished } = press(resting, FINGER, false, p(10, 10));
-    expect(finished).toBeNull();
-    expect(finish(drag(ink, FINGER, p(10, 50))).finished).toEqual([p(10, 10), p(10, 50)]);
-  });
-
-  test('stays ignored across three lines, also when it moves and lifts', () => {
-    let ink = resting;
-    for (const x of [10, 30, 50]) {
-      ink = press(ink, FINGER, false, p(x, 10)).ink;
-      ink = drag(drag(ink, HAND, p(70, 60)), FINGER, p(x, 50));
-      ink = drag(lift(ink, FINGER, LIFTED), HAND, p(80, 90));
-      const next = finish(ink);
-      expect(next.finished).toEqual([p(x, 10), p(x, 50)]);
-      ink = next.ink;
-    }
-    expect(drag(ink, HAND, p(10, 10))).toBe(ink);
-    expect(lift(ink, HAND, LIFTED)).toBe(ink);
-  });
-
-  test('that comes down in the middle of a line does not stop it', () => {
-    const line = drag(press(EMPTY_INK, FINGER, false, p(10, 10)).ink, FINGER, p(10, 13));
-    expect(press(line, 2, false, p(80, 90))).toEqual({ ink: line, finished: null });
-  });
-
-  test('that went 3 units and came back keeps the drawing', () => {
-    const back = drag(drag(resting, HAND, p(83, 90)), HAND, p(80, 90));
-    expect(press(back, FINGER, false, p(10, 10)).ink).toBe(back);
-  });
-
-  test('of two quick fingers the second one draws', () => {
-    const first = press(EMPTY_INK, 0, false, p(10, 10)).ink;
-    const { ink, finished } = press(first, 1, false, p(50, 10));
-    expect(finished).toBeNull();
-    const both = drag(drag(ink, 0, p(10, 50)), 1, p(50, 50));
-    expect(both.line).toEqual([p(50, 10), p(50, 50)]);
-  });
-
-  test('leaves nothing behind when the finger only taps', () => {
-    const tap = lift(press(resting, FINGER, false, p(10, 10)).ink, FINGER, LIFTED);
-    expect(finish(tap)).toEqual({ ink: EMPTY_INK, finished: null });
-  });
-
-  describe('that joined a lifted line', () => {
-    const joined = press(liftedLine(false), HAND, false, p(12, 54)).ink; // at LIFTED + 100
-
-    test('hands over the lifted part when the finger starts elsewhere', () => {
-      const { ink, finished } = press(joined, FINGER, false, p(60, 10));
-      expect(finished).toEqual([p(10, 10), p(10, 50)]);
-      expect(ink.line).toEqual([p(60, 10)]);
-    });
-
-    test('lets the finger continue the lifted part, without the mark of the hand', () => {
-      const { ink, finished } = press(joined, FINGER, false, p(10, 52), LIFTED + 200);
-      expect(finished).toBeNull();
-      expect(ink.line).toEqual([p(10, 10), p(10, 50), p(10, 52)]);
-      expect(press(ink, 2, false, p(60, 10)).finished).toEqual([p(10, 10), p(10, 50)]);
-    });
-
-    test('does not join a new line that starts there much later', () => {
-      const { ink, finished } = press(joined, FINGER, false, p(10, 52), LIFTED + 2000);
-      expect(finished).toEqual([p(10, 10), p(10, 50)]);
-      expect(ink.line).toEqual([p(10, 52)]);
-    });
-
-    test('keeps the drawing once it has moved 3 units itself', () => {
-      const moved = drag(joined, HAND, p(12, 57));
-      expect(press(moved, FINGER, false, p(60, 10)).ink).toBe(moved);
-    });
-  });
-
-  test('does not take the drawing from a pen that has just come down', () => {
-    const pen = press(EMPTY_INK, 0, true, p(10, 10)).ink;
-    expect(press(pen, 1, false, p(80, 90)).ink).toBe(pen);
   });
 });
 

@@ -16,7 +16,6 @@ export type Ink = {
   line: Point[]; // with no pointer down, a non-empty line waits to be joined
   joined: number; // how many points of the line were lifted before the current press joined it
   pointer: number | null;
-  pressedAt: number; // when that pointer came down, 0 without one
   pen: boolean;
   penLiftedAt: number | null; // outlives the line
 };
@@ -25,7 +24,6 @@ export const EMPTY_INK: Ink = {
   line: [],
   joined: 0,
   pointer: null,
-  pressedAt: 0,
   pen: false,
   penLiftedAt: null,
 };
@@ -52,17 +50,12 @@ function distance(a: Point, b: Point) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-// Whether a pointer that drew these points really went somewhere, unlike a tap or a resting hand.
-function moved(points: Point[]) {
-  'worklet';
-  return points.some((point) => distance(point, points[0]) >= MIN_REACH);
-}
-
 // Ends the line. finished is null when there is nothing to hand over.
 export function finish(ink: Ink): { ink: Ink; finished: Point[] | null } {
   'worklet';
   const { line, penLiftedAt } = ink;
-  return { ink: { ...EMPTY_INK, penLiftedAt }, finished: moved(line) ? line : null };
+  const drawn = line.some((point) => distance(point, line[0]) >= MIN_REACH);
+  return { ink: { ...EMPTY_INK, penLiftedAt }, finished: drawn ? line : null };
 }
 
 export function press(
@@ -73,29 +66,20 @@ export function press(
   now: number,
 ): { ink: Ink; finished: Point[] | null } {
   'worklet';
-  const { penLiftedAt } = ink;
+  const { line, penLiftedAt } = ink;
   const penInUse = penLiftedAt !== null && now - penLiftedAt < PEN_HOLD_MS;
   if (!pen && penInUse) return { ink, finished: null };
 
-  const next = { pointer: id, pressedAt: now, pen, penLiftedAt };
+  const next = { pointer: id, pen, penLiftedAt };
   // The touch was a palm or a stray finger: its line is dropped, not handed over.
   if (pen && !ink.pen) return { ink: { ...next, line: [point], joined: 0 }, finished: null };
-
-  // A touch that has not moved is a resting hand: its mark is dropped and the new touch draws.
-  // A part that was lifted before the hand joined it stays, as if the hand had not come down.
-  const resting = ink.pointer !== null;
-  if (resting && (ink.pen || moved(ink.line.slice(ink.joined)))) return { ink, finished: null };
-  const line = resting ? ink.line.slice(0, ink.joined) : ink.line;
-  const waiting = !resting || now - ink.pressedAt <= JOIN_MS; // the hand stopped the join timer
+  if (ink.pointer !== null) return { ink, finished: null };
 
   const end = line.at(-1);
-  if (end && waiting && ink.pen === pen && distance(point, end) <= JOIN_DISTANCE) {
+  if (end && ink.pen === pen && distance(point, end) <= JOIN_DISTANCE) {
     return { ink: { ...next, line: [...line, point], joined: line.length }, finished: null };
   }
-  return {
-    ink: { ...next, line: [point], joined: 0 },
-    finished: finish({ ...ink, line }).finished,
-  };
+  return { ink: { ...next, line: [point], joined: 0 }, finished: finish(ink).finished };
 }
 
 export function drag(ink: Ink, id: number, point: Point): Ink {
@@ -106,7 +90,7 @@ export function drag(ink: Ink, id: number, point: Point): Ink {
 export function lift(ink: Ink, id: number, now: number): Ink {
   'worklet';
   if (ink.pointer !== id) return ink;
-  return { ...ink, pointer: null, pressedAt: 0, penLiftedAt: ink.pen ? now : ink.penLiftedAt };
+  return { ...ink, pointer: null, penLiftedAt: ink.pen ? now : ink.penLiftedAt };
 }
 
 // Android cancels touches when a pen lands, so a palm mark is dropped here.
