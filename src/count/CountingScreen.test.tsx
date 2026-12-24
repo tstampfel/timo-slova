@@ -246,3 +246,11 @@ test('after the background "Dalje" waits until the lines are said again', async 
   await act(async () => mockEndVoice());
   expect(page.textContent).toContain('Dalje');
 });
+
+test('a clock that is set back does not block the board', () => {
+  openNow(3);
+  jest.setSystemTime(Date.now() - 3_600_000);
+  act(() => jest.advanceTimersByTime(500));
+  touch(0);
+  expect(said().at(-1)).toEqual(['number-1']);
+});
