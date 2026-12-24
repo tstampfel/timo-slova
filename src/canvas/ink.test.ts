@@ -195,11 +195,16 @@ describe('cancel', () => {
     expect(cancel(ink, LIFTED)).toEqual(ink);
   });
 
-  test('of a joined press keeps the part that was already lifted', () => {
-    const joined = drag(press(liftedLine(false), 3, false, p(12, 54)).ink, 3, p(12, 90));
+  test('of a joined press that has not moved keeps the part that was already lifted', () => {
+    const joined = drag(press(liftedLine(false), 3, false, p(12, 54)).ink, 3, p(12, 56));
     const ink = cancel(joined, LIFTED + 200);
     expect(ink.pointer).toBeNull();
     expect(finish(ink).finished).toEqual([p(10, 10), p(10, 50)]);
+  });
+
+  test('of a joined press that drew on drops the whole stroke, because it was not finished', () => {
+    const joined = drag(press(liftedLine(false), 3, false, p(12, 54)).ink, 3, p(12, 90));
+    expect(cancel(joined, LIFTED + 200)).toEqual(EMPTY_INK);
   });
 
   test('of a new line after a joined one drops all of it', () => {

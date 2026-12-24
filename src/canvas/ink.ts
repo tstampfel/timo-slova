@@ -99,11 +99,13 @@ export function lift(ink: Ink, id: number, now: number): Ink {
 }
 
 // Android cancels touches when a pen lands, so a palm mark is dropped here.
-// A part that was lifted before stays, and waits to be joined again.
+// A part that was lifted before stays, and waits to be joined again. But not when the child was
+// drawing on: then that part is half a stroke, and would count as a miss.
 export function cancel(ink: Ink, now: number): Ink {
   'worklet';
   if (ink.pointer === null) return ink;
-  return { ...lift(ink, ink.pointer, now), line: ink.line.slice(0, ink.joined), joined: 0 };
+  const kept = moved(ink.line.slice(ink.joined)) ? 0 : ink.joined;
+  return { ...lift(ink, ink.pointer, now), line: ink.line.slice(0, kept), joined: 0 };
 }
 
 // A pen held over the card is in use, although it draws nothing.
