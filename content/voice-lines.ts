@@ -56,4 +56,5 @@ export const voiceLines: Record<string, VoiceLine> = {
   'number-8': { text: 'osam' },
   'number-9': { text: 'devet' },
   'number-10': { text: 'deset' },
+  'count-zero': { text: 'Nula! Nema nijednog kotačića.' },
 };

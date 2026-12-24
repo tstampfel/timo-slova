@@ -1,0 +1,50 @@
+import { pathToPoints } from '../strokes/path';
+import type { Glyph, Point } from '../types';
+
+const GAP = 24; // between two digits, in units of the writing box
+
+/** How far to move each digit to the right, so that together they are centred around x = 0. */
+export function sideBySide(glyphs: Glyph[]): number[] {
+  const edges = glyphs.map(({ strokes }) => {
+    const xs = strokes.flatMap(({ path }) => pathToPoints(path).map(({ x }) => x));
+    return { left: Math.min(...xs), right: Math.max(...xs) };
+  });
+  const width = edges.reduce(
+    (sum, { left, right }) => sum + right - left,
+    GAP * (edges.length - 1),
+  );
+  let next = -width / 2;
+  return edges.map(({ left, right }) => {
+    const shift = next - left;
+    next += right - left + GAP;
+    return shift;
+  });
+}
+
+const PEGS_PER_ROW = 5;
+
+type Size = { width: number; height: number };
+
+function cellSize(count: number, board: Size): Size {
+  return {
+    width: board.width / PEGS_PER_ROW,
+    height: board.height / (count / PEGS_PER_ROW),
+  };
+}
+
+export function pegCentres(count: number, board: Size): Point[] {
+  const cell = cellSize(count, board);
+  return Array.from({ length: count }, (_, peg) => ({
+    x: ((peg % PEGS_PER_ROW) + 0.5) * cell.width,
+    y: (Math.floor(peg / PEGS_PER_ROW) + 0.5) * cell.height,
+  }));
+}
+
+/** The whole area around a peg counts, so every touch on the board finds one. */
+export function pegAt(touch: Point, count: number, board: Size): number {
+  const cell = cellSize(count, board);
+  const within = (position: number, last: number) => Math.min(Math.max(position, 0), last);
+  const column = within(Math.floor(touch.x / cell.width), PEGS_PER_ROW - 1);
+  const row = within(Math.floor(touch.y / cell.height), count / PEGS_PER_ROW - 1);
+  return row * PEGS_PER_ROW + column;
+}

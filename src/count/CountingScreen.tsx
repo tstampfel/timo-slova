@@ -1,0 +1,121 @@
+import { Canvas, Group, Path } from '@shopify/react-native-skia';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { countedAll, pegCount, placeCog } from '../engine/counting';
+import { Timo } from '../timo/Timo';
+import { say, stop } from '../voice';
+import { NumberCard } from './NumberCard';
+import { Pegboard } from './Pegboard';
+import { bubbleText, countSound, sideText, titleText } from './texts';
+
+// Sizes and colours from docs/design/Brojevi.dc.html, on its 1280 x 800 screen.
+// The tablet's navigation bar covers the bottom 60, so everything that matters ends above 740.
+
+/** `value` is 0-10. Mount it anew (with a key) for another number. */
+export function CountingScreen({ value, onHome }: { value: number; onHome: () => void }) {
+  const [cogs, setCogs] = useState<number[]>([]);
+  const placed = cogs.length;
+  const twoRows = pegCount(value) > 5;
+  const place = useCallback((peg: number) => setCogs((now) => placeCog(now, peg, value)), [value]);
+
+  useEffect(() => {
+    const sound = countSound(value, placed);
+    if (sound) say(sound);
+  }, [value, placed]);
+
+  useEffect(() => stop, []);
+
+  return (
+    <View style={styles.screen}>
+      <View style={styles.floor} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Natrag na brojeve"
+        onPress={onHome}
+        style={styles.home}
+      >
+        <Canvas style={styles.homeIcon} pointerEvents="none">
+          <Group transform={[{ scale: 38 / 24 }]}>
+            <Path
+              path="M4 11 12 4l8 7v9h-5v-6H9v6H4z"
+              color="#12304A"
+              style="stroke"
+              strokeWidth={2.6}
+              strokeCap="round"
+              strokeJoin="round"
+            />
+          </Group>
+        </Canvas>
+      </Pressable>
+      <View style={styles.bubble}>
+        {/* Counting past five fills the bubble with words. */}
+        <Text style={[styles.bubbleText, twoRows && styles.smallBubbleText]}>
+          {bubbleText(value, placed)}
+        </Text>
+      </View>
+      <View style={styles.timo}>
+        <Timo mood={countedAll(cogs, value) ? 'cheer' : 'show'} letter={String(value)} />
+      </View>
+      <View style={styles.main}>
+        <View style={styles.top}>
+          <NumberCard value={value} height={twoRows ? 340 : 420} />
+          <View style={styles.words}>
+            <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
+              {titleText(value)}
+            </Text>
+            <Text style={styles.sideText}>{sideText(value)}</Text>
+          </View>
+        </View>
+        <Pegboard value={value} height={twoRows ? 244 : 164} cogs={cogs} onTap={place} />
+      </View>
+    </View>
+  );
+}
+
+const text = { fontFamily: 'Baloo2_700Bold', color: '#12304A' };
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#F3DDB3' },
+  floor: {
+    position: 'absolute',
+    top: 700,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    borderTopWidth: 14,
+    borderColor: '#8F6637',
+    backgroundColor: '#B98A55',
+  },
+  home: {
+    position: 'absolute',
+    left: 32,
+    top: 24,
+    width: 72,
+    height: 72,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+  },
+  homeIcon: { width: 38, height: 38 },
+  bubble: {
+    position: 'absolute',
+    left: 48,
+    top: 148,
+    width: 344,
+    paddingVertical: 20,
+    paddingHorizontal: 24,
+    borderRadius: 32,
+    backgroundColor: '#FFFFFF',
+  },
+  bubbleText: { ...text, fontSize: 32, lineHeight: 38, textAlign: 'center' },
+  smallBubbleText: { fontSize: 26, lineHeight: 31 },
+  // His raised claws reach past this box, so nothing here may clip.
+  timo: { position: 'absolute', left: 64, top: 330, width: 312 },
+  main: { position: 'absolute', left: 440, top: 56, gap: 36 },
+  top: { flexDirection: 'row', gap: 40 },
+  words: { width: 412, justifyContent: 'center', gap: 18 },
+  title: { ...text, fontSize: 116, lineHeight: 124 },
+  sideText: { ...text, fontSize: 34, lineHeight: 43 },
+});
