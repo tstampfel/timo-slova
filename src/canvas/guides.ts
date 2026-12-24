@@ -1,0 +1,43 @@
+// Which help belongs to each lesson step, and where it goes. Everything is read from the path data.
+import { lineLength, pathToPoints } from '../strokes/path';
+import type { Point, Step } from '../types';
+
+const ARROW_AT = 0.55; // of the stroke's length, from docs/design/Main.dc.html
+
+export type Guides = {
+  letter: 'wide' | 'shadow' | null; // how the whole letter shows under the ink
+  arrow: boolean; // on the current stroke
+  dot: boolean; // at the start of the current stroke
+};
+
+/** misses: on the current stroke, in this step. */
+export function guidesFor(step: Step, misses: number): Guides {
+  switch (step) {
+    case 'watch':
+      return { letter: 'wide', arrow: false, dot: false };
+    case 'trace':
+      return { letter: 'wide', arrow: true, dot: true };
+    case 'help':
+      return { letter: 'shadow', arrow: false, dot: true };
+    case 'alone':
+      return { letter: null, arrow: false, dot: misses >= 1 };
+  }
+}
+
+export function startOf(path: string): Point {
+  return pathToPoints(path)[0];
+}
+
+/** Where the direction arrow sits, and which way it points, in radians. */
+export function arrowOn(path: string): Point & { angle: number } {
+  const points = pathToPoints(path);
+  let left = lineLength(points) * ARROW_AT;
+  let i = 1;
+  while (i < points.length - 1 && lineLength([points[i - 1], points[i]]) < left) {
+    left -= lineLength([points[i - 1], points[i]]);
+    i++;
+  }
+  const [from, to] = [points[i - 1], points[i]];
+  const angle = Math.atan2(to.y - from.y, to.x - from.x);
+  return { x: from.x + Math.cos(angle) * left, y: from.y + Math.sin(angle) * left, angle };
+}
