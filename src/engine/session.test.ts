@@ -1,0 +1,151 @@
+import { letters } from '../../content/letters';
+import type { NumberLesson, Progress, Word } from '../types';
+import { LETTER_ORDER, nextWord, pickLetters, pickNumbers } from './session';
+
+type GlyphProgress = Progress['glyphs'][string];
+
+const at = (day: number, hour = 10) => new Date(Date.UTC(2030, 0, day, hour)).toISOString();
+const easy = (lastSeen: string): GlyphProgress => ({
+  done: true,
+  missesPerStroke: [0, 3],
+  lastSeen,
+});
+const hard = (lastSeen: string): GlyphProgress => ({
+  done: true,
+  missesPerStroke: [0, 4],
+  lastSeen,
+});
+const unfinished = (lastSeen: string): GlyphProgress => ({ ...hard(lastSeen), done: false });
+
+function progress(glyphs: Progress['glyphs'], rest: Partial<Progress> = {}): Progress {
+  return { version: 1, glyphs, words: [], numbers: [], hand: 'right', ...rest };
+}
+
+describe('letters', () => {
+  const world1 = ['I', 'T', 'A', 'M', 'O'];
+
+  test('the first session is only the first letter', () => {
+    expect(pickLetters(progress({}), world1)).toEqual(['I']);
+  });
+
+  test('new letters follow the letter order, whatever the order of the data', () => {
+    expect(pickLetters(progress({ I: easy(at(1)) }), ['O', 'M', 'A', 'T', 'I'])[0]).toBe('T');
+    expect(pickLetters(progress({ I: easy(at(1)), T: easy(at(2)) }), ['O', 'I', 'T'])[0]).toBe('O');
+  });
+
+  test('every letter with data has a place in the letter order', () => {
+    expect(letters.filter(({ id }) => !LETTER_ORDER.includes(id))).toEqual([]);
+    expect(new Set(LETTER_ORDER).size).toBe(30);
+  });
+
+  test('no hard letter: the new one, then the one seen longest ago', () => {
+    const seen = progress({ I: easy(at(3)), T: easy(at(1)), A: easy(at(2)) });
+    expect(pickLetters(seen, world1)).toEqual(['M', 'T']);
+  });
+
+  test('one hard letter comes before the new one', () => {
+    const seen = progress({ I: easy(at(1)), T: hard(at(2)) });
+    expect(pickLetters(seen, world1)).toEqual(['T', 'A']);
+  });
+
+  test('two or more hard letters: the two seen longest ago, and no new one', () => {
+    const two = progress({ I: hard(at(2)), T: hard(at(1)), A: easy(at(1, 0)) });
+    expect(pickLetters(two, world1)).toEqual(['T', 'I']);
+    const three = progress({ I: hard(at(3)), T: hard(at(2)), A: hard(at(1)) });
+    expect(pickLetters(three, world1)).toEqual(['A', 'T']);
+  });
+
+  test('an unfinished letter is still the new one, also after many misses', () => {
+    const seen = progress({ I: easy(at(1)), T: unfinished(at(2)) });
+    expect(pickLetters(seen, world1)).toEqual(['T', 'I']);
+  });
+
+  test('two sessions on the same day are told apart, and ties go by letter order', () => {
+    const sameDay = progress({ I: easy(at(1, 17)), T: easy(at(1, 9)) });
+    expect(pickLetters(sameDay, world1)).toEqual(['A', 'T']);
+    const tie = progress({ T: easy(at(1)), I: easy(at(1)) });
+    expect(pickLetters(tie, world1)).toEqual(['A', 'I']);
+  });
+
+  test('with only I, T and O, all done: two review letters, a hard one first', () => {
+    const available = ['I', 'T', 'O'];
+    const allEasy = progress({ I: easy(at(3)), T: easy(at(1)), O: easy(at(2)) });
+    expect(pickLetters(allEasy, available)).toEqual(['T', 'O']);
+    const oneHard = progress({ I: hard(at(3)), T: easy(at(1)), O: easy(at(2)) });
+    expect(pickLetters(oneHard, available)).toEqual(['I', 'T']);
+  });
+});
+
+describe('numbers', () => {
+  const lessons: NumberLesson[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((value) => ({
+    value,
+    glyphs: String(value).split(''),
+    sound: '',
+  }));
+  const digits = (day: number) =>
+    Object.fromEntries([...'0123456789'].map((digit) => [digit, easy(at(day))]));
+
+  test('new numbers go 1-5, 6-9, 0, 10', () => {
+    const numbers: number[] = [];
+    for (let i = 0; i < lessons.length; i++) {
+      numbers.push(pickNumbers(progress(digits(1), { numbers }), lessons)[0]);
+    }
+    expect(numbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 10]);
+  });
+
+  test('a number written but not counted starts again', () => {
+    const seen = progress({ '1': easy(at(1)), '2': easy(at(2)) }, { numbers: [1] });
+    expect(pickNumbers(seen, lessons)).toEqual([2, 1]);
+  });
+
+  test('hard numbers follow the same rules as hard letters', () => {
+    const one = progress({ '1': easy(at(1)), '2': hard(at(2)) }, { numbers: [1, 2] });
+    expect(pickNumbers(one, lessons)).toEqual([2, 3]);
+    const two = progress({ '1': hard(at(2)), '2': hard(at(1)) }, { numbers: [1, 2] });
+    expect(pickNumbers(two, lessons)).toEqual([2, 1]);
+  });
+
+  test('letters and numbers do not affect each other', () => {
+    const seen = progress({ I: hard(at(1)), T: hard(at(2)), '1': hard(at(3)) }, { numbers: [1] });
+    expect(pickNumbers(seen, lessons)).toEqual([1, 2]);
+    expect(pickLetters(seen, ['I', 'T', 'O'])).toEqual(['I', 'T']);
+  });
+
+  const all = lessons.map(({ value }) => value);
+
+  test.each(['0', '1'])('10 is hard when %s is hard', (digit) => {
+    const seen = progress({ ...digits(1), [digit]: hard(at(2)) }, { numbers: all });
+    // 10 is dated by its other, older digit, so it comes before the hard digit itself.
+    expect(pickNumbers(seen, lessons)).toEqual([10, Number(digit)]);
+  });
+
+  test('when all are done, 10 takes the older date of its two digits', () => {
+    const seen = progress({ ...digits(3), '0': easy(at(1)), '1': easy(at(2)) }, { numbers: all });
+    expect(pickNumbers(seen, lessons)).toEqual([0, 10]);
+  });
+});
+
+describe('words', () => {
+  const word = (...glyphs: string[]): Word => ({ id: glyphs.join(''), glyphs, sound: '' });
+  const tata = word('T', 'A', 'T', 'A');
+  const atom = word('A', 'T', 'O', 'M');
+  const konj = word('K', 'O', 'NJ');
+  const done = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, easy(at(1))]));
+
+  test('offers the first word that is not made yet and has all its letters done', () => {
+    const glyphs = done('T', 'A', 'O', 'M');
+    expect(nextWord(progress(glyphs), [konj, tata, atom])).toBe(tata);
+    expect(nextWord(progress(glyphs, { words: ['TATA'] }), [konj, tata, atom])).toBe(atom);
+  });
+
+  test('offers no word when all are made or a letter is missing or unfinished', () => {
+    expect(nextWord(progress(done('T', 'A'), { words: ['TATA'] }), [tata])).toBeUndefined();
+    expect(nextWord(progress(done('T')), [tata])).toBeUndefined();
+    expect(nextWord(progress({ ...done('T'), A: unfinished(at(1)) }), [tata])).toBeUndefined();
+  });
+
+  test('NJ is one letter, not N and J', () => {
+    expect(nextWord(progress(done('K', 'O', 'N', 'J')), [konj])).toBeUndefined();
+    expect(nextWord(progress(done('K', 'O', 'NJ')), [konj])).toBe(konj);
+  });
+});
