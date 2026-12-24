@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<title>Magic word: AUTO</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#12304A}a:hover{color:#0B2033}
+button:focus-visible,a:focus-visible{outline:4px solid #F0563F;outline-offset:3px}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="position: relative; width: 1280px; height: 800px; box-sizing: border-box; overflow: hidden; background: #BFE4F2; color: #12304A; font-family: 'Baloo 2', system-ui, sans-serif">
+<svg aria-hidden="true" viewBox="0 0 1280 800" style="position: absolute; inset: 0; width: 1280px; height: 800px">
+<path d="M0 330 Q240 230 520 310 T1280 280 V800 H0 Z" fill="#9BD6BC"></path>
+<rect x="0" y="410" width="1280" height="390" fill="#7CC7A6"></rect>
+<rect x="0" y="376" width="1280" height="92" fill="#4B5D6B"></rect><path d="M20 422H1280" stroke="#FFFFFF" stroke-width="6" stroke-dasharray="50 40"></path></svg>
+<a href="Home.dc.html" aria-label="Natrag na kartu" style="position: absolute; left: 32px; top: 24px; display: flex; width: 72px; height: 72px; align-items: center; justify-content: center; border-radius: 24px; background: #FFFFFF"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#12304A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"></path></svg></a>
+<div style="position: absolute; left: {{ carX }}px; top: 178px; width: 420px; transition: left 1.600s ease-in-out">
+<svg role="img" aria-label="Auto" viewBox="0 0 420 240" width="420" height="240" style="display: block">
+<path d="M96 108 Q124 34 180 34 H244 Q296 34 326 108 Z" fill="#F0563F"></path>
+<path d="M122 106 Q142 56 182 56 H200 V106 Z M218 56 H242 Q278 56 298 106 H218 Z" fill="#D9F1FA"></path>
+<rect x="24" y="102" width="372" height="86" rx="34" fill="#F0563F"></rect>
+<circle cx="372" cy="134" r="13" fill="#FFE08A"></circle><path d="M226 130H252" stroke="#12304A" stroke-width="7" stroke-linecap="round"></path>
+<circle cx="112" cy="188" r="44" fill="#FFFFFF" stroke="#12304A" stroke-width="4" stroke-dasharray="4 12" stroke-linecap="round" opacity="{{ off }}"></circle><circle cx="312" cy="188" r="44" fill="#FFFFFF" stroke="#12304A" stroke-width="4" stroke-dasharray="4 12" stroke-linecap="round" opacity="{{ off }}"></circle>
+<g opacity="{{ on }}"><circle cx="112" cy="188" r="36" fill="#FFFFFF" stroke="#1F8A6D" stroke-width="17"></circle><circle cx="312" cy="188" r="36" fill="#FFFFFF" stroke="#1F8A6D" stroke-width="17"></circle></g>
+</svg></div>
+<div style="position: absolute; left: 140px; top: 24px; box-sizing: border-box; padding: 16px 30px; border-radius: 32px; background: #FFFFFF; font-size: 34px; line-height: 1.2; font-weight: 700" aria-live="polite">{{ msg }}</div>
+<div style="position: absolute; left: 52px; top: 452px; width: 250px"><dc-import name="Timo" mood="{{ mood }}" letter="O" gx="6" gy="2" hint-size="250px,312px"></dc-import></div><div style="position: absolute; left: 366px; top: 528px; display: flex; gap: 24px"><svg role="img" aria-label="Napisano slovo A" viewBox="0 0 180 200" width="180" height="200" style="border-radius: 32px; background: #FFFFFF"><path d="M16 170H164" stroke="#8CB9D6" stroke-width="3"></path><path d="M40 170 L90 32 L140 170 M60 118 H120" fill="none" stroke="#1F8A6D" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"></path></svg><svg role="img" aria-label="Napisano slovo U" viewBox="0 0 180 200" width="180" height="200" style="border-radius: 32px; background: #FFFFFF"><path d="M16 170H164" stroke="#8CB9D6" stroke-width="3"></path><path d="M42 32 V112 Q42 170 90 170 Q138 170 138 112 V32" fill="none" stroke="#1F8A6D" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"></path></svg><svg role="img" aria-label="Napisano slovo T" viewBox="0 0 180 200" width="180" height="200" style="border-radius: 32px; background: #FFFFFF"><path d="M16 170H164" stroke="#8CB9D6" stroke-width="3"></path><path d="M90 32 V170 M40 32 H140" fill="none" stroke="#1F8A6D" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"></path></svg><button onClick="{{ toggle }}" aria-label="Napiši slovo O" style="padding: 0; border: 0; border-radius: 32px; background: #FFFFFF; cursor: pointer; width: 180px; height: 200px; outline-offset: 4px; box-shadow: 0 0 0 8px #FFC533"><svg aria-hidden="true" viewBox="0 0 180 200" width="180" height="200" style="display: block"><path d="M16 170H164" stroke="#8CB9D6" stroke-width="3"></path><ellipse cx="90" cy="101" rx="54" ry="69" fill="none" stroke="#D9ECF5" stroke-width="26"></ellipse><ellipse cx="90" cy="101" rx="54" ry="69" fill="none" stroke="#1F8A6D" stroke-width="17" opacity="{{ on }}"></ellipse><circle cx="90" cy="32" r="15" fill="#FFC533" opacity="{{ off }}"></circle></svg></button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { done: false }; }
+  renderVals() {
+    const d = this.state.done;
+    return { on: d ? 1 : 0, off: d ? 0 : 1, carX: d ? 800 : 400, mood: d ? 'cheer' : 'show', msg: d ? 'A-U-T-O… AUTO! Vozi!' : 'Autu fale kotači. Napiši O!', toggle: () => this.setState({ done: !d }) };
+  }
+}
+</script>
+</body>
+</html>
