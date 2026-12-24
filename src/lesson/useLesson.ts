@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { finishGlyph } from '../storage/currentProgress';
 import type { Glyph } from '../types';
@@ -15,17 +16,30 @@ export function useLesson(glyph: Glyph) {
 
   const [line, setLine] = useState(say[0]);
   const spoken = useRef<Promise<void>>(Promise.resolve());
+  const away = useAway();
   useEffect(() => {
+    if (away) return; // said again from the start when the child comes back
     const ids = say.map((id) => (id === 'glyph-sound' ? glyph.sound : id));
     spoken.current = sayAll(ids, setLine);
-  }, [say, glyph]);
-  useEffect(() => stop, []);
+    return stop;
+  }, [say, glyph, away]);
 
   // Timo is done when he has drawn and also finished talking, so the next line never cuts him off.
   // The voice has a time limit, so this always comes.
-  const onShown = useCallback(() => {
-    spoken.current.then(() => dispatch({ type: 'shown' }));
-  }, []);
+  const [drawn, setDrawn] = useState(false);
+  const onShown = useCallback(() => setDrawn(true), []);
+  useEffect(() => {
+    if (!drawn || away) return;
+    let waiting = true;
+    spoken.current.then(() => {
+      if (!waiting) return; // the voice was stopped, because the child left
+      setDrawn(false);
+      dispatch({ type: 'shown' });
+    });
+    return () => {
+      waiting = false;
+    };
+  }, [drawn, away]);
 
   useEffect(() => {
     if (busy !== 'finished') return;
@@ -33,10 +47,21 @@ export function useLesson(glyph: Glyph) {
     return () => clearTimeout(pause);
   }, [busy]);
 
-  const { done, missesPerStroke } = lesson;
+  const { missesPerStroke } = lesson;
+  const written = lesson.done && busy !== 'together'; // Timo may still have to draw the last stroke
   useEffect(() => {
-    if (done) finishGlyph(glyph.id, missesPerStroke, new Date());
-  }, [done, glyph, missesPerStroke]);
+    if (written) finishGlyph(glyph.id, missesPerStroke, new Date());
+  }, [written, glyph, missesPerStroke]);
 
   return { scene, dispatch, onShown, line };
+}
+
+/** True while the app is in the background or the screen is off. */
+function useAway(): boolean {
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const change = AppState.addEventListener('change', (state) => setAway(state === 'background'));
+    return () => change.remove();
+  }, []);
+  return away;
 }

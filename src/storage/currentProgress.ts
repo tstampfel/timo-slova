@@ -15,6 +15,7 @@ function currentRun() {
   return run;
 }
 
+/** For the letters map (#13), which shows what is done. */
 export async function currentProgress(): Promise<Progress> {
   return (await currentRun()).progress;
 }
