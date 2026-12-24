@@ -25,8 +25,26 @@ export const voiceLines: Record<string, string> = {
   // End of a letter
   'letter-done': 'Uspio si!',
 
-  // Sounds, not letter names. A letter's or digit's `sound` is one of these IDs.
+  // Sounds, not letter names
   'sound-i': 'Iii',
   'sound-t': 'Ttt',
   'sound-o': 'Ooo',
+
+  // A finished letter turns into a word
+  'word-iglu': 'I kao IGLU!',
+  'word-torta': 'T kao TORTA!',
+  'word-oko': 'O kao OKO!',
+
+  // Numbers
+  'number-0': 'nula',
+  'number-1': 'jedan',
+  'number-2': 'dva',
+  'number-3': 'tri',
+  'number-4': 'četiri',
+  'number-5': 'pet',
+  'number-6': 'šest',
+  'number-7': 'sedam',
+  'number-8': 'osam',
+  'number-9': 'devet',
+  'number-10': 'deset',
 };
