@@ -12,8 +12,9 @@ export function titleText(value: number): string {
 }
 
 export function sideText(value: number): string {
-  if (value === 0) return voiceLines[ZERO_LINE].text;
-  return `Ovo je broj ${value}! Sad stavi toliko kotačića na ploču.`;
+  const intro = `Ovo je broj ${value}!`;
+  if (value === 0) return `${intro}\n${voiceLines[ZERO_LINE].text}`;
+  return `${intro} Sad stavi toliko kotačića na ploču.`;
 }
 
 export function bubbleText(value: number, placed: number): string {

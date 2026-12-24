@@ -24,7 +24,7 @@ test('the bubble counts along and praises at the end', () => {
 
 test('0 has its own texts and asks for no cogs', () => {
   expect(bubbleText(0, 0)).toBe('Nula!');
-  expect(sideText(0)).toBe('Nula! Nema nijednog kotačića.');
+  expect(sideText(0)).toBe('Ovo je broj 0!\nNula! Nema nijednog kotačića.');
 });
 
 test('the other numbers ask for that many cogs beside the card', () => {
