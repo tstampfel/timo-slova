@@ -61,6 +61,11 @@ export async function sayAll(ids: string[], onLine: (id: string) => void): Promi
   }
 }
 
+/** Whether a recording or the tablet voice can be heard now. */
+export async function isSpeaking(): Promise<boolean> {
+  return player ? player.playing : Speech.isSpeakingAsync();
+}
+
 async function begin(id: string, end: () => void) {
   const sources = recordings.get(id);
   const line = voiceLines[id];

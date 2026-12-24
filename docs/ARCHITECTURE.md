@@ -180,6 +180,8 @@ Lines without a recording are spoken by the tablet (`expo-speech`):
 - The tablet never says a letter name. For a vowel it reads the long form ("Aaa", "Eee", "Iii", "Ooo", "Uuu"), as the owner decided: a single letter is too short.
 - Bare consonants are silent until there is a recording in `assets/voice/`; until then the child hears only the word ("Torta!"). On the tablet every spelling the owner tried came out as a letter name ("te", "el"), and a wrong sound is worse than none.
 
+A button that goes on after Timo's words comes when he has said them, or after 3 seconds without speech, so a missing voice never stops the child. See `src/voice/afterSpeech.ts`.
+
 Lines avoid forms that only fit a boy or a girl.
 
 ## Not final
