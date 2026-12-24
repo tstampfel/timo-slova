@@ -137,6 +137,19 @@ test('with the last stroke drawn together, it is saved when Timo has drawn it', 
 });
 
 describe('in the background', () => {
+  test('the card takes no ink, so a half-drawn line is dropped, and the stroke starts again', async () => {
+    expect(lesson.takesInk).toBe(false); // Timo is drawing
+    await show();
+    await miss(1);
+    const { lesson: before } = lesson.scene;
+    expect(lesson.takesInk).toBe(true);
+    await appState('background');
+    expect(lesson.takesInk).toBe(false);
+    await appState('active');
+    expect(lesson.takesInk).toBe(true);
+    expect(lesson.scene.lesson).toBe(before); // not a miss, and the same stroke
+  });
+
   // How to get there, and what is being said.
   const busy: [string, () => Promise<void>, string[]][] = [
     ['demo', async () => {}, ['step-watch']],

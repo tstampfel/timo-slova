@@ -10,7 +10,6 @@ import { voiceLines } from '../../content/voice-lines';
 import { LessonCanvas } from '../canvas/LessonCanvas';
 import { Timo } from '../timo/Timo';
 import type { Glyph, Point, Step } from '../types';
-import { takesInk } from './scene';
 import { useLesson } from './useLesson';
 
 // Sizes and colours from docs/design/Main.dc.html, on its 1280 x 800 screen.
@@ -28,7 +27,7 @@ const SOUND_WAVES = 'M15.5 9a4.5 4.5 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11';
 const ARROW = 'M5 12h14M13 6l6 6-6 6';
 
 export function LessonScreen({ glyph }: { glyph: Glyph }) {
-  const { scene, dispatch, onShown, line } = useLesson(glyph);
+  const { scene, dispatch, onShown, line, takesInk } = useLesson(glyph);
   const { busy, lesson, shown, lines, mood } = scene;
   const drawing = useSharedValue(false);
   const penAt = useSharedValue<Point | null>(null);
@@ -78,7 +77,7 @@ export function LessonScreen({ glyph }: { glyph: Glyph }) {
         lesson={shown}
         lines={lines}
         onLine={(drawn) => dispatch({ type: 'line', line: drawn })}
-        takesInk={takesInk(scene)}
+        takesInk={takesInk}
         showStroke={busy === 'replay' || busy === 'together'}
         onShown={onShown}
         drawing={drawing}

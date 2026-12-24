@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 import { finishGlyph } from '../storage/currentProgress';
 import type { Glyph } from '../types';
 import { sayAll, stop } from '../voice';
-import { nextScene, startScene } from './scene';
+import { nextScene, startScene, takesInk } from './scene';
 
 /** How long a finished letter stays on the card before the next step. */
 const FINISHED_MS = 1000;
@@ -53,7 +53,14 @@ export function useLesson(glyph: Glyph) {
     if (written) finishGlyph(glyph.id, missesPerStroke, new Date());
   }, [written, glyph, missesPerStroke]);
 
-  return { scene, dispatch, onShown, line };
+  return {
+    scene,
+    dispatch,
+    onShown,
+    line,
+    // Not while away: a half-drawn line is dropped, and the child starts that stroke again.
+    takesInk: takesInk(scene) && !away,
+  };
 }
 
 /** True while the app is in the background or the screen is off. */
