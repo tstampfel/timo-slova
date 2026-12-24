@@ -1,12 +1,7 @@
 import { Canvas, Group, type SkSize } from '@shopify/react-native-skia';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import {
-  useDerivedValue,
-  useFrameCallback,
-  useReducedMotion,
-  useSharedValue,
-} from 'react-native-reanimated';
+import { useDerivedValue, useSharedValue } from 'react-native-reanimated';
 
 import { Confetti } from '../confetti/Confetti';
 import type { ConfettiSize } from '../engine/confetti';
@@ -15,6 +10,7 @@ import type { Glyph, Point } from '../types';
 import { ARROW, HOUSE, Icon } from '../ui/Icon';
 import { pictures } from './pictures';
 import { Backdrop, pictureFit, RewardPicture, SPILL } from './RewardDrawings';
+import { useClock } from './useClock';
 
 // Sizes and colours from docs/design/Nagrada.dc.html, on its 1280 x 800 screen.
 
@@ -39,12 +35,7 @@ export function RewardScreen({ glyph, ink, confetti, says, onAgain, onNext, onLe
   const window = useWindowDimensions();
   const stretch = [{ scaleX: window.width / 1280 }, { scaleY: window.height / 800 }];
 
-  const still = useReducedMotion();
-  const ms = useSharedValue(0);
-  // Added up, because every render starts the callback's own timeSinceFirstFrame again.
-  useFrameCallback(({ timeSincePreviousFrame }) => {
-    ms.set(ms.get() + (timeSincePreviousFrame ?? 0));
-  }, !still);
+  const { ms, still } = useClock();
 
   const again = () => {
     onAgain?.();

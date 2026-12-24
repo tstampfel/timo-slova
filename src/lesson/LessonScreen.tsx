@@ -9,6 +9,7 @@ import { voiceLines } from '../../content/voice-lines';
 import { LessonCanvas } from '../canvas/LessonCanvas';
 import { useConfetti } from '../confetti/useConfetti';
 import { RewardScreen } from '../reward/RewardScreen';
+import { SparkBurst } from '../reward/SparkBurst';
 import { Timo } from '../timo/Timo';
 import type { Glyph, Point, Step } from '../types';
 import { ARROW, HOUSE, Icon } from '../ui/Icon';
@@ -23,6 +24,8 @@ const STEPS: [Step, string][] = [
   ['help', 'Pomozi'],
   ['alone', 'Sam'],
 ];
+
+const CARD_MIDDLE = { x: 844, y: 420 };
 
 const SPEAKER = 'M4 9.5h3.5L12 5.5v13l-4.5-4H4z';
 const SOUND_WAVES = 'M15.5 9a4.5 4.5 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11';
@@ -106,7 +109,8 @@ export function LessonScreen({ glyph, onNext }: LessonScreenProps) {
         penAt={penAt}
         style={[styles.card, { bottom }]}
       />
-      {/* A digit has no word, so no reward picture. */}
+      {/* A digit has no word, so no reward picture, only the sparks. */}
+      {lesson.done && !busy && <SparkBurst from={CARD_MIDDLE} />}
       {lesson.done && !busy && (
         <Pressable
           accessibilityRole="button"
