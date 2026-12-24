@@ -58,4 +58,45 @@ export const letters: Glyph[] = [
     ],
     words: ['MAČKA'],
   },
+  {
+    id: 'E',
+    kind: 'letter',
+    sound: 'sound-e',
+    strokes: [
+      { path: 'M28 0 V100' }, // down
+      { path: 'M28 0 H72' }, // then the bars, left to right: top,
+      { path: 'M28 46 H68' }, // middle
+      { path: 'M28 100 H76' }, // and bottom
+    ],
+    words: ['EKRAN'],
+  },
+  {
+    id: 'U',
+    kind: 'letter',
+    sound: 'sound-u',
+    strokes: [
+      { path: 'M22 0 V66 C22 88 32 100 48 100 C63 100 74 92 78 78' }, // down and around to the right
+      { path: 'M78 0 V100' }, // then the right side, down
+    ],
+    words: ['UHO'],
+  },
+  {
+    id: 'S',
+    kind: 'letter',
+    sound: 'sound-s',
+    // From the top right, to the left first, down to the bottom left.
+    strokes: [
+      {
+        path: 'M73 10 C67 3 59 0 51 0 C36 0 27 10 27 24 C27 38 38 44 51 50 C65 56 77 62 77 77 C77 91 66 100 50 100 C39 100 29 95 22 86',
+      },
+    ],
+    words: ['SUNCE'],
+  },
+  {
+    id: 'L',
+    kind: 'letter',
+    sound: 'sound-l',
+    strokes: [{ path: 'M28 0 V100 H76' }], // down, then right without lifting
+    words: ['LOPTA'],
+  },
 ];
