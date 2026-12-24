@@ -1,8 +1,10 @@
 import { Canvas, Circle, Group, Path } from '@shopify/react-native-skia';
+import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
   GestureDetector,
   GestureStateManager,
+  type ManualGestureConfig,
   useManualGesture,
 } from 'react-native-gesture-handler';
 
@@ -18,25 +20,33 @@ type Props = {
   value: number;
   height: number;
   cogs: number[]; // the pegs that hold a cog
-  onTap: (peg: number) => void;
+  onTap: (peg: number) => void; // keep it stable, see the gesture config
 };
 
 /** Five pegs in one row, or ten in two. */
 export function Pegboard({ value, height, cogs, onTap }: Props) {
   const count = pegCount(value);
-  const inside = { width: WIDTH - 2 * BORDER, height: height - 2 * BORDER };
+  const inside = useMemo(
+    () => ({ width: WIDTH - 2 * BORDER, height: height - 2 * BORDER }),
+    [height],
+  );
 
   // Not a Pressable or onTouchStart: React Native sends every finger to the view under the first
   // one, so a second finger or hand would be lost.
-  const gesture = useManualGesture({
-    runOnJS: true,
-    onTouchesDown: ({ changedTouches }) => {
-      for (const touch of changedTouches) onTap(pegAt(touch, count, inside));
-    },
-    onTouchesUp: ({ numberOfTouches, handlerTag }) => {
-      if (numberOfTouches === 0) GestureStateManager.fail(handlerTag);
-    },
-  });
+  // Memoized, because a new config is sent to Android, and a finger landing just then may be lost.
+  const config = useMemo<ManualGestureConfig>(
+    () => ({
+      runOnJS: true,
+      onTouchesDown: ({ changedTouches }) => {
+        for (const touch of changedTouches) onTap(pegAt(touch, count, inside));
+      },
+      onTouchesUp: ({ numberOfTouches, handlerTag }) => {
+        if (numberOfTouches === 0) GestureStateManager.fail(handlerTag);
+      },
+    }),
+    [count, inside, onTap],
+  );
+  const gesture = useManualGesture(config);
 
   return (
     <View style={[styles.board, { height }]}>

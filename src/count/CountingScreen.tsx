@@ -1,5 +1,5 @@
 import { Canvas, Group, Path } from '@shopify/react-native-skia';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { countedAll, pegCount, placeCog } from '../engine/counting';
@@ -17,6 +17,7 @@ export function CountingScreen({ value, onHome }: { value: number; onHome: () =>
   const [cogs, setCogs] = useState<number[]>([]);
   const placed = cogs.length;
   const twoRows = pegCount(value) > 5;
+  const place = useCallback((peg: number) => setCogs((now) => placeCog(now, peg, value)), [value]);
 
   useEffect(() => {
     const sound = countSound(value, placed);
@@ -30,7 +31,7 @@ export function CountingScreen({ value, onHome }: { value: number; onHome: () =>
       <View style={styles.floor} />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Natrag"
+        accessibilityLabel="Natrag na brojeve"
         onPress={onHome}
         style={styles.home}
       >
@@ -66,12 +67,7 @@ export function CountingScreen({ value, onHome }: { value: number; onHome: () =>
             <Text style={styles.sideText}>{sideText(value)}</Text>
           </View>
         </View>
-        <Pegboard
-          value={value}
-          height={twoRows ? 244 : 164}
-          cogs={cogs}
-          onTap={(peg) => setCogs((now) => placeCog(now, peg, value))}
-        />
+        <Pegboard value={value} height={twoRows ? 244 : 164} cogs={cogs} onTap={place} />
       </View>
     </View>
   );
