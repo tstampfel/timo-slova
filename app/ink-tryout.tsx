@@ -3,17 +3,18 @@
 import * as Speech from 'expo-speech';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { voiceLines } from '../content/voice-lines';
 import { writingSquare } from '../src/canvas/ink';
 import { type TouchReport, WritingCanvas } from '../src/canvas/WritingCanvas';
 import type { Point } from '../src/types';
-import { say } from '../src/voice';
+import { say, stop } from '../src/voice';
 
 const CARD = { width: 808, height: 648 }; // from docs/design/Main.dc.html
 const SQUARE = writingSquare(CARD);
 const NO_TOUCHES: TouchReport = { touches: [], drawing: null, ignored: false };
+const DEEP_PITCH = 0.7; // 1 is the normal pitch
 
 const toolName = (pen: boolean) => (pen ? 'olovka' : 'prst');
 
@@ -79,6 +80,8 @@ export default function InkTryoutScreen() {
 function CroatianVoices() {
   const [voices, setVoices] = useState<Speech.Voice[]>();
   const [failed, setFailed] = useState(false);
+  const [deep, setDeep] = useState(false);
+  const [tapped, setTapped] = useState<string>();
 
   useEffect(() => {
     Speech.getAvailableVoicesAsync().then(
@@ -87,18 +90,47 @@ function CroatianVoices() {
     );
   }, []);
 
+  const tryVoice = (voice: string) => {
+    setTapped(voice);
+    stop();
+    Speech.speak(voiceLines['step-trace'].text, {
+      language: 'hr',
+      voice,
+      pitch: deep ? DEEP_PITCH : 1,
+    });
+    // Android keeps the last pitch, also for say(). This silent line sets it back to normal.
+    Speech.speak('', { language: 'hr', voice, pitch: 1 });
+  };
+
   return (
-    <ScrollView style={styles.voices}>
-      <Text style={styles.text}>Hrvatski glasovi:</Text>
-      {failed && <Text style={styles.small}>Popis se ne može učitati.</Text>}
-      {voices?.length === 0 && <Text style={styles.small}>Nema nijednog.</Text>}
-      {voices?.map(({ identifier }) => (
-        <Text key={identifier} style={styles.small}>
-          {identifier}
-          {identifier.endsWith('-network') && ' (nije dostupan, treba internet)'}
-        </Text>
-      ))}
-    </ScrollView>
+    <View style={styles.voices}>
+      <View style={styles.row}>
+        <Text style={styles.text}>Dublji glas</Text>
+        <Switch accessibilityLabel="Dublji glas" value={deep} onValueChange={setDeep} />
+      </View>
+      <Text style={styles.text}>Hrvatski glasovi (dodirni za probu):</Text>
+      <Text style={styles.small}>Zadnji odabran: {tapped ?? 'nijedan'}</Text>
+      <ScrollView>
+        {failed && <Text style={styles.small}>Popis se ne može učitati.</Text>}
+        {voices?.length === 0 && <Text style={styles.small}>Nema nijednog.</Text>}
+        {voices?.map(({ identifier }) =>
+          identifier.endsWith('-network') ? (
+            <Text key={identifier} style={[styles.small, styles.voice]}>
+              {identifier} (nije dostupan, treba internet)
+            </Text>
+          ) : (
+            <Pressable
+              key={identifier}
+              accessibilityRole="button"
+              onPress={() => tryVoice(identifier)}
+              style={[styles.voice, styles.available, identifier === tapped && styles.tapped]}
+            >
+              <Text style={styles.small}>{identifier}</Text>
+            </Pressable>
+          ),
+        )}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -123,7 +155,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 16 },
   text: { fontSize: 22, lineHeight: 32, color: '#12304A' },
   small: { fontSize: 16, lineHeight: 24, color: '#12304A' },
-  voices: { flex: 1 },
+  voices: { flex: 1, gap: 4 },
+  voice: { padding: 10, marginBottom: 8 },
+  available: { borderRadius: 16, backgroundColor: '#FFFFFF' },
+  tapped: { backgroundColor: '#FFC533' },
   button: { padding: 16, borderRadius: 24, backgroundColor: '#12304A' },
   buttonText: { fontSize: 22, color: '#FFFFFF', textAlign: 'center' },
   card: { ...CARD, borderRadius: 44, backgroundColor: '#FFFFFF' },
