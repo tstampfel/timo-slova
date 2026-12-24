@@ -3,18 +3,18 @@
 // IDs are plain a-z, 0-9 and '-', because recording folders are named after them
 // (see src/voice/recordings.ts).
 
-// Speed of the tablet voice for every line; 1 is its normal speed. A single sound may have its
-// own `rate` below.
-export const RATE = 1;
+// Speed of the tablet voice; 1 is its normal speed. The owner chose both by ear.
+export const RATE = 1; // every line without its own `rate`
+export const VOWEL_RATE = 0.75; // the single vowels: slower, so longer and clearer
 
 export type VoiceLine = {
   text: string; // as shown on screen
   spoken?: string; // for the tablet voice, when it should not read `text`
-  rate?: number; // own speed, only for single sounds; without it RATE
+  rate?: number; // own speed, only for the single vowels; without it RATE
   recordedOnly?: true; // the tablet voice never says it, so it is silent until recorded
 };
 
-// The tablet voice may read a bare consonant as the letter name ("te" for T), and capitals
+// The tablet voice reads a bare consonant as the letter name ("te" for T), and capitals
 // letter by letter. So consonant sounds are recordedOnly, and words get a `spoken` text.
 export const voiceLines: Record<string, VoiceLine> = {
   // Start of each step
@@ -42,13 +42,13 @@ export const voiceLines: Record<string, VoiceLine> = {
 
   // Sounds, not letter names. The tablet voice reads a vowel long, as the owner decided: "I" and
   // "O" are too short. If no spelling sounds right, make the line recordedOnly.
-  'sound-i': { text: 'Iii' },
+  'sound-i': { text: 'Iii', rate: VOWEL_RATE },
   'sound-t': { text: 'Ttt', recordedOnly: true },
-  'sound-o': { text: 'Ooo' },
-  'sound-a': { text: 'Aaa' },
+  'sound-o': { text: 'Ooo', rate: VOWEL_RATE },
+  'sound-a': { text: 'Aaa', rate: VOWEL_RATE },
   'sound-m': { text: 'Mmm', recordedOnly: true },
-  'sound-e': { text: 'Eee' },
-  'sound-u': { text: 'Uuu' },
+  'sound-e': { text: 'Eee', rate: VOWEL_RATE },
+  'sound-u': { text: 'Uuu', rate: VOWEL_RATE },
   'sound-s': { text: 'Sss', recordedOnly: true },
   'sound-l': { text: 'Lll', recordedOnly: true },
   'sound-n': { text: 'Nnn', recordedOnly: true },

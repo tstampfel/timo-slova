@@ -1,6 +1,7 @@
 import { createAudioPlayer } from 'expo-audio';
 import * as Speech from 'expo-speech';
 
+import { VOWEL_RATE } from '../../content/voice-lines';
 import type * as LinesModule from '../../content/voice-lines';
 import type * as VoiceModule from '../../src/voice';
 
@@ -99,24 +100,23 @@ test('without a recording, speaks the text with the Croatian voice', async () =>
 });
 
 // Android keeps the last pitch and rate, so a call without them could sound different.
-test('every spoken line gets the normal pitch and rate', async () => {
+test('a slow vowel does not slow the next line', async () => {
   await voice.sayAll(['bravo', 'sound-o', 'word-torta'], () => {});
   const options = jest.mocked(Speech.speak).mock.calls.map((call) => call[1]);
-  expect(options).toHaveLength(3);
-  for (const option of options) expect(option).toMatchObject({ pitch: 1, rate: 1 });
+  expect(options.map((option) => option?.rate)).toEqual([1, VOWEL_RATE, 1]);
+  expect(options.map((option) => option?.pitch)).toEqual([1, 1, 1]);
 });
 
-test('a sound with its own rate does not slow the next line', async () => {
-  voiceLines['sound-o'].rate = 0.5;
-  await voice.sayAll(['bravo', 'sound-o', 'sound-i', 'word-torta'], () => {});
-  const options = jest.mocked(Speech.speak).mock.calls.map((call) => call[1]);
-  expect(options.map((option) => option?.rate)).toEqual([1, 0.5, 1, 1]);
-  expect(options.map((option) => option?.pitch)).toEqual([1, 1, 1, 1]);
-});
-
-test('only single sounds may have their own rate', () => {
-  const withRate = Object.keys(voiceLines).filter((id) => voiceLines[id].rate !== undefined);
-  expect(withRate.filter((id) => !id.startsWith('sound-'))).toEqual([]);
+test('only the five vowels have their own rate, and it is the same one', () => {
+  const withRate = Object.entries(voiceLines).filter(([, line]) => line.rate !== undefined);
+  expect(withRate.map(([id]) => id).sort()).toEqual([
+    'sound-a',
+    'sound-e',
+    'sound-i',
+    'sound-o',
+    'sound-u',
+  ]);
+  for (const [, line] of withRate) expect(line.rate).toBe(VOWEL_RATE);
 });
 
 test('a vowel sound is read long, not as a single letter', async () => {

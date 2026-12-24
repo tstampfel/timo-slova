@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { RATE, voiceLines } from '../content/voice-lines';
+import { RATE, VOWEL_RATE, voiceLines } from '../content/voice-lines';
 import { writingSquare } from '../src/canvas/ink';
 import { type TouchReport, WritingCanvas } from '../src/canvas/WritingCanvas';
 import type { Point } from '../src/types';
@@ -108,7 +108,7 @@ export default function InkTryoutScreen() {
 // The owner picks the speed of vowels and lines, and the spelling of consonants, by ear (#39).
 // There is no choice of volume: Android already speaks at the highest one, 1, unless told otherwise.
 function SoundTest() {
-  const [soundSpeed, setSoundSpeed] = useState(RATE);
+  const [soundSpeed, setSoundSpeed] = useState(VOWEL_RATE);
   const [lineSpeed, setLineSpeed] = useState(RATE);
   const [last, setLast] = useState('ništa');
 
