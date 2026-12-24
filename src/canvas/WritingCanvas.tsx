@@ -13,7 +13,12 @@ import {
   useManualGesture,
   useSimultaneousGestures,
 } from 'react-native-gesture-handler';
-import { useDerivedValue, useSharedValue } from 'react-native-reanimated';
+import {
+  type SharedValue,
+  useAnimatedReaction,
+  useDerivedValue,
+  useSharedValue,
+} from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 import type { Point } from '../types';
@@ -63,10 +68,11 @@ function inkPath(lines: Point[][], size: Size) {
 type Props = {
   lines: Point[][]; // finished lines to keep on screen; the parent decides which ones stay
   onLine: (line: Point[]) => void; // called once per finished line, not for accidental taps
+  drawing?: SharedValue<boolean>; // set to true from the first point until the parent has answered
   style?: StyleProp<ViewStyle>;
 };
 
-export function WritingCanvas({ lines, onLine, style }: Props) {
+export function WritingCanvas({ lines, onLine, drawing, style }: Props) {
   const size = useSharedValue<Size>({ width: 0, height: 0 });
   const ink = useSharedValue(EMPTY_INK);
   const kept = useSharedValue<Point[][]>([]);
@@ -180,6 +186,14 @@ export function WritingCanvas({ lines, onLine, style }: Props) {
   const gesture = useSimultaneousGestures(
     useManualGesture(drawConfig),
     useHoverGesture(hoverConfig),
+  );
+
+  // Runs per point, but writes only when a line starts or ends.
+  useAnimatedReaction(
+    () => ink.get().line.length > 0 || handedOver.get().length > 0,
+    (now, before) => {
+      if (now !== before) drawing?.set(now);
+    },
   );
 
   const livePath = useDerivedValue(() =>
