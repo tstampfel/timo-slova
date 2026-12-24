@@ -31,7 +31,7 @@ type LessonScreenProps = {
 };
 
 export function LessonScreen({ glyph, onNext }: LessonScreenProps) {
-  const { scene, dispatch, onShown, line, takesInk } = useLesson(glyph);
+  const { scene, dispatch, onShown, line, allSaid, takesInk } = useLesson(glyph);
   const { busy, lesson, shown, lines, mood } = scene;
   const drawing = useSharedValue(false);
   const penAt = useSharedValue<Point | null>(null);
@@ -41,8 +41,15 @@ export function LessonScreen({ glyph, onNext }: LessonScreenProps) {
 
   if (lesson.done && !busy && glyph.words.length > 0) {
     const says = voiceLines[line]?.text;
-    const next = onNext ?? leave;
-    return <RewardScreen glyph={glyph} ink={lines} says={says} onNext={next} onLeave={leave} />;
+    return (
+      <RewardScreen
+        glyph={glyph}
+        ink={lines}
+        says={says}
+        onNext={allSaid ? (onNext ?? leave) : undefined}
+        onLeave={leave}
+      />
+    );
   }
 
   return (

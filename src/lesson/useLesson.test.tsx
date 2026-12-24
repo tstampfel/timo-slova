@@ -8,6 +8,7 @@ import { sayAll, stop } from '../voice';
 import { useLesson } from './useLesson';
 
 let mockEndVoice = () => {};
+let mockSpeaking: boolean;
 let mockAppState: (state: string) => void;
 const mockRemove = jest.fn();
 jest.mock('react-native', () => ({
@@ -23,6 +24,7 @@ jest.mock('../storage/currentProgress', () => ({ finishGlyph: jest.fn() }));
 jest.mock('../voice', () => ({
   sayAll: jest.fn(() => new Promise<void>((resolve) => (mockEndVoice = resolve))),
   stop: jest.fn(() => mockEndVoice()),
+  isSpeaking: jest.fn(async () => mockSpeaking),
 }));
 
 const I = letters.find(({ id }) => id === 'I')!;
@@ -68,6 +70,7 @@ async function toAlone() {
 beforeEach(async () => {
   jest.useFakeTimers();
   jest.clearAllMocks();
+  mockSpeaking = true;
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   root = createRoot();
   await act(async () => root.render(<Lesson />));
@@ -134,6 +137,48 @@ test('with the last stroke drawn together, it is saved when Timo has drawn it', 
   expect(finishGlyph).not.toHaveBeenCalled();
   await show();
   expect(jest.mocked(finishGlyph).mock.calls).toEqual([['I', [4], expect.any(Date)]]);
+});
+
+describe('after the last stroke', () => {
+  async function finish() {
+    await toAlone();
+    await draw(good);
+    await wait(1000);
+    expect(lesson.scene).toMatchObject({ busy: null, lesson: { done: true } });
+  }
+
+  test('all is said only when the word is over', async () => {
+    await finish();
+    expect(said().at(-1)).toEqual(['sound-i', 'letter-done', 'word-iglu']);
+    for (let second = 0; second < 4; second++) await wait(1000);
+    expect(lesson.allSaid).toBe(false);
+    await endVoice();
+    expect(lesson.allSaid).toBe(true);
+  });
+
+  test('a silent voice holds it up for 3 seconds', async () => {
+    await toAlone();
+    mockSpeaking = false;
+    await draw(good);
+    await endVoice();
+    await wait(2750);
+    expect(lesson.allSaid).toBe(false);
+    await wait(250);
+    expect(lesson.allSaid).toBe(true);
+  });
+
+  test('in the background the stopped voice does not count, and the word is said again', async () => {
+    await finish();
+    await appState('background');
+    await wait(10_000);
+    expect(lesson.allSaid).toBe(false);
+    await appState('active');
+    expect(said().at(-1)).toEqual(['sound-i', 'letter-done', 'word-iglu']);
+    expect(lesson.allSaid).toBe(false);
+    await wait(1000);
+    await endVoice();
+    expect(lesson.allSaid).toBe(true);
+  });
 });
 
 describe('in the background', () => {

@@ -122,3 +122,12 @@ test('the sparks are behind the word, so they never cover it', async () => {
   expect(all.indexOf('sparks')).toBeGreaterThanOrEqual(0);
   expect(all.indexOf('sparks')).toBeLessThan(all.indexOf('ULJAČKA'));
 });
+
+test('without onNext there is no button', async () => {
+  root = createRoot();
+  await act(async () =>
+    root.render(<RewardScreen glyph={glyph('I', 'IGLU')} ink={[]} onLeave={jest.fn()} />),
+  );
+  expect(text(root.container)).toContain('GLU');
+  expect(text(root.container)).not.toContain('Dalje');
+});

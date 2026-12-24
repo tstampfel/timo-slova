@@ -21,7 +21,9 @@ type Props = {
   glyph: Glyph; // with at least one word
   ink: Point[][]; // the letter as the child wrote it
   says?: string; // what Timo is saying
-  onNext: () => void;
+  // Missing until Timo has said the word. The button is where the lesson has its speaker, so
+  // another tap on the speaker would skip the reward.
+  onNext?: () => void;
   onLeave: () => void;
 };
 
@@ -84,10 +86,12 @@ export function RewardScreen({ glyph, ink, says, onNext, onLeave }: Props) {
       >
         <Icon paths={[HOUSE]} size={38} color="#12304A" />
       </Pressable>
-      <Pressable accessibilityRole="button" onPress={onNext} style={styles.next}>
-        <Text style={styles.nextText}>Dalje</Text>
-        <Icon paths={[ARROW]} size={34} color="#FFFFFF" />
-      </Pressable>
+      {onNext && (
+        <Pressable accessibilityRole="button" onPress={onNext} style={styles.next}>
+          <Text style={styles.nextText}>Dalje</Text>
+          <Icon paths={[ARROW]} size={34} color="#FFFFFF" />
+        </Pressable>
+      )}
     </View>
   );
 }

@@ -21,7 +21,11 @@ jest.mock('../src/canvas/LessonCanvas', () => ({
 }));
 jest.mock('../src/timo/Timo', () => ({ Timo: () => null }));
 jest.mock('../src/reward/RewardDrawings', () => ({}));
-jest.mock('../src/voice', () => ({ sayAll: jest.fn(async () => {}), stop: jest.fn() }));
+jest.mock('../src/voice', () => ({
+  sayAll: jest.fn(async () => {}),
+  stop: jest.fn(),
+  isSpeaking: async () => true,
+}));
 jest.mock('@shopify/react-native-skia', () => ({
   Canvas: () => null,
   Group: () => null,
