@@ -108,3 +108,12 @@ test.each<[string, Point[], Miss]>([
 ])('1 rejects %s', (_name, pen, why) => {
   expect(checkStroke(pen, strokesOf('1')[0], TOLERANCE)).toEqual({ ok: false, why });
 });
+
+// Too loose today, like the top of 5 above: see #28.
+test.failing.each<[string, Point[]]>([
+  ['a flat start a little lower', [p(36, 13), p(54, 13), p(54, 100)]],
+  ['an almost flat start', [p(36, 14), p(54, 11), p(54, 100)]],
+  ['a tiny hook on the line down', [p(43, 16), p(48, 9), p(48, 100)]],
+])('1 should reject %s', (_name, pen) => {
+  expect(checkStroke(pen, strokesOf('1')[0], TOLERANCE).ok).toBe(false);
+});
