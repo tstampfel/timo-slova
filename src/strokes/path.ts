@@ -9,21 +9,21 @@ export function lineLength(points: Point[]): number {
   return points.reduce((sum, p, i) => (i === 0 ? 0 : sum + distance(points[i - 1], p)), 0);
 }
 
-/** Spreads 32 points evenly along the line. Needs at least one point. */
-export function resample(points: Point[]): Point[] {
-  const step = lineLength(points) / (SAMPLES - 1);
+/** Spreads points evenly along the line. Needs at least one point. */
+export function resample(points: Point[], count = SAMPLES): Point[] {
+  const step = lineLength(points) / (count - 1);
   const result = [points[0]];
   let walked = 0; // length up to points[i - 1]
   for (let i = 1; i < points.length; i++) {
     const [a, b] = [points[i - 1], points[i]];
     const length = distance(a, b);
-    while (length > 0 && result.length < SAMPLES - 1 && result.length * step <= walked + length) {
+    while (length > 0 && result.length < count - 1 && result.length * step <= walked + length) {
       result.push(between(a, b, (result.length * step - walked) / length));
     }
     walked += length;
   }
   // The last point is added here, so rounding can never drop it.
-  while (result.length < SAMPLES) result.push(points[points.length - 1]);
+  while (result.length < count) result.push(points[points.length - 1]);
   return result;
 }
 

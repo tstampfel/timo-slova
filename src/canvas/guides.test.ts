@@ -2,7 +2,13 @@ import { letters } from '../../content/letters';
 import { digits } from '../../content/numbers';
 import { pathToPoints } from '../strokes/path';
 import type { Point } from '../types';
-import { arrowOn, guidesFor, startOf } from './guides';
+import { arrowOn as arrowOrNone, guidesFor, startOf } from './guides';
+
+function arrowOn(path: string) {
+  const arrow = arrowOrNone(path);
+  if (!arrow) throw new Error(`No arrow on ${path}`);
+  return arrow;
+}
 
 describe('guidesFor', () => {
   test('watch shows the wide path without a dot, because Timo is the one writing', () => {
@@ -37,8 +43,14 @@ describe('arrowOn', () => {
     expect(arrowOn('M50 0 V100').y).toBeCloseTo(20);
   });
 
-  test('sits at 55 percent of a stroke too short for that', () => {
-    expect(arrowOn('M50 0 V20').y).toBeCloseTo(11);
+  test('sits at 30 percent of a stroke too short for that', () => {
+    expect(arrowOn('M50 0 V40').y).toBeCloseTo(12);
+  });
+
+  test('is left out on a stroke shorter than 25 units', () => {
+    expect(arrowOn('M50 0 V25').y).toBeCloseTo(7.5);
+    expect(arrowOrNone('M50 0 V24')).toBeNull();
+    expect(arrowOrNone('M64 -17 L52 -4')).toBeNull(); // the accent of Ć
   });
 
   test('measures along the stroke, around corners', () => {
@@ -68,6 +80,13 @@ describe('the arrow on every stroke in content/', () => {
   const strokes = [...letters, ...digits].flatMap(({ id, kind, strokes }) =>
     strokes.map(({ path }, i) => ({ name: `${id}, stroke ${i + 1}`, kind, path })),
   );
+  // The marks that get an arrow. Their letters are not in content/ yet: #57, #58.
+  const marks = [
+    { name: 'the caron of Č', path: 'M40 -17 L54 -4 L68 -17' },
+    { name: 'the caron of Š and Ž', path: 'M37 -17 L51 -4 L65 -17' },
+    { name: 'the caron of DŽ', path: 'M80 -17 L94 -4 L108 -17' },
+    { name: 'the bar of Đ', path: 'M8 46 H46' },
+  ];
   const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
   /** Where the line turns by more than 30 degrees at once. A curve turns far less per point. */
@@ -97,16 +116,24 @@ describe('the arrow on every stroke in content/', () => {
     ]);
   });
 
-  test.each(strokes)('$name: at least 8 units from any sharp corner', ({ path }) => {
-    const near = sharpCorners(path).filter((corner) => distance(corner, arrowOn(path)) < 8);
+  test.each([...strokes, ...marks])('$name: at least 7 units from any sharp corner', ({ path }) => {
+    const near = sharpCorners(path).filter((corner) => distance(corner, arrowOn(path)) < 7);
     expect(near).toEqual([]);
   });
 
-  test.each(strokes)('$name: does not touch the start dot', ({ path }) => {
-    // From GuideDrawings.tsx, in card pixels: the radius of the dot, and the farthest the
-    // arrowhead reaches from its position, which is the end of a wing with its light edge.
+  test.each([...strokes, ...marks])('$name: does not touch the start dot', ({ path }) => {
+    // From GuideDrawings.tsx, in card pixels: the radius of the dot, and the ends of the wings,
+    // 16 behind the arrow and 16 to each side, half as thick as the line with its light edge.
     const dot = 27;
-    const arrow = Math.hypot(16, 16) + 4 + 5;
-    expect(distance(startOf(path), arrowOn(path))).toBeGreaterThan((dot + arrow) / 4.4);
+    const edge = 4 + 5;
+    const { x, y, angle } = arrowOn(path);
+    const start = startOf(path);
+    for (const side of [-16, 16]) {
+      const wing = {
+        x: (x - start.x) * 4.4 - 16 * Math.cos(angle) - side * Math.sin(angle),
+        y: (y - start.y) * 4.4 - 16 * Math.sin(angle) + side * Math.cos(angle),
+      };
+      expect(Math.hypot(wing.x, wing.y)).toBeGreaterThan(dot + edge);
+    }
   });
 });

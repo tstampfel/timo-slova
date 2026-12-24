@@ -72,7 +72,7 @@ test('both strokes of 4 start at the same point', () => {
   expect(strokesOf('4').map(({ path }) => pathToPoints(path)[0])).toEqual([p(60, 0), p(60, 0)]);
 });
 
-// The shortest stroke of all: M30 0 H72.
+// The shortest stroke of the digits: M30 0 H72.
 test.each<[string, Point[], Miss]>([
   ['a tap', [p(30, 0)], 'coverage'],
   ['only its first half', [p(30, 0), p(51, 0)], 'coverage'],
@@ -83,19 +83,29 @@ test.each<[string, Point[], Miss]>([
   ['a line that is much too long', [p(30, 0), p(96, 0)], 'shape'],
   ['there and back again', [p(30, 0), p(72, 0), p(30, 0)], 'shape'],
   ['a deep bow', [p(30, 0), p(51, 25), p(72, 0)], 'shape'],
+  ['a line half as long, in the middle', [p(40, 0), p(62, 0)], 'coverage'],
+  ['rubbing back and forth in the middle', [p(40, 0), p(62, 0), p(40, 0), p(62, 0)], 'coverage'],
+  ['a V', [p(30, -8), p(51, 11), p(72, -8)], 'shape'],
+  [
+    'a zigzag',
+    Array.from({ length: 12 }, (_, i) => p(30 + (i * 42) / 11, i % 2 ? 9 : -9)),
+    'shape',
+  ],
 ])('the top of 5 rejects %s', (_name, pen, why) => {
   expect(checkStroke(pen, strokesOf('5')[1], TOLERANCE)).toEqual({ ok: false, why });
 });
 
-// Too loose today: these wrong lines are accepted. When #28 fixes the checker, these tests
-// report it, and the lines can move to the list above.
-test.failing.each<[string, Point[]]>([
-  ['a line half as long, in the middle', [p(40, 0), p(62, 0)]],
-  ['rubbing back and forth in the middle', [p(40, 0), p(62, 0), p(40, 0), p(62, 0)]],
-  ['a V', [p(30, -8), p(51, 11), p(72, -8)]],
-  ['a zigzag', Array.from({ length: 12 }, (_, i) => p(30 + (i * 42) / 11, i % 2 ? 9 : -9))],
-])('the top of 5 should reject %s', (_name, pen) => {
-  expect(checkStroke(pen, strokesOf('5')[1], TOLERANCE).ok).toBe(false);
+test.each<[string, Point[]]>([
+  ['shaky', [p(32, 3), p(39, -3), p(47, 4), p(55, -2), p(63, 3), p(70, -2)]],
+  ['sloping a little', [p(30, 5), p(72, -5)]],
+  ['bent a little', [p(30, 0), p(51, 8), p(72, 0)]],
+  ['moved 8 down', [p(30, 8), p(72, 8)]],
+  ['a bit short', [p(35, 0), p(67, 0)]],
+  ['a bit long', [p(26, 0), p(78, 0)]],
+  // Decided in #28: kind rather than strict.
+  ['stopping at 75 percent', [p(30, 0), p(61.5, 0)]],
+])('the top of 5 accepts a line that is %s', (_name, pen) => {
+  expect(checkStroke(pen, strokesOf('5')[1], TOLERANCE)).toEqual({ ok: true });
 });
 
 // The start of 1 is the short part before the corner: M36 25 L54 0 V100.
@@ -105,15 +115,45 @@ test.each<[string, Point[], Miss]>([
   ['a flat start', [p(36, 0), p(54, 0), p(54, 100)], 'start'],
   ['a start that goes down', [p(36, 25), p(54, 50), p(54, 100)], 'direction'],
   ['a corner that is far too low', [p(36, 25), p(54, 25), p(54, 100)], 'shape'],
+  ['a flat start a little lower', [p(36, 13), p(54, 13), p(54, 100)], 'shape'],
+  ['an almost flat start', [p(36, 14), p(54, 11), p(54, 100)], 'shape'],
+  ['a tiny hook on the line down', [p(43, 16), p(48, 9), p(48, 100)], 'shape'],
+  ['a start with a third of its height', [p(36, 19.5), p(54, 11), p(54, 100)], 'shape'],
 ])('1 rejects %s', (_name, pen, why) => {
   expect(checkStroke(pen, strokesOf('1')[0], TOLERANCE)).toEqual({ ok: false, why });
 });
 
-// Too loose today, like the top of 5 above: see #28.
-test.failing.each<[string, Point[]]>([
-  ['a flat start a little lower', [p(36, 13), p(54, 13), p(54, 100)]],
-  ['an almost flat start', [p(36, 14), p(54, 11), p(54, 100)]],
-  ['a tiny hook on the line down', [p(43, 16), p(48, 9), p(48, 100)]],
-])('1 should reject %s', (_name, pen) => {
-  expect(checkStroke(pen, strokesOf('1')[0], TOLERANCE).ok).toBe(false);
+test.each<[string, Point[]]>([
+  ['shaky', [p(38, 23), p(42, 19), p(45, 11), p(52, 4), p(56, 20), p(52, 50), p(56, 98)]],
+  ['round at the top', [p(36, 25), p(46, 10), p(51, 5), p(54, 8), p(54, 100)]],
+  ['starting a bit flatter', [p(35, 20), p(54, 2), p(54, 100)]],
+  ['starting a bit steeper', [p(41, 26), p(54, 0), p(54, 100)]],
+  ['only half as high at the start', [p(36, 25), p(54, 11.5), p(54, 100)]],
+  ['starting a bit short', [p(40, 19), p(54, 0), p(54, 100)]],
+  ['moved 8 to the side', [p(44, 25), p(62, 0), p(62, 100)]],
+  ['moved 8 down', [p(36, 33), p(54, 8), p(54, 108)]],
+])('1 accepts one that is %s', (_name, pen) => {
+  expect(checkStroke(pen, strokesOf('1')[0], TOLERANCE)).toEqual({ ok: true });
+});
+
+test.each(digits)('$id is right when the whole digit sits to the side', ({ strokes }) => {
+  for (const stroke of strokes) {
+    for (const [dx, dy] of [
+      [15.9, 0],
+      [-15.9, 0],
+      [0, 15.9],
+      [0, -15.9],
+    ]) {
+      const moved = pathToPoints(stroke.path).map(({ x, y }) => p(x + dx, y + dy));
+      expect(checkStroke(moved, stroke, 16)).toEqual({ ok: true });
+    }
+  }
+});
+
+test('an exact 1 is judged the same when it sits too high or too low', () => {
+  const [{ path }] = strokesOf('1');
+  const moved = (dy: number) => pathToPoints(path).map(({ x, y }) => p(x, y + dy));
+  for (const dy of [-14, 14]) {
+    expect(checkStroke(moved(dy), { path }, 16)).toEqual({ ok: true });
+  }
 });

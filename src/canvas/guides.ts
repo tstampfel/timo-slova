@@ -4,7 +4,8 @@ import type { Point, Step } from '../types';
 
 // Near the start, clear of the start dot and of the corners in content/.
 const ARROW_AT = 20; // units along the stroke
-const ARROW_AT_MOST = 0.55; // of the stroke's length, for short strokes
+const ARROW_AT_MOST = 0.3; // of the stroke's length, for short strokes
+const ARROW_FROM = 25; // units: a shorter stroke has no room for an arrow
 
 export type Guides = {
   letter: 'wide' | 'shadow' | null; // how the whole letter shows under the ink
@@ -30,10 +31,12 @@ export function startOf(path: string): Point {
   return pathToPoints(path)[0];
 }
 
-/** Where the direction arrow sits, and which way it points, in radians. */
-export function arrowOn(path: string): Point & { angle: number } {
+/** Where the direction arrow sits, and which way it points, in radians. Null: no arrow. */
+export function arrowOn(path: string): (Point & { angle: number }) | null {
   const points = pathToPoints(path);
-  let left = Math.min(ARROW_AT, lineLength(points) * ARROW_AT_MOST);
+  const length = lineLength(points);
+  if (length < ARROW_FROM) return null;
+  let left = Math.min(ARROW_AT, length * ARROW_AT_MOST);
   let i = 1;
   while (i < points.length - 1 && lineLength([points[i - 1], points[i]]) < left) {
     left -= lineLength([points[i - 1], points[i]]);
