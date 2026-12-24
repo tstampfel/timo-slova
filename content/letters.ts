@@ -1,8 +1,8 @@
 import type { Glyph } from '../src/types';
 
-// PLACEHOLDER STROKES: the owner has not yet checked stroke order, direction and shape against
-// the Croatian school standard (see "Not final" in docs/ARCHITECTURE.md). Remove this note
-// only after that check.
+// Every letter has a note that says where its stroke order and direction come from. Placeholder
+// means that the owner has not checked them yet: see "Not final" in docs/ARCHITECTURE.md. Change
+// that note only after the check.
 //
 // Strokes are in writing order, and each path runs in the direction of writing.
 // y = 0 is the top writing line and y = 100 the bottom one. Use absolute commands and draw
@@ -14,6 +14,7 @@ export const letters: Glyph[] = [
     id: 'I',
     kind: 'letter',
     sound: 'sound-i',
+    // Order and direction after Čitam i pišem 1, Pisančica A (Alfa).
     strokes: [{ path: 'M50 0 V100' }],
     words: ['IGLU'],
   },
@@ -21,6 +22,7 @@ export const letters: Glyph[] = [
     id: 'T',
     kind: 'letter',
     sound: 'sound-t',
+    // Order and direction after Čitam i pišem 1, Pisančica A (Alfa).
     strokes: [
       { path: 'M50 0 V100' }, // down
       { path: 'M10 0 H90' }, // then the top bar, left to right
@@ -31,9 +33,12 @@ export const letters: Glyph[] = [
     id: 'O',
     kind: 'letter',
     sound: 'sound-o',
-    // From the top, to the left first, and back to the start.
+    // Order and direction after Čitam i pišem 1, Pisančica A (Alfa).
+    // From the upper right, over the top to the left, and back to the start.
     strokes: [
-      { path: 'M50 0 C28 0 10 22 10 50 C10 78 28 100 50 100 C72 100 90 78 90 50 C90 22 72 0 50 0' },
+      {
+        path: 'M78.3 14.6 C62.7 -4.9 37.3 -4.9 21.7 14.6 C6.1 34.1 6.1 65.9 21.7 85.4 C37.3 104.9 62.7 104.9 78.3 85.4 C93.9 65.9 93.9 34.1 78.3 14.6',
+      },
     ],
     words: ['OKO'],
   },
@@ -41,6 +46,7 @@ export const letters: Glyph[] = [
     id: 'A',
     kind: 'letter',
     sound: 'sound-a',
+    // Order and direction after Čitam i pišem 1, Pisančica A (Alfa).
     strokes: [
       { path: 'M50 0 L13 100' }, // from the top, down to the left
       { path: 'M50 0 L87 100' }, // from the same start, down to the right
@@ -52,9 +58,12 @@ export const letters: Glyph[] = [
     id: 'M',
     kind: 'letter',
     sound: 'sound-m',
+    // Order and direction after Čitam i pišem 1, Pisančica A (Alfa).
     strokes: [
       { path: 'M20 0 L4 100' }, // the left leg, down
-      { path: 'M20 0 L50 100 L80 0 L96 100' }, // from the same start: down, up and down
+      { path: 'M20 0 L50 100' }, // from the same start, down to the middle
+      { path: 'M80 0 L50 100' }, // from the top right, down to the same point
+      { path: 'M80 0 L96 100' }, // from that start, the right leg, down
     ],
     words: ['MAČKA'],
   },
@@ -62,6 +71,7 @@ export const letters: Glyph[] = [
     id: 'E',
     kind: 'letter',
     sound: 'sound-e',
+    // Order and direction after Čitam i pišem 1, Pisančica A (Alfa).
     strokes: [
       { path: 'M28 0 V100' }, // down
       { path: 'M28 0 H72' }, // then the bars, left to right: top,
@@ -74,6 +84,7 @@ export const letters: Glyph[] = [
     id: 'U',
     kind: 'letter',
     sound: 'sound-u',
+    // Order and direction after Čitam i pišem 1, Pisančica A (Alfa).
     strokes: [
       { path: 'M22 0 V66 C22 88 32 100 48 100 C63 100 74 92 78 78' }, // down and around to the right
       { path: 'M78 0 V100' }, // then the right side, down
@@ -84,6 +95,7 @@ export const letters: Glyph[] = [
     id: 'S',
     kind: 'letter',
     sound: 'sound-s',
+    // Placeholder: order and direction have no source yet.
     // From the top right, to the left first, down to the bottom left.
     strokes: [
       {
@@ -96,6 +108,7 @@ export const letters: Glyph[] = [
     id: 'L',
     kind: 'letter',
     sound: 'sound-l',
+    // Order and direction after Čitam i pišem 1, Pisančica A (Alfa).
     strokes: [{ path: 'M28 0 V100 H76' }], // down, then right without lifting
     words: ['LOPTA'],
   },

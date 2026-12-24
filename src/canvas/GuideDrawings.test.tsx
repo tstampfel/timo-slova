@@ -86,7 +86,7 @@ test('the wide path is 64 wide and the shadow 30 and fainter', async () => {
 
 test.each(glyphs)('$id: every stroke gets a dot with its number', async ({ strokes }) => {
   for (const [i, stroke] of strokes.entries()) {
-    const [, x, y] = /^M(\d+) (\d+)/.exec(stroke.path)!.map(Number);
+    const [, x, y] = /^M([\d.]+) ([\d.]+)/.exec(stroke.path)!.map(Number);
     const blank = await draw(<StartDot stroke={stroke} number={i + 1} font={null} />);
     const numbered = await draw(<StartDot stroke={stroke} number={i + 1} font={font} />);
     expect(blank.at(x, y)).toEqual(DOT);

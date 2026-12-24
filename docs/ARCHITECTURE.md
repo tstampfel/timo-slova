@@ -181,7 +181,12 @@ Lines avoid forms that only fit a boy or a girl.
 
 ## Not final
 
-Stroke order and direction must follow the Croatian school standard (Bežen, Reberski, 2014). Until checked against it, mark stroke data for letters and numbers as placeholder. Do not commit scans of the handbook.
+Stroke order and direction must follow the Croatian school standard (Bežen, Reberski, 2014). Until checked, stroke data is marked as placeholder in `content/`.
+
+- Confirmed: I, T, A, M, O, E, U, L, N, V and K. The order, direction and number of their strokes follow the school workbook "Čitam i pišem 1, Pisančica A" (Alfa), which uses the official school script.
+- Not confirmed: S, every letter not named above, and all digits.
+
+Do not commit scans or pages of the handbook or the workbook.
 
 ## Designs
 

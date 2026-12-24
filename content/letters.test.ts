@@ -68,17 +68,20 @@ describe.each(letters)('letter $id', ({ id, sound, strokes, words }) => {
     expect(strokes.filter(({ path }) => !isInsideBox(path, CARD))).toEqual([]);
   });
 
-  test.each(strokes)(
-    '$path is right forwards, also a little shaky, but not backwards',
-    (stroke) => {
+  // 12 is stricter than the lesson, so there is room to tune TOLERANCE on the tablet.
+  test.each(
+    strokes.flatMap((stroke) => [12, TOLERANCE].map((tolerance) => ({ stroke, tolerance }))),
+  )(
+    '$stroke.path is right forwards, also a little shaky, but not backwards, at $tolerance',
+    ({ stroke, tolerance }) => {
       const pen = pathToPoints(stroke.path);
       const shaky = resample(pen).map(({ x, y }, i) => ({
         x: x + 5 * Math.sin(i),
         y: y + 5 * Math.cos(i),
       }));
-      expect(checkStroke(pen, stroke, TOLERANCE)).toEqual({ ok: true });
-      expect(checkStroke(shaky, stroke, TOLERANCE)).toEqual({ ok: true });
-      expect(checkStroke([...pen].reverse(), stroke, TOLERANCE)).toEqual({
+      expect(checkStroke(pen, stroke, tolerance)).toEqual({ ok: true });
+      expect(checkStroke(shaky, stroke, tolerance)).toEqual({ ok: true });
+      expect(checkStroke([...pen].reverse(), stroke, tolerance)).toEqual({
         ok: false,
         why: 'direction',
       });
@@ -99,3 +102,14 @@ describe.each(letters)('letter $id', ({ id, sound, strokes, words }) => {
     });
   });
 });
+
+test.each([12, TOLERANCE])(
+  'an O begun at the very top is a miss at the start, at %d',
+  (tolerance) => {
+    const [stroke] = letters.find(({ id }) => id === 'O')!.strokes;
+    const fromTheTop = pathToPoints(
+      'M50 0 C28 0 10 22 10 50 C10 78 28 100 50 100 C72 100 90 78 90 50 C90 22 72 0 50 0',
+    );
+    expect(checkStroke(fromTheTop, stroke, tolerance)).toEqual({ ok: false, why: 'start' });
+  },
+);
