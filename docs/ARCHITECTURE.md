@@ -1,12 +1,14 @@
 # Timo: architecture
 
-An offline Android tablet game that teaches young children to handwrite Croatian letters and words. The child teaches Timo, a robot who crash-landed and lost all his letters. Every letter written lights a lamp on Timo; every word written comes alive.
+An offline Android tablet game that teaches young children to handwrite Croatian letters, words and numbers. The child teaches Timo, a robot who crash-landed and lost all his letters. Every letter written lights a lamp on Timo; every word written comes alive.
 
 ## Decisions
 
 - Expo SDK 58, React Native, TypeScript. Android tablet, landscape.
 - Installed from a laptop over USB. Never published to a store. No EAS.
 - Built for one tablet: no profiles, settings, parents' screen or support for other devices.
+- Everything Timo says and everything on screen is in Croatian.
+- Two sections from the start screen: Slova (letters) and Brojevi (numbers). Same steps, checker and Timo; separate maps and progress.
 - Fully offline. No backend, login, ads, analytics or AI model.
 - Capital print letters first, taught by sound ("mmm", not "em").
 - Handwriting is checked with geometry, not machine learning.
@@ -40,16 +42,26 @@ Then Timo says the sound and a word ("M kao MAČKA!") and the letter turns into 
 | 6 | Č Ć Š Ž Đ | MIŠ, ŽABA, KUĆA, ĐAK |
 | 7 | LJ NJ DŽ | KONJ, DŽEP, LJULJAČKA |
 
+## Numbers
+
+Each number is written with the same four steps, then counted: write 3, Timo says "Tri!", then place three cogs while Timo counts "jedan, dva, tri".
+
+| Stage | Numbers | Game |
+| --- | --- | --- |
+| 1 | 1 2 3 4 5 | Koliko ih je? Count and write the number |
+| 2 | 6 7 8 9 0 | Koji nedostaje? Write the missing number |
+| 3 | 10 | Count to ten and start Timo's machine |
+
 ## Structure
 
 ```
-app/            screens: home, lesson, word
+app/            screens: start, letters map, numbers map, lesson, word, count
 src/engine/     lesson steps, next-letter rule
 src/strokes/    stroke checker and its tests
 src/timo/       robot drawing and moods
 src/canvas/     ink, guides, sparks
 src/voice/      line lookup and playback
-content/        letters, words, voice lines
+content/        letters, numbers, words, voice lines
 assets/         pictures; assets/voice/ is git-ignored
 docs/           this file and the designs
 ```
@@ -63,7 +75,15 @@ Flow: canvas -> stroke checker -> lesson engine -> one reaction carried out by T
 ```ts
 export type Point = { x: number; y: number };   // 0-100 inside the writing box, y down
 export type Stroke = { path: string };          // SVG path in the same units
-export type Letter = { id: string; sound: string; strokes: Stroke[]; words: string[] };
+export type Glyph = {
+  id: string;                         // 'M' or '3'
+  kind: 'letter' | 'digit';
+  sound: string;                      // voice line ID
+  strokes: Stroke[];
+  words: string[];                    // empty for digits
+};
+// 10 is written as the glyphs 1 and 0
+export type NumberLesson = { value: number; glyphs: string[]; sound: string };
 
 export type Step = 'watch' | 'trace' | 'help' | 'alone';
 export type Mood = 'idle' | 'watch' | 'show' | 'cheer' | 'think' | 'encourage' | 'sleepy';
@@ -72,7 +92,7 @@ export type StrokeResult =
   | { ok: true }
   | { ok: false; why: 'start' | 'direction' | 'shape' | 'coverage' };
 
-export type LessonState = { letter: string; step: Step; stroke: number; misses: number };
+export type LessonState = { glyph: string; step: Step; stroke: number; misses: number };
 export type LessonEvent = { type: 'DEMO_DONE' } | { type: 'STROKE'; result: StrokeResult };
 export type Reaction = {
   mood: Mood;
@@ -86,8 +106,9 @@ export type Reaction = {
 
 export type Progress = {
   version: 1;
-  letters: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
+  glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[];
+  numbers: number[];                  // values counted correctly
   hand: 'left' | 'right';
 };
 ```
@@ -109,7 +130,7 @@ Stroke order and direction must follow the Croatian school standard (Bežen, Reb
 
 ## Designs
 
-`docs/design/*.dc.html` are mock sources, for reading: colours, sizes, robot shapes, copy. They are not runnable on their own and not code to import. `Main` = lesson, `Home` = map, `Nagrada` = reward, `Rijec` = magic word, `Timo` + `Moods` = robot. Font: Baloo 2.
+`docs/design/*.dc.html` are mock sources, for reading: colours, sizes, robot shapes, copy. They are not runnable on their own and not code to import. `Pocetak` = start, `Main` = lesson, `Home` = letters map, `BrojeviKarta` = numbers map, `Brojevi` = counting, `Nagrada` = reward, `Rijec` = magic word, `Timo` + `Moods` = robot. Font: Baloo 2.
 
 ## Build order
 
@@ -121,3 +142,4 @@ Stroke order and direction must follow the Croatian school standard (Bežen, Reb
 6. Voice
 7. Lesson screen with I, T, O
 8. Test with a child, then tune
+9. World 1 letters, then numbers 1-5, then the rest
