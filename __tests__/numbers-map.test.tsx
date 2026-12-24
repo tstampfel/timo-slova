@@ -51,14 +51,17 @@ const numberButtons = () =>
     .filter((label) => label.startsWith('Broj '));
 
 beforeEach(async () => {
+  jest.useFakeTimers();
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   mockOpened = undefined;
   mockProgress = { ...freshProgress(), numbers: [1, 2] };
   root = createRoot();
   await act(async () => root.render(<ExpoRoot context={context} location="/numbers" />));
+  await act(async () => jest.advanceTimersByTime(500)); // the first moment ignores touches
 });
 afterEach(async () => {
   await act(async () => root.unmount());
+  jest.useRealTimers();
 });
 
 test('all numbers are shown, but only done ones and the next one are buttons', () => {

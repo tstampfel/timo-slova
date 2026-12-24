@@ -97,6 +97,7 @@ async function openMap(done: number[]) {
   });
   root = createRoot();
   await act(async () => root.render(<ExpoRoot context={context} location="/numbers" />));
+  await settle();
 }
 
 const text = (node: TestInstance | string): string =>
@@ -132,8 +133,12 @@ async function write() {
   }
 }
 
+/** A screen that has just opened ignores touches for a moment. */
+const settle = () => act(async () => jest.advanceTimersByTime(500));
+
 /** Puts a cog on each peg until all are counted, and waits for Timo. */
 async function count(value: number) {
+  await settle();
   for (let peg = 0; peg < value; peg++) await act(async () => mockBoard!.onTap(peg));
   await act(async () => jest.advanceTimersByTime(1000));
 }
@@ -272,4 +277,28 @@ test('10 is written as 1 and then 0 beside it, each in the last two steps', asyn
   expect(said().at(-1)).toEqual(['count-10']);
   await count(10);
   expect((await loadProgress()).numbers).toContain(10);
+});
+
+test.each([1, 6])('%i: tapping twice in the same places changes nothing', async (value) => {
+  await openMap(Array.from({ length: value - 1 }, (_, i) => i + 1));
+  await press(`Broj ${value}`);
+  await write();
+  await press('Dalje');
+  await act(async () => mockBoard!.onTap(value <= 5 ? 4 : 9)); // the peg under that "Dalje"
+  expect(said().at(-1)).toEqual([`count-${value}`]);
+  expect((await loadProgress()).numbers).not.toContain(value);
+});
+
+test('a second tap where the last "Dalje" was opens nothing on the map', async () => {
+  await openMap([1, 2, 3]);
+  await press('Broj 3');
+  await write();
+  await press('Dalje');
+  await count(3);
+  await press('Dalje');
+  await press('Broj 3');
+  expect(isMap()).toBe(true);
+  await settle();
+  await press('Broj 3');
+  expect(isMap()).toBe(false);
 });

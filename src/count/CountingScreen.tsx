@@ -6,6 +6,7 @@ import { countedAll, pegCount, placeCog } from '../engine/counting';
 import { finishNumber } from '../storage/currentProgress';
 import { Timo } from '../timo/Timo';
 import { NextButton } from '../ui/NextButton';
+import { useJustOpened } from '../ui/useJustOpened';
 import { sayAll, stop } from '../voice';
 import { afterSpeech } from '../voice/afterSpeech';
 import { useAway } from '../voice/useAway';
@@ -24,7 +25,13 @@ export function CountingScreen({ value, onNext, onHome }: Props) {
   const placed = cogs.length;
   const counted = countedAll(cogs, value);
   const twoRows = pegCount(value) > 5;
-  const place = useCallback((peg: number) => setCogs((now) => placeCog(now, peg, value)), [value]);
+  const justOpened = useJustOpened(); // the lesson has its "Dalje" where the last peg is
+  const place = useCallback(
+    (peg: number) => {
+      if (!justOpened()) setCogs((now) => placeCog(now, peg, value));
+    },
+    [value, justOpened],
+  );
 
   const [heard, setHeard] = useState<number>(); // the last `placed` whose lines are over
   const away = useAway();
@@ -34,6 +41,7 @@ export function CountingScreen({ value, onNext, onHome }: Props) {
     return () => {
       cancel();
       stop();
+      setHeard(undefined); // lines that are said again must be over again
     };
   }, [value, placed, away]);
 

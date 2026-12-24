@@ -7,7 +7,8 @@ import { Confetti } from '../confetti/Confetti';
 import type { ConfettiSize } from '../engine/confetti';
 import { Timo } from '../timo/Timo';
 import type { Glyph, Point } from '../types';
-import { ARROW, HOUSE, Icon } from '../ui/Icon';
+import { HOUSE, Icon } from '../ui/Icon';
+import { NextButton } from '../ui/NextButton';
 import { pictures } from './pictures';
 import { Backdrop, pictureFit, RewardPicture, SPILL } from './RewardDrawings';
 import { useClock } from './useClock';
@@ -107,12 +108,7 @@ export function RewardScreen({ glyph, ink, confetti, says, onAgain, onNext, onLe
       >
         <Icon paths={[HOUSE]} size={38} color="#12304A" />
       </Pressable>
-      {onNext && (
-        <Pressable accessibilityRole="button" onPress={go(onNext)} style={styles.next}>
-          <Text style={styles.nextText}>Dalje</Text>
-          <Icon paths={[ARROW]} size={34} color="#FFFFFF" />
-        </Pressable>
-      )}
+      {onNext && <NextButton onPress={go(onNext)} style={styles.next} />}
     </View>
   );
 }
@@ -160,17 +156,5 @@ const styles = StyleSheet.create({
   tile: { paddingHorizontal: 22, borderRadius: 28, backgroundColor: '#12304A' },
   wordText: { ...text, fontSize: 104, lineHeight: 124 },
   tileText: { color: '#FFFFFF' },
-  next: {
-    position: 'absolute',
-    right: 32,
-    top: 28,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    height: 80,
-    paddingHorizontal: 34,
-    borderRadius: 40,
-    backgroundColor: '#12304A',
-  },
-  nextText: { ...text, fontSize: 34, lineHeight: 44, color: '#FFFFFF' },
+  next: { position: 'absolute', right: 32, top: 28, backgroundColor: '#12304A' },
 });

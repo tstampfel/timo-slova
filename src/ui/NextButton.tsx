@@ -2,7 +2,7 @@ import { Pressable, type StyleProp, StyleSheet, Text, type ViewStyle } from 'rea
 
 import { ARROW, Icon } from './Icon';
 
-/** The red "Dalje". Show it only when Timo has finished talking: see src/voice/afterSpeech.ts. */
+/** "Dalje", red unless `style` says otherwise. Show it only when Timo has finished talking: see src/voice/afterSpeech.ts. */
 export function NextButton(props: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
   return (
     <Pressable

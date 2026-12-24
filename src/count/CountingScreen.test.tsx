@@ -66,6 +66,11 @@ let root: { render: (screen: ReactNode) => void; unmount: () => void };
 
 const onNext = jest.fn();
 function open(value: number) {
+  openNow(value);
+  act(() => jest.advanceTimersByTime(500)); // the first moment ignores touches
+}
+
+function openNow(value: number) {
   act(() => root.render(<CountingScreen value={value} onNext={onNext} onHome={() => {}} />));
 }
 
@@ -201,5 +206,43 @@ test('0 keeps its text beside "Dalje"', async () => {
   await wait(1000);
   await act(async () => mockEndVoice());
   expect(page.textContent).toContain('Nema nijednog kotačića.');
+  expect(page.textContent).toContain('Dalje');
+});
+
+// "Dalje" of the lesson, on the 1280 x 800 screen. The screen has just changed below the finger.
+test.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])(
+  '%i: a second tap where "Dalje" was places no cog, and a moment later it does',
+  (value) => {
+    const boardTop = value <= 5 ? 518 : 438; // inside its border: 56 + the card + 36 + 6
+    const secondTap = () =>
+      act(() =>
+        mockConfigs
+          .at(-1)!
+          .onTouchesDown({ changedTouches: [{ x: 1120 - 446, y: 660 - boardTop }] }),
+      );
+    openNow(value);
+    secondTap();
+    act(() => jest.advanceTimersByTime(499));
+    secondTap();
+    expect(said()).toEqual([[`count-${value}`]]);
+    expect(finishNumber).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(1));
+    secondTap();
+    expect(said().at(-1)![0]).toBe('number-1');
+  },
+);
+
+test('after the background "Dalje" waits until the lines are said again', async () => {
+  open(1);
+  touch(0);
+  await wait(1000);
+  await act(async () => mockEndVoice());
+  expect(page.textContent).toContain('Dalje');
+  act(() => mockAppState('background'));
+  act(() => mockAppState('active'));
+  expect(said().at(-1)).toEqual(['number-1', 'bravo']);
+  await wait(1000);
+  expect(page.textContent).not.toContain('Dalje');
+  await act(async () => mockEndVoice());
   expect(page.textContent).toContain('Dalje');
 });
