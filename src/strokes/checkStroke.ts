@@ -7,7 +7,7 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
  * Compares one pen line with the one expected stroke.
  * `maxTolerance` is how far the pen may stray, in writing box units (the box is 100 wide).
  * Strokes shorter than twice the tolerance, such as accents, get half their own length instead.
- * Otherwise every line near them would pass.
+ * That is enough for straight accents, but not for short bent strokes such as a caron: see #28.
  */
 export function checkStroke(pen: Point[], stroke: Stroke, maxTolerance: number): StrokeResult {
   const path = pathToPoints(stroke.path);
