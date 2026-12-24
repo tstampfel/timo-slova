@@ -1,11 +1,14 @@
 import type { ReactElement } from 'react';
+import { Group } from '@shopify/react-native-skia';
 import type { SharedValue } from 'react-native-reanimated';
 
 import { letters } from '../../content/letters';
 import { pathToPoints, resample } from '../strokes/path';
+import { checkStroke } from '../strokes/checkStroke';
+import { TOLERANCE } from '../lesson/scene';
 import type { Move } from './moves';
 import { type Part, PICTURE, pictures } from './pictures';
-import { inkPath, RewardPicture, Sparks } from './RewardDrawings';
+import { inkPath, pictureFit, RewardPicture, Sparks, SPILL } from './RewardDrawings';
 
 // Draws the real pictures with Skia's web build, as in src/timo/timo.test.tsx.
 jest.mock('@shopify/react-native-skia', () =>
@@ -142,6 +145,42 @@ test.each(ids)('%s stays inside its canvas while it moves', async (id) => {
       expect(at(PICTURE.width - 1, y)).toEqual(EMPTY);
     }
   }
+});
+
+// The canvas on the tablet: the space for the picture at 1280 x 800, and what is around it.
+const CANVAS = { width: 720 + 2 * SPILL, height: 528 + 2 * SPILL };
+
+test.each(ids)('%s: ink that strays as far as the checker allows is not cut off', async (id) => {
+  const far = TOLERANCE - 0.1; // exactly on the limit, rounding decides
+  for (const [dx, dy] of [
+    [0, far],
+    [0, -far],
+    [far, 0],
+    [-far, 0],
+  ]) {
+    const strayed = ink(id).map((line) => line.map(({ x, y }) => ({ x: x + dx, y: y + dy })));
+    strayed.forEach((line, i) => {
+      expect(checkStroke(line, { path: APPROVED[id][i][0] }, TOLERANCE)).toEqual({ ok: true });
+    });
+    const { at } = await draw(
+      <Group transform={pictureFit(CANVAS)}>
+        <RewardPicture picture={pictures[id]} ink={strayed} ms={time(0)} still={false} />
+      </Group>,
+      CANVAS,
+    );
+    const edge: number[] = [];
+    for (let x = 0; x < CANVAS.width; x++) edge.push(at(x, 0)[3], at(x, CANVAS.height - 1)[3]);
+    for (let y = 0; y < CANVAS.height; y++) edge.push(at(0, y)[3], at(CANVAS.width - 1, y)[3]);
+    expect(Math.max(...edge)).toBe(0);
+  }
+});
+
+test('the picture itself fills the space without the spill', () => {
+  expect(pictureFit(CANVAS)).toEqual([
+    { translateX: SPILL + 72 },
+    { translateY: SPILL },
+    { scale: 1.6 },
+  ]);
 });
 
 test('the sparks fly out and are gone after a moment, but stay without motion', async () => {

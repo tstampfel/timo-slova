@@ -10,8 +10,8 @@ import {
 import { Timo } from '../timo/Timo';
 import type { Glyph, Point } from '../types';
 import { ARROW, HOUSE, Icon } from '../ui/Icon';
-import { pictures, PICTURE } from './pictures';
-import { Backdrop, RewardPicture, Sparks } from './RewardDrawings';
+import { pictures } from './pictures';
+import { Backdrop, pictureFit, RewardPicture, Sparks, SPILL } from './RewardDrawings';
 
 // Sizes and colours from docs/design/Nagrada.dc.html, on its 1280 x 800 screen.
 
@@ -34,24 +34,20 @@ export function RewardScreen({ glyph, ink, says, onNext, onLeave }: Props) {
 
   const still = useReducedMotion();
   const ms = useSharedValue(0);
-  useFrameCallback(({ timeSinceFirstFrame }) => ms.set(timeSinceFirstFrame), !still);
+  // Added up, because every render starts the callback's own timeSinceFirstFrame again.
+  useFrameCallback(({ timeSincePreviousFrame }) => {
+    ms.set(ms.get() + (timeSincePreviousFrame ?? 0));
+  }, !still);
 
   const size = useSharedValue<SkSize>({ width: 0, height: 0 });
-  const fit = useDerivedValue(() => {
-    const { width, height } = size.get();
-    const scale = Math.min(width / PICTURE.width, height / PICTURE.height);
-    return [
-      { translateX: (width - PICTURE.width * scale) / 2 },
-      { translateY: (height - PICTURE.height * scale) / 2 },
-      { scale },
-    ];
-  });
+  const fit = useDerivedValue(() => pictureFit(size.get()));
 
   return (
     <View style={styles.screen}>
       <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
         <Group transform={stretch}>
           <Backdrop />
+          <Sparks from={MIDDLE} ms={ms} still={still} />
         </Group>
       </Canvas>
 
@@ -64,11 +60,13 @@ export function RewardScreen({ glyph, ink, says, onNext, onLeave }: Props) {
 
       <View style={styles.main}>
         {picture && (
-          <Canvas style={styles.picture} onSize={size}>
-            <Group transform={fit}>
-              <RewardPicture picture={picture} ink={ink} ms={ms} still={still} />
-            </Group>
-          </Canvas>
+          <View style={styles.picture}>
+            <Canvas style={styles.pictureCanvas} onSize={size} pointerEvents="none">
+              <Group transform={fit}>
+                <RewardPicture picture={picture} ink={ink} ms={ms} still={still} />
+              </Group>
+            </Canvas>
+          </View>
         )}
         <View accessible accessibilityLabel={word} style={styles.word}>
           <View style={styles.tile}>
@@ -77,12 +75,6 @@ export function RewardScreen({ glyph, ink, says, onNext, onLeave }: Props) {
           <Text style={styles.wordText}>{word.slice(glyph.id.length)}</Text>
         </View>
       </View>
-
-      <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Group transform={stretch}>
-          <Sparks from={MIDDLE} ms={ms} still={still} />
-        </Group>
-      </Canvas>
 
       <Pressable
         accessibilityRole="button"
@@ -138,6 +130,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   picture: { flex: 1 },
+  pictureCanvas: { position: 'absolute', top: -SPILL, bottom: -SPILL, left: -SPILL, right: -SPILL },
   word: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 },
   tile: { paddingHorizontal: 22, borderRadius: 28, backgroundColor: '#12304A' },
   wordText: { ...text, fontSize: 104, lineHeight: 124 },

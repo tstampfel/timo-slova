@@ -1,5 +1,5 @@
 // The reward screen's Skia drawings. `ms` is the time since the screen opened.
-import { Circle, Group, Path } from '@shopify/react-native-skia';
+import { Circle, Group, Path, type SkSize } from '@shopify/react-native-skia';
 import { type SharedValue, useDerivedValue } from 'react-native-reanimated';
 
 import type { Point } from '../types';
@@ -11,6 +11,21 @@ const LETTER_COLOR = '#1F8A6D'; // like accepted ink on the writing card
 /** The child sees the letter alone first, then the picture grows around it. */
 const GROW_AFTER_MS = 400;
 const GROW_MS = 500;
+
+/** How far the canvas goes past the space for the picture on every side, for ink that strays. */
+export const SPILL = 80;
+
+/** Puts the box of PICTURE in the middle of a canvas of this size. */
+export function pictureFit({ width, height }: SkSize) {
+  'worklet';
+  const [across, down] = [width - 2 * SPILL, height - 2 * SPILL];
+  const scale = Math.max(Math.min(across / PICTURE.width, down / PICTURE.height), 0);
+  return [
+    { translateX: (width - PICTURE.width * scale) / 2 },
+    { translateY: (height - PICTURE.height * scale) / 2 },
+    { scale },
+  ];
+}
 
 type Clock = { ms: SharedValue<number>; still: boolean };
 

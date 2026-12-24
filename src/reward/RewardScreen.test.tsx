@@ -1,14 +1,22 @@
-import { act } from 'react';
+import { act, useEffect as mockUseEffect, useState as mockUseState } from 'react';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
+
+import type { FrameInfo, SharedValue } from 'react-native-reanimated';
 
 import type { Glyph } from '../types';
 import { RewardScreen } from './RewardScreen';
 
 const mockDrawn = jest.fn();
+let mockClock: SharedValue<number>;
 jest.mock('./RewardDrawings', () => ({
   Backdrop: () => null,
   RewardPicture: () => mockDrawn('picture'),
-  Sparks: () => mockDrawn('sparks'),
+  SPILL: 0,
+  Sparks: ({ ms }: { ms: typeof mockClock }) => {
+    mockClock = ms;
+    mockDrawn('sparks');
+    return 'sparks';
+  },
 }));
 jest.mock('../timo/Timo', () => ({
   Timo: ({ mood }: { mood: string }) => mockDrawn(`timo ${mood}`),
@@ -18,11 +26,30 @@ jest.mock('@shopify/react-native-skia', () => ({
   Group: ({ children }: { children: React.ReactNode }) => children,
   Path: () => null,
 }));
+// Like the real one, a new callback is registered again, and its time starts from 0.
+let mockFrame: (at: number) => void;
 jest.mock('react-native-reanimated', () => ({
   useDerivedValue: jest.fn(),
-  useFrameCallback: jest.fn(),
+  useFrameCallback: (callback: (frame: FrameInfo) => void) =>
+    mockUseEffect(() => {
+      let first: number | null = null;
+      let previous: number | null = null;
+      mockFrame = (at) => {
+        first ??= at;
+        callback({
+          timestamp: at,
+          timeSincePreviousFrame: previous === null ? null : at - previous,
+          timeSinceFirstFrame: at - first,
+        });
+        previous = at;
+      };
+    }, [callback]),
   useReducedMotion: () => false,
-  useSharedValue: jest.fn(),
+  useSharedValue: (initial: unknown) =>
+    mockUseState(() => {
+      let value = initial;
+      return { get: () => value, set: (next: unknown) => (value = next) };
+    })[0],
 }));
 
 const glyph = (id: string, word: string): Glyph => ({
@@ -38,11 +65,16 @@ const text = (node: TestInstance | string): string =>
 let root: Root;
 const onNext = jest.fn();
 
-async function show(shown: Glyph) {
-  root = createRoot();
+async function render(shown: Glyph, says?: string) {
   await act(async () =>
-    root.render(<RewardScreen glyph={shown} ink={[]} onNext={onNext} onLeave={jest.fn()} />),
+    root.render(
+      <RewardScreen glyph={shown} ink={[]} says={says} onNext={onNext} onLeave={jest.fn()} />,
+    ),
   );
+}
+async function show(shown: Glyph, says?: string) {
+  root = createRoot();
+  await render(shown, says);
 }
 
 beforeEach(() => {
@@ -70,4 +102,23 @@ test('a letter without a picture has the word, the sparks, Timo and the button',
   );
   await act(async () => next.props.onClick());
   expect(onNext).toHaveBeenCalledTimes(1);
+});
+
+test('the animation goes on when Timo says the next line', async () => {
+  await show(glyph('I', 'IGLU'), 'Bravo!');
+  for (let at = 5000; at <= 7000; at += 100) mockFrame(at);
+  expect(mockClock.get()).toBe(2000);
+
+  await render(glyph('I', 'IGLU'), 'I kao IGLU!');
+  expect(text(root.container)).toContain('I kao IGLU!');
+  mockFrame(7100);
+  mockFrame(7200);
+  expect(mockClock.get()).toBeGreaterThanOrEqual(2000);
+});
+
+test('the sparks are behind the word, so they never cover it', async () => {
+  await show(glyph('LJ', 'LJULJAČKA'));
+  const all = text(root.container);
+  expect(all.indexOf('sparks')).toBeGreaterThanOrEqual(0);
+  expect(all.indexOf('sparks')).toBeLessThan(all.indexOf('ULJAČKA'));
 });
