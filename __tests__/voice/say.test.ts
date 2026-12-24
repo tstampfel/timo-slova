@@ -8,16 +8,28 @@ const mockRecordings = new Map<string, number[]>();
 let mockVoices: () => Promise<{ identifier: string; language: string }[]>;
 
 jest.mock('../../src/voice/recordings', () => ({ recordings: mockRecordings }));
+// Lines end at once, unless a test takes over with `mockLinesEnd = false`.
+let mockLinesEnd = true;
+let mockPlayerStatus: (status: { didJustFinish: boolean; error?: string | null }) => void;
+let mockSpeech: Speech.SpeechOptions;
 jest.mock('expo-audio', () => ({
   createAudioPlayer: jest.fn(() => ({
+    addListener: (_: string, listener: typeof mockPlayerStatus) => (mockPlayerStatus = listener),
     replace: (source: number) => mockCalls.push(`load ${source}`),
-    play: () => mockCalls.push('play'),
+    play: () => {
+      mockCalls.push('play');
+      if (mockLinesEnd) mockPlayerStatus({ didJustFinish: true });
+    },
     pause: () => mockCalls.push('pause'),
   })),
 }));
 jest.mock('expo-speech', () => ({
   getAvailableVoicesAsync: jest.fn(() => mockVoices()),
-  speak: jest.fn((text: string) => mockCalls.push(`speak ${text}`)),
+  speak: jest.fn((text: string, options: Speech.SpeechOptions) => {
+    mockCalls.push(`speak ${text}`);
+    mockSpeech = options;
+    if (mockLinesEnd) (options.onDone as () => void)();
+  }),
   stop: jest.fn(async () => {
     mockCalls.push('stop speech');
   }),
@@ -32,6 +44,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockCalls.length = 0;
   mockRecordings.clear();
+  mockLinesEnd = true;
   mockVoices = async () => [english, croatian];
   // A fresh module per test: it remembers the player, the voice and the last recording.
   jest.isolateModules(() => {
@@ -64,10 +77,10 @@ test('reuses one player', async () => {
 test('without a recording, speaks the text with the Croatian voice', async () => {
   await voice.say('bravo');
   // 'hr', not 'hr-HR': expo-speech on Android falls back to the device language on a region tag.
-  expect(Speech.speak).toHaveBeenCalledWith('Bravo!', {
-    language: 'hr',
-    voice: croatian.identifier,
-  });
+  expect(Speech.speak).toHaveBeenCalledWith(
+    'Bravo!',
+    expect.objectContaining({ language: 'hr', voice: croatian.identifier }),
+  );
 });
 
 test('a recorded-only line without a recording makes no speech call', async () => {
@@ -165,4 +178,108 @@ test('stop silences the current line and one still looking for a voice', async (
   await line;
   expect(Speech.speak).not.toHaveBeenCalled();
   expect(mockCalls.at(-1)).toBe('stop speech');
+});
+
+describe('the end of a line', () => {
+  beforeEach(() => {
+    mockLinesEnd = false;
+  });
+  afterEach(() => voice.stop()); // no time limit left running
+
+  /** Lets everything run that is not waiting for the line. */
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+  function follow(line: Promise<void>) {
+    const seen = { ended: false };
+    line.then(() => (seen.ended = true));
+    return seen;
+  }
+
+  test('a recording ends when it has been played', async () => {
+    mockRecordings.set('bravo', [7]);
+    const line = follow(voice.say('bravo'));
+    mockPlayerStatus({ didJustFinish: false, error: null });
+    await settle();
+    expect(line.ended).toBe(false);
+    mockPlayerStatus({ didJustFinish: true });
+    await settle();
+    expect(line.ended).toBe(true);
+  });
+
+  test('a recording that cannot be read ends at once', async () => {
+    mockRecordings.set('bravo', [7]);
+    const line = follow(voice.say('bravo'));
+    mockPlayerStatus({ didJustFinish: false, error: 'unreadable' });
+    await settle();
+    expect(line.ended).toBe(true);
+  });
+
+  test.each(['onDone', 'onStopped', 'onError'] as const)('speech ends with %s', async (event) => {
+    const line = follow(voice.say('bravo'));
+    await settle();
+    expect(line.ended).toBe(false);
+    (mockSpeech[event] as () => void)();
+    await settle();
+    expect(line.ended).toBe(true);
+  });
+
+  test('stop and a new line both end the line before', async () => {
+    const first = follow(voice.say('bravo'));
+    const second = follow(voice.say('super'));
+    await settle();
+    expect([first.ended, second.ended]).toEqual([true, false]);
+    voice.stop();
+    await settle();
+    expect(second.ended).toBe(true);
+  });
+
+  test.each([
+    ['the line never reports its end', undefined],
+    ['the tablet never lists its voices', () => new Promise<never>(() => {})],
+  ])('a time limit ends it when %s', async (_, voices) => {
+    if (voices) mockVoices = voices;
+    jest.useFakeTimers();
+    const line = follow(voice.say('bravo'));
+    await jest.advanceTimersByTimeAsync(5_900);
+    expect(line.ended).toBe(false);
+    await jest.advanceTimersByTimeAsync(200);
+    expect(line.ended).toBe(true);
+    jest.useRealTimers();
+  });
+
+  test('a list says one line after the other and tells which one it is', async () => {
+    const heard: string[] = [];
+    const list = follow(voice.sayAll(['bravo', 'super'], (id) => heard.push(id)));
+    await settle();
+    expect(heard).toEqual(['bravo']);
+    (mockSpeech.onDone as () => void)();
+    await settle();
+    expect(heard).toEqual(['bravo', 'super']);
+    expect(list.ended).toBe(false);
+    (mockSpeech.onDone as () => void)();
+    await settle();
+    expect(list.ended).toBe(true);
+    expect(mockCalls.filter((call) => call.startsWith('speak'))).toEqual([
+      'speak Bravo!',
+      'speak Super!',
+    ]);
+  });
+
+  test('a list skips a silent line', async () => {
+    voice.sayAll(['sound-t', 'step-trace'], () => {});
+    await settle();
+    expect(mockCalls.at(-1)).toBe('speak Kreni od žute točke!');
+  });
+
+  test.each([
+    ['a new list', () => voice.sayAll(['great'], () => {})],
+    ['stop', () => voice.stop()],
+  ])('%s ends the old list, and its other lines are never said', async (_, interrupt) => {
+    const list = follow(voice.sayAll(['bravo', 'super'], () => {}));
+    await settle();
+    interrupt();
+    await settle();
+    expect(list.ended).toBe(true);
+    expect(mockCalls).not.toContain('speak Super!');
+  });
 });
