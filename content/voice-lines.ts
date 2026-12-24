@@ -3,9 +3,11 @@
 // IDs are plain a-z, 0-9 and '-', because recording folders are named after them
 // (see src/voice/recordings.ts).
 
-// Speed of the tablet voice; 1 is its normal speed. The owner chose both by ear.
+// Speed of the tablet voice; 1 is its normal speed.
 export const RATE = 1; // every line without its own `rate`
-export const VOWEL_RATE = 0.75; // the single vowels: slower, so longer and clearer
+// The single vowels are slower, so longer and clearer. 0.75 is a start value, to be judged in the
+// first real test; only the vowel texts ("Iii") were chosen by ear.
+export const VOWEL_RATE = 0.75;
 
 export type VoiceLine = {
   text: string; // as shown on screen
