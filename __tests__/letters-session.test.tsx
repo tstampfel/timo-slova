@@ -143,8 +143,34 @@ test('two letters are played one after the other, then the map shows the new mar
   await press('Dalje');
   expect(isLesson()).toBe(false);
   expect(text(root.container)).toContain('2 od 30 slova');
-  expect(find('Slovo O')).toHaveLength(1);
+  expect(find('Slovo A')).toHaveLength(1);
   expect((await saved()).I.lastSeen).toMatch(/^2030-02-01/);
+});
+
+test('after I and T the map opens A, and then it offers M', async () => {
+  await openMap(['I', 'T']);
+  await press('Slovo A');
+  expect(mockCanvas.glyph.id).toBe('A');
+  await write();
+  await press('Dalje');
+  await press('Natrag');
+  expect((await saved()).A.done).toBe(true);
+  expect(find('Slovo M')).toHaveLength(1);
+});
+
+test('one session goes from M to A, and then the map offers O', async () => {
+  await openMap(['A', 'I', 'T']); // A was seen longest ago, so it is the review letter
+  await press('Slovo M');
+  expect(mockCanvas.glyph.id).toBe('M');
+  await write();
+  await press('Dalje');
+  expect(mockCanvas.glyph.id).toBe('A');
+  await write();
+  await press('Dalje');
+  expect(isLesson()).toBe(false);
+  expect((await saved()).M.done).toBe(true);
+  expect((await saved()).A.lastSeen).toMatch(/^2030-02-01/);
+  expect(find('Slovo O')).toHaveLength(1);
 });
 
 test('leaving during the second letter goes to the map and keeps the first one', async () => {
