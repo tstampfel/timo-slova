@@ -25,4 +25,5 @@ A small team of agents builds the app, one PR per GitHub issue. The owner starts
 ## Checks
 
 Run `npm run lint`, `npm run typecheck` and `npm test` before every PR.
+If an install fails because the signature is different, stop and ask the owner. Never uninstall the app or clear its data to get past it: that deletes the child's progress.
 Add native packages with `npx expo install`. `android/` is generated: change `app.json`, not the folder.
