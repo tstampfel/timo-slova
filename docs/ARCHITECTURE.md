@@ -171,11 +171,13 @@ Line IDs map to a text and one or more recordings; never play the same version t
 
 Lines without a recording are spoken by the tablet (`expo-speech`):
 
-- `hr-hr-x-hra-local` first, then `hr-hr-x-hrb-local`, then any other offline Croatian voice. All at normal pitch and speed, without a robot effect: the owner found a deeper, slower voice too robotic. See `src/voice/tabletVoice.ts`.
+- `hr-hr-x-hra-local` first, then `hr-hr-x-hrb-local`, then any other offline Croatian voice. All at normal pitch, without a robot effect: the owner found a deeper, slower voice too robotic. See `src/voice/tabletVoice.ts`.
+- Speeds are set in `content/voice-lines.ts`: 1 for all other lines (`RATE`) and a slower one for the single vowels (`VOWEL_RATE`), so they are longer and clearer. The vowel speed, 0.75, is a start value, to be judged in the first real test. Pitch and speed are passed with every line, so a slow sound never slows the next line.
 - Why this voice: it is free, already on the tablet and works offline. The Samsung engine has no Croatian voice.
 - Only voices ending in `-local` are used. Others, such as `hr-HR-language`, may go online. Without an offline Croatian voice Timo stays silent.
 - Recordings are played as they are. The app never adds effects.
-- The tablet never says a letter name. For a consonant the child hears only the word ("Torta!"). For a vowel it reads the single letter, because its name is also its sound. If no spelling sounds right, the sound stays silent and only the word is heard: a wrong sound is worse than none.
+- The tablet never says a letter name. For a vowel it reads the long form ("Aaa", "Eee", "Iii", "Ooo", "Uuu"), as the owner decided: a single letter is too short.
+- Bare consonants are silent until there is a recording in `assets/voice/`; until then the child hears only the word ("Torta!"). On the tablet every spelling the owner tried came out as a letter name ("te", "el"), and a wrong sound is worse than none.
 
 Lines avoid forms that only fit a boy or a girl.
 

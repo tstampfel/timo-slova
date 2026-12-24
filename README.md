@@ -68,6 +68,7 @@ The app hides the navigation bar, but a swipe from the edge brings it back for a
 5. **Open Timo once**. If Android shows a message about viewing full screen, tap **Got it**; it comes only the first time.
 6. **Pin Timo**: in Timo, swipe up from the bottom edge and open the recent apps. Tap the Timo icon above its picture, then **Pin this app**.
 7. Check that Timo still speaks while pinned.
+8. **Set the media volume** to about 12 of 15, so Timo is loud enough.
 
 To unpin, follow the hint the tablet shows when you pin the app, then enter the PIN. Pin Timo again after a restart.
 

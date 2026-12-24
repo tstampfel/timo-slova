@@ -1,6 +1,8 @@
 import { createAudioPlayer } from 'expo-audio';
 import * as Speech from 'expo-speech';
 
+import { VOWEL_RATE } from '../../content/voice-lines';
+import type * as LinesModule from '../../content/voice-lines';
 import type * as VoiceModule from '../../src/voice';
 
 const mockCalls: string[] = [];
@@ -46,6 +48,7 @@ const croatian = { identifier: 'hr-hr-x-hra-local', language: 'hr-HR' };
 const english = { identifier: 'en-us-x-iol-local', language: 'en-US' };
 
 let voice: typeof VoiceModule;
+let voiceLines: typeof LinesModule.voiceLines; // the ones this test's voice module reads
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -57,6 +60,7 @@ beforeEach(() => {
   // A fresh module per test: it remembers the player, the voice and the last recording.
   jest.isolateModules(() => {
     voice = jest.requireActual('../../src/voice');
+    ({ voiceLines } = jest.requireActual('../../content/voice-lines'));
   });
 });
 
@@ -96,17 +100,34 @@ test('without a recording, speaks the text with the Croatian voice', async () =>
 });
 
 // Android keeps the last pitch and rate, so a call without them could sound different.
-test('every spoken line gets the normal pitch and rate', async () => {
+test('a slow vowel does not slow the next line', async () => {
   await voice.sayAll(['bravo', 'sound-o', 'word-torta'], () => {});
   const options = jest.mocked(Speech.speak).mock.calls.map((call) => call[1]);
-  expect(options).toHaveLength(3);
-  for (const option of options) expect(option).toMatchObject({ pitch: 1, rate: 1 });
+  expect(options.map((option) => option?.rate)).toEqual([1, VOWEL_RATE, 1]);
+  expect(options.map((option) => option?.pitch)).toEqual([1, 1, 1]);
 });
 
-test('a vowel sound is read as a single letter', async () => {
-  await voice.say('sound-o');
-  await voice.say('sound-i');
-  expect(mockCalls.filter((call) => call.startsWith('speak'))).toEqual(['speak O', 'speak I']);
+test('only the five vowels have their own rate, and it is the same one', () => {
+  const withRate = Object.entries(voiceLines).filter(([, line]) => line.rate !== undefined);
+  expect(withRate.map(([id]) => id).sort()).toEqual([
+    'sound-a',
+    'sound-e',
+    'sound-i',
+    'sound-o',
+    'sound-u',
+  ]);
+  for (const [, line] of withRate) expect(line.rate).toBe(VOWEL_RATE);
+});
+
+test('a vowel sound is read long, not as a single letter', async () => {
+  await voice.sayAll(['sound-i', 'sound-o', 'sound-a', 'sound-e', 'sound-u'], () => {});
+  expect(mockCalls.filter((call) => call.startsWith('speak'))).toEqual([
+    'speak Iii',
+    'speak Ooo',
+    'speak Aaa',
+    'speak Eee',
+    'speak Uuu',
+  ]);
 });
 
 test('a recorded-only line without a recording makes no speech call', async () => {

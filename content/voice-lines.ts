@@ -2,13 +2,21 @@
 // Avoid forms that only fit a boy or a girl ("Uspio si", "sam").
 // IDs are plain a-z, 0-9 and '-', because recording folders are named after them
 // (see src/voice/recordings.ts).
+
+// Speed of the tablet voice; 1 is its normal speed.
+export const RATE = 1; // every line without its own `rate`
+// The single vowels are slower, so longer and clearer. 0.75 is a start value, to be judged in the
+// first real test; only the vowel texts ("Iii") were chosen by ear.
+export const VOWEL_RATE = 0.75;
+
 export type VoiceLine = {
   text: string; // as shown on screen
   spoken?: string; // for the tablet voice, when it should not read `text`
+  rate?: number; // own speed, only for the single vowels; without it RATE
   recordedOnly?: true; // the tablet voice never says it, so it is silent until recorded
 };
 
-// The tablet voice may read a bare consonant as the letter name ("te" for T), and capitals
+// The tablet voice reads a bare consonant as the letter name ("te" for T), and capitals
 // letter by letter. So consonant sounds are recordedOnly, and words get a `spoken` text.
 export const voiceLines: Record<string, VoiceLine> = {
   // Start of each step
@@ -34,15 +42,15 @@ export const voiceLines: Record<string, VoiceLine> = {
   // End of a letter
   'letter-done': { text: 'Bravo!' },
 
-  // Sounds, not letter names. The name of a vowel is also its sound, so the tablet voice reads one
-  // letter: it says "Ooo" as "ou". If no spelling sounds right, make the line recordedOnly.
-  'sound-i': { text: 'Iii', spoken: 'I' },
+  // Sounds, not letter names. The tablet voice reads a vowel long, as the owner decided: "I" and
+  // "O" are too short. If no spelling sounds right, make the line recordedOnly.
+  'sound-i': { text: 'Iii', rate: VOWEL_RATE },
   'sound-t': { text: 'Ttt', recordedOnly: true },
-  'sound-o': { text: 'Ooo', spoken: 'O' },
-  'sound-a': { text: 'Aaa', spoken: 'A' },
+  'sound-o': { text: 'Ooo', rate: VOWEL_RATE },
+  'sound-a': { text: 'Aaa', rate: VOWEL_RATE },
   'sound-m': { text: 'Mmm', recordedOnly: true },
-  'sound-e': { text: 'Eee', spoken: 'E' },
-  'sound-u': { text: 'Uuu', spoken: 'U' },
+  'sound-e': { text: 'Eee', rate: VOWEL_RATE },
+  'sound-u': { text: 'Uuu', rate: VOWEL_RATE },
   'sound-s': { text: 'Sss', recordedOnly: true },
   'sound-l': { text: 'Lll', recordedOnly: true },
   'sound-n': { text: 'Nnn', recordedOnly: true },
