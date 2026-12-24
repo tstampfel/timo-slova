@@ -20,60 +20,83 @@ function react(at: Partial<LessonState>, event: LessonEvent): Reaction {
   return next(state, event).reaction;
 }
 
-test('after the demo Timo shows where to start', () => {
-  expect(react({ step: 'watch' }, demoDone)).toEqual({ mood: 'show', say: 'step-trace' });
+test('after the demo Timo says the sound and shows where to start', () => {
+  expect(react({ step: 'watch' }, demoDone)).toEqual({
+    mood: 'show',
+    say: ['glyph-sound', 'step-trace'],
+  });
 });
 
 test('good strokes get praise in turn, and one-more before the last stroke', () => {
   const praise = [0, 1, 2, 3].map((stroke) => react({ stroke }, good));
-  expect(praise.map((r) => r.say)).toEqual(['bravo', 'great', 'super', 'one-more']);
-  expect(praise[0]).toEqual({ mood: 'show', say: 'bravo', effect: 'sparks' });
+  expect(praise.map((r) => r.say)).toEqual([['bravo'], ['great'], ['super'], ['one-more']]);
+  expect(praise[0]).toEqual({ mood: 'show', say: ['bravo'], effect: 'sparks' });
 });
 
 test.each([
   ['trace', 'step-help'],
   ['help', 'step-alone'],
-] as const)('finishing %s cheers and says %s', (step, say) => {
-  expect(react({ step, stroke: 4 }, good)).toEqual({ mood: 'cheer', say, effect: 'sparks' });
+] as const)('finishing %s cheers and says the sound, then %s', (step, say) => {
+  expect(react({ step, stroke: 4 }, good)).toEqual({
+    mood: 'cheer',
+    say: ['glyph-sound', say],
+    effect: 'sparks',
+  });
 });
 
 test.each(['start', 'direction', 'shape', 'coverage'] as const)(
   'a miss on %s gets encouragement and the matching help',
   (why) => {
-    expect(react({}, miss(why))).toEqual({ mood: 'encourage', say: `help-${why}` });
+    expect(react({}, miss(why))).toEqual({ mood: 'encourage', say: [`help-${why}`] });
     expect(react({ misses: 1 }, miss(why))).toEqual({
       mood: 'show',
-      say: `help-${why}`,
+      say: [`help-${why}`],
       replayStroke: true,
     });
   },
 );
 
 test('after a replay it is the child’s turn', () => {
-  expect(react({ misses: 2 }, demoDone)).toEqual({ mood: 'encourage', say: 'your-turn' });
+  expect(react({ misses: 2 }, demoDone)).toEqual({ mood: 'encourage', say: ['your-turn'] });
 });
 
-test('the 4th miss offers to draw together', () => {
-  expect(react({ misses: 3 }, miss('shape'))).toEqual({
-    mood: 'encourage',
-    say: 'help-together',
-    drawTogether: true,
-  });
-});
-
+// No glyph-sound and no step line here: the lesson screen says the new step's line afterwards.
 test.each([
-  ['M', 'comeAlive'],
-  ['DŽ', 'comeAlive'],
-  ['3', 'sparks'],
-])('finishing %s ends with %s', (glyph, effect) => {
-  const end = { glyph, step: 'alone', stroke: 4 } as const;
-  expect(react(end, good)).toEqual({ mood: 'cheer', say: 'letter-done', effect });
-  expect(react({ ...end, misses: 3 }, miss('shape'))).toEqual({
-    mood: 'cheer',
-    say: 'help-together',
+  ['trace', 0],
+  ['trace', 4],
+  ['help', 4],
+] as const)('the 4th miss in %s on stroke %i only offers to draw together', (step, stroke) => {
+  expect(react({ step, stroke, misses: 3 }, miss('shape'))).toEqual({
+    mood: 'encourage',
+    say: ['help-together'],
     drawTogether: true,
-    effect,
   });
+});
+
+test.each(['M', '3'])('finishing %s says the sound and comes alive', (glyph) => {
+  expect(react({ glyph, step: 'alone', stroke: 4 }, good)).toEqual({
+    mood: 'cheer',
+    say: ['glyph-sound', 'letter-done'],
+    effect: 'comeAlive',
+  });
+});
+
+test('finishing with the 4th miss has the same ending, but only offers to draw together', () => {
+  expect(react({ step: 'alone', stroke: 4, misses: 3 }, miss('shape'))).toEqual({
+    mood: 'cheer',
+    say: ['help-together'],
+    drawTogether: true,
+    effect: 'comeAlive',
+  });
+});
+
+test('the same state and event always give the same reaction', () => {
+  for (const stroke of [0, 1, 2, 3, 4]) {
+    for (const event of [demoDone, good, miss('start')]) {
+      const first = react({ stroke }, event);
+      for (let i = 0; i < 20; i++) expect(react({ stroke }, event)).toEqual(first);
+    }
+  }
 });
 
 test('ignored events are silent', () => {

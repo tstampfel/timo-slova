@@ -112,7 +112,7 @@ export type LessonState = {
 export type LessonEvent = { type: 'DEMO_DONE' } | { type: 'STROKE'; result: StrokeResult };
 export type Reaction = {
   mood: Mood;
-  say?: string;                       // voice line ID
+  say?: string[];                     // voice line IDs, played in order
   effect?: 'sparks' | 'comeAlive';
   replayStroke?: boolean;             // after 2 misses
   drawTogether?: boolean;             // after 4 misses, then the lesson moves on
@@ -131,6 +131,8 @@ export type Progress = {
 ```
 
 The start state has `missesPerStroke` filled with one 0 per stroke, so its length is the stroke count. A glyph returns next session if any entry is 4 or more.
+
+In `say`, the reserved ID `glyph-sound` stands for the sound of the current glyph; the lesson screen replaces it with `Glyph.sound`.
 
 0-100 is a square centred in the writing card. Points may fall outside it. The top writing line is y = 0 and the bottom one is y = 100, so the side of the square is the distance between them. x and y use one scale.
 

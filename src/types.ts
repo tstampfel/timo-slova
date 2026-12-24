@@ -32,7 +32,7 @@ export type LessonState = {
 export type LessonEvent = { type: 'DEMO_DONE' } | { type: 'STROKE'; result: StrokeResult };
 export type Reaction = {
   mood: Mood;
-  say?: string; // voice line ID
+  say?: string[]; // voice line IDs, played in order
   effect?: 'sparks' | 'comeAlive';
   replayStroke?: boolean; // after 2 misses
   drawTogether?: boolean; // after 4 misses, then the lesson moves on
