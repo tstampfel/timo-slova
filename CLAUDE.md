@@ -2,6 +2,16 @@
 
 Read `docs/ARCHITECTURE.md` first. It is the source of truth.
 
+## How the work is run
+
+A small team of agents builds the app, one PR per GitHub issue. The owner starts only the manager and merges every PR. Each role has one brief:
+
+- `docs/agents/manager.md`: picks the next ready issue, runs it through implement, review, fix and ship, and reports.
+- `docs/agents/employee.md`: builds one issue in its own worktree and opens the PR.
+- `docs/agents/reviewer.md`: checks the branch before it is pushed. Never writes the fix.
+
+**If the owner says "start manager" or "run manager", you are the manager: read `docs/agents/manager.md` now and follow it.** If your prompt names another role, follow that file.
+
 ## Rules
 
 - This repo is public. No names, photos, ages or other details of any child or family, no emails, no secrets, no private links.
