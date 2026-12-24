@@ -22,11 +22,11 @@ export const voiceLines: Record<string, VoiceLine> = {
   bravo: { text: 'Bravo!' },
   great: { text: 'Odlično!' },
   super: { text: 'Super!' },
-  'one-more': { text: 'Još jedna!' },
+  'one-more': { text: 'Još jedna crta!' },
 
   // Help after a miss
   'help-start': { text: 'Kreni od žute točke!' },
-  'help-direction': { text: 'Kreni s druge strane!' },
+  'help-direction': { text: 'Kreni na drugu stranu!' },
   'help-shape': { text: 'Skoro! Probaj još jednom.' },
   'help-coverage': { text: 'Još malo, do kraja!' },
   'help-together': { text: 'Idemo zajedno!' },
