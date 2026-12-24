@@ -21,7 +21,15 @@ const SPEEDS = [1, 0.9, 0.85];
 const PHRASES = ['Kreni od žute točke!', 'Skoro! Probaj još jednom.', 'Torta!', 'četiri'];
 const SOUND_SPEEDS = [1, 0.75, 0.5, 0.35];
 const LINE_SPEEDS = [1, 0.9, 0.8, 0.7];
-const LINES = ['I kao iglu!', 'O kao oko!', 'Torta!', 'Bravo!', 'Kreni od žute točke!'];
+const LINES = [
+  'I kao iglu!',
+  'Iii kao iglu!',
+  'O kao oko!',
+  'Ooo kao oko!',
+  'Torta!',
+  'Bravo!',
+  'Kreni od žute točke!',
+];
 const VOWELS = ['I', 'O', 'A', 'E', 'U'];
 const CONSONANTS = ['T', 'M', 'S', 'L'];
 const SOUNDS = [

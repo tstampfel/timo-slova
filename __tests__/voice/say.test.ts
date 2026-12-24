@@ -119,10 +119,15 @@ test('only single sounds may have their own rate', () => {
   expect(withRate.filter((id) => !id.startsWith('sound-'))).toEqual([]);
 });
 
-test('a vowel sound is read as a single letter', async () => {
-  await voice.say('sound-o');
-  await voice.say('sound-i');
-  expect(mockCalls.filter((call) => call.startsWith('speak'))).toEqual(['speak O', 'speak I']);
+test('a vowel sound is read long, not as a single letter', async () => {
+  await voice.sayAll(['sound-i', 'sound-o', 'sound-a', 'sound-e', 'sound-u'], () => {});
+  expect(mockCalls.filter((call) => call.startsWith('speak'))).toEqual([
+    'speak Iii',
+    'speak Ooo',
+    'speak Aaa',
+    'speak Eee',
+    'speak Uuu',
+  ]);
 });
 
 test('a recorded-only line without a recording makes no speech call', async () => {
