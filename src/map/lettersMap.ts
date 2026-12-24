@@ -14,16 +14,19 @@ export const WORLDS = [
 export type World = (typeof WORLDS)[number];
 
 export type LettersMap = {
-  session: string[]; // the letters of the next session; the map highlights the first one
-  world: World; // the world of that letter
+  session: string[]; // the letters of the next session; Timo stands above the first one
+  yellow?: string; // that first letter, or nothing when every letter with stroke data is done
+  world: World; // the world of that first letter
   done: string[];
 };
 
 /** What the map shows. `available` are the letters with stroke data. */
 export function lettersMap(progress: Progress, available: string[]): LettersMap {
   const session = pickLetters(progress, available);
+  const allDone = available.every((id) => progress.glyphs[id]?.done);
   return {
     session,
+    yellow: allDone ? undefined : session[0],
     world: WORLDS.find(({ letters }) => letters.includes(session[0])) ?? WORLDS[0],
     done: LETTER_ORDER.filter((id) => progress.glyphs[id]?.done),
   };

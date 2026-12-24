@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Fragment, useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
@@ -22,43 +22,48 @@ const SPOTS = [
 
 type LetterPathProps = { map: LettersMap; onStart: () => void };
 
-/** The letters of the shown world. Only the next one, with Timo above it, can be tapped. */
+/** The letters of the shown world. Only the yellow one and Timo, who stands above it, can be tapped. */
 export function LetterPath({ map, onStart }: LetterPathProps) {
-  const [next] = map.session;
-
   return map.world.letters.map((letter, i) => {
     const { x, y } = SPOTS[i];
-    if (letter === next) return <NextLetter key={letter} {...{ letter, x, y, onStart }} />;
     const done = map.done.includes(letter);
     return (
-      <View
-        key={letter}
-        style={[styles.circle, done && styles.done, { left: x - 52, top: y - 52 }]}
-      >
-        <Text style={[styles.letter, done && styles.doneLetter]}>{letter}</Text>
-      </View>
+      <Fragment key={letter}>
+        {letter !== map.yellow && (
+          <View style={[styles.circle, done && styles.done, { left: x - 52, top: y - 52 }]}>
+            <Text style={[styles.letter, done && styles.doneLetter]}>{letter}</Text>
+          </View>
+        )}
+        {letter === map.session[0] && (
+          <Start letter={letter} yellow={letter === map.yellow} {...{ x, y, onStart }} />
+        )}
+      </Fragment>
     );
   });
 }
 
-type NextLetterProps = { letter: string; x: number; y: number; onStart: () => void };
+type StartProps = { letter: string; yellow: boolean; x: number; y: number; onStart: () => void };
 
-function NextLetter({ letter, x, y, onStart }: NextLetterProps) {
+/** Timo with the yellow letter below him, or Timo alone when there is no yellow letter. */
+function Start({ letter, yellow, x, y, onStart }: StartProps) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Slovo ${letter}`}
       onPress={onStart}
       style={({ pressed }) => [
-        styles.next,
+        styles.start,
+        yellow && styles.startWithLetter,
         { left: x - 78, top: y - 270 },
         pressed && styles.pressed,
       ]}
     >
       <BobbingTimo letter={letter} />
-      <View style={[styles.circle, styles.nextCircle]}>
-        <Text style={[styles.letter, styles.nextLetter]}>{letter}</Text>
-      </View>
+      {yellow && (
+        <View style={[styles.circle, styles.yellowCircle]}>
+          <Text style={[styles.letter, styles.yellowLetter]}>{letter}</Text>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -95,10 +100,11 @@ const styles = StyleSheet.create({
   letter: { fontFamily: 'Baloo2_700Bold', fontSize: 58, lineHeight: 74, color: '#4A6B80' },
   done: { backgroundColor: '#1F8A6D' },
   doneLetter: { color: '#FFFFFF' },
+  start: { position: 'absolute', width: 156 },
   // From the top of Timo to the bottom of the letter, so a tap on either one counts.
-  next: { position: 'absolute', width: 156, height: 336 },
+  startWithLetter: { height: 336 },
   pressed: { transform: [{ scale: 0.96 }] },
-  nextCircle: {
+  yellowCircle: {
     left: 12,
     bottom: 0,
     width: 132,
@@ -106,5 +112,5 @@ const styles = StyleSheet.create({
     borderRadius: 66,
     backgroundColor: '#FFC533',
   },
-  nextLetter: { fontSize: 72, lineHeight: 92, color: '#12304A' },
+  yellowLetter: { fontSize: 72, lineHeight: 92, color: '#12304A' },
 });

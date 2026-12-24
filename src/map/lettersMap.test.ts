@@ -57,3 +57,22 @@ test('a hard letter starts the session and brings back its world', () => {
   expect(map.session).toEqual(['T', 'E']);
   expect(map.world.name).toBe('Raketa');
 });
+
+describe('the yellow letter', () => {
+  const available = ['I', 'T', 'O'];
+
+  test.each([[[]], [['I']], [['I', 'T']], [['T', 'O']], [['I', 'A', 'M']]])(
+    'has stroke data and starts the session when %j are done',
+    (done) => {
+      const map = lettersMap(progress(done), available);
+      expect(available).toContain(map.yellow);
+      expect(map.yellow).toBe(map.session[0]);
+    },
+  );
+
+  test('is missing when every letter with stroke data is done, but there is still a session', () => {
+    const map = lettersMap(progress(available), available);
+    expect(map.yellow).toBeUndefined();
+    expect(map.session).toEqual(['I', 'T']);
+  });
+});
