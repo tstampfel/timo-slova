@@ -58,19 +58,15 @@ export function LessonCanvas({ glyph, lesson, onDemoDone, lines, onLine, style }
         <Group transform={fit}>
           <WritingLines />
           {guides.letter && <Letter strokes={glyph.strokes} look={guides.letter} />}
-          {guides.arrow && (
-            <Group opacity={pointers}>
-              <Arrow stroke={current} />
-            </Group>
-          )}
           {step === 'watch' && <RunningDemo key={glyph.id} glyph={glyph} onDone={onDemoDone} />}
         </Group>
       </Canvas>
       <WritingCanvas lines={lines} onLine={onLine} drawing={drawing} />
-      {/* Above the ink, because a stroke can start where an accepted one already is. */}
+      {/* Above the ink, because a stroke can start on an accepted one or cross it. */}
       <View style={styles.layer} pointerEvents="none">
         <Canvas style={styles.fill}>
           <Group transform={fit} opacity={pointers}>
+            {guides.arrow && <Arrow stroke={current} />}
             {guides.dot && <StartDot stroke={current} number={stroke + 1} font={font} />}
           </Group>
         </Canvas>

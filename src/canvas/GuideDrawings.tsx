@@ -19,6 +19,7 @@ const DEMO_COLOR = '#F0563F';
 
 const INK_WIDTH = 30;
 const WIDE_WIDTH = 64;
+const ARROW_EDGE = 5; // on each side
 
 const x = (units: number) => SQUARE.left + units * UNIT;
 const y = (units: number) => SQUARE.top + units * UNIT;
@@ -51,20 +52,25 @@ export function Letter({ strokes, look }: LetterProps) {
   );
 }
 
+/** The light edge shows only where the arrow lies on accepted ink. */
 export function Arrow({ stroke }: { stroke: Stroke }) {
   const at = arrowOn(stroke.path);
-  return (
-    <>
+  const looks = [
+    { color: LETTER_COLOR, edge: ARROW_EDGE },
+    { color: ARROW_COLOR, edge: 0 },
+  ];
+  return looks.map(({ color, edge }) => (
+    <Group key={color}>
       <Group transform={inUnits}>
-        <Path path={stroke.path} {...line} strokeWidth={5 / UNIT} color={ARROW_COLOR}>
+        <Path path={stroke.path} {...line} strokeWidth={(5 + 2 * edge) / UNIT} color={color}>
           <DashPathEffect intervals={[2 / UNIT, 18 / UNIT]} />
         </Path>
       </Group>
       <Group transform={[{ translateX: x(at.x) }, { translateY: y(at.y) }, { rotate: at.angle }]}>
-        <Path path="M-16 -16L4 0L-16 16" {...line} strokeWidth={8} color={ARROW_COLOR} />
+        <Path path="M-16 -16L4 0L-16 16" {...line} strokeWidth={8 + 2 * edge} color={color} />
       </Group>
-    </>
-  );
+    </Group>
+  ));
 }
 
 /** font: Baloo 2 at size 32, or null while it loads. */
