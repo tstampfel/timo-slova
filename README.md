@@ -57,6 +57,18 @@ The build signs with the public Expo debug key in `android/`, so this shows its 
 
 If the install fails because the signature is different (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`), stop and ask the owner. Never uninstall the app or clear its data to get past it.
 
+## Prepare the tablet for a child
+
+The app hides the navigation bar, but a swipe from the edge brings it back for a moment. These steps are for a Samsung tablet; menu names can differ between versions, so search in Settings if one is missing.
+
+1. **Turn off the taskbar**, so the bar holds no app icons: Settings > Display > **Taskbar**, off.
+2. **Set a PIN** as the screen lock, if the tablet has none: Settings > Lock screen.
+3. **Turn on app pinning**: search for **Pin app** in Settings, turn it on, then also turn on **Ask for PIN before unpinning**.
+4. **Pin Timo**: open Timo, swipe up from the bottom edge and open the recent apps. Tap the Timo icon above its picture, then **Pin this app**.
+5. Check that Timo still speaks while pinned.
+
+To unpin, follow the hint the tablet shows when you pin the app, then enter the PIN. Pin Timo again after a restart.
+
 ## Checks
 
 ```sh
