@@ -25,6 +25,7 @@ import type { Point } from '../types';
 import {
   cancel,
   drag,
+  drop,
   EMPTY_INK,
   finish,
   hover,
@@ -75,18 +76,29 @@ export type TouchReport = {
 type Props = {
   lines: Point[][]; // finished lines to keep on screen; the parent decides which ones stay
   onLine: (line: Point[]) => void; // called once per finished line, not for accidental taps
+  takesInk?: boolean; // when false, the line being drawn is dropped and new ones are ignored
   drawing?: SharedValue<boolean>; // set to true from the first point until the parent has answered
+  penAt?: SharedValue<Point | null>; // set to where the drawing pointer is in the window
   onTouches?: (report: TouchReport) => void;
   style?: StyleProp<ViewStyle>;
 };
 
-export function WritingCanvas({ lines, onLine, drawing, onTouches, style }: Props) {
+export function WritingCanvas({
+  lines,
+  onLine,
+  takesInk = true,
+  drawing,
+  penAt,
+  onTouches,
+  style,
+}: Props) {
   const size = useSharedValue<Size>({ width: 0, height: 0 });
   const ink = useSharedValue(EMPTY_INK);
   const kept = useSharedValue<Point[][]>([]);
   // Finished lines stay here, in the ink colour, until the parent has rendered its answer to them.
   const handedOver = useSharedValue<Point[][]>([]);
   const answered = useSharedValue(0);
+  const blocked = useSharedValue(!takesInk);
   const firstTouch = useSharedValue<TouchData | null>(null);
   const joinTimer = useSharedValue<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [answers, setAnswers] = useState(0);
@@ -118,6 +130,16 @@ export function WritingCanvas({ lines, onLine, drawing, onTouches, style }: Prop
     });
   }, [lines, answers, kept, handedOver, answered]);
 
+  useEffect(() => {
+    scheduleOnUI(() => {
+      blocked.set(!takesInk);
+      if (takesInk) return;
+      clearTimeout(joinTimer.get());
+      ink.set(drop(ink.get(), performance.now()));
+      penAt?.set(null);
+    });
+  }, [takesInk, blocked, joinTimer, ink, penAt]);
+
   // Memoized, because a new gesture config resets the native handler, also in the middle of a touch.
   const drawConfig = useMemo((): ManualGestureConfig => {
     const release = (finished: Point[] | null) => {
@@ -125,6 +147,11 @@ export function WritingCanvas({ lines, onLine, drawing, onTouches, style }: Prop
       if (!finished) return;
       handedOver.set([...handedOver.get(), finished]);
       scheduleOnRN(handOver, finished);
+    };
+    const follow = (touch: TouchData) => {
+      'worklet';
+      if (ink.get().pointer !== touch.id) return;
+      penAt?.set({ x: touch.absoluteX, y: touch.absoluteY });
     };
     const waitForJoin = () => {
       'worklet';
@@ -149,6 +176,11 @@ export function WritingCanvas({ lines, onLine, drawing, onTouches, style }: Prop
     const pressAt = (touch: TouchData, pointerType: PointerType, touches: TouchData[]) => {
       'worklet';
       const pen = pointerType === PointerType.STYLUS;
+      if (blocked.get()) {
+        if (pen) ink.set(hover(ink.get(), performance.now()));
+        report(touches, true);
+        return;
+      }
       const next = press(ink.get(), touch.id, pen, toUnits(touch, size.get()), performance.now());
       if (next.ink === ink.get()) {
         report(touches, true);
@@ -157,6 +189,7 @@ export function WritingCanvas({ lines, onLine, drawing, onTouches, style }: Prop
       clearTimeout(joinTimer.get());
       ink.set(next.ink);
       release(next.finished);
+      follow(touch);
       report(touches);
     };
     return {
@@ -177,6 +210,7 @@ export function WritingCanvas({ lines, onLine, drawing, onTouches, style }: Prop
         'worklet';
         for (const touch of event.changedTouches) {
           ink.set(drag(ink.get(), touch.id, toUnits(touch, size.get())));
+          follow(touch);
         }
       },
       onTouchesUp: (event) => {
@@ -185,6 +219,7 @@ export function WritingCanvas({ lines, onLine, drawing, onTouches, style }: Prop
         const next = lift(ink.get(), lifted, performance.now());
         if (next !== ink.get()) {
           ink.set(next);
+          penAt?.set(null);
           waitForJoin();
         }
         // On Android allTouches still holds the lifted one.
@@ -197,12 +232,13 @@ export function WritingCanvas({ lines, onLine, drawing, onTouches, style }: Prop
         const next = cancel(ink.get(), performance.now());
         if (next !== ink.get()) {
           ink.set(next);
+          penAt?.set(null);
           waitForJoin();
         }
         report([]);
       },
     };
-  }, [size, ink, handedOver, firstTouch, joinTimer, handOver, reportTouches]);
+  }, [size, ink, handedOver, blocked, firstTouch, joinTimer, handOver, reportTouches, penAt]);
   const hoverConfig = useMemo(
     (): HoverGestureConfig => ({
       onUpdate: (event) => {

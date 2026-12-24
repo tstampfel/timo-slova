@@ -106,3 +106,10 @@ export function hover(ink: Ink, now: number): Ink {
   'worklet';
   return { ...ink, penLiftedAt: now };
 }
+
+// Forgets the line being drawn, for when the card stops taking ink. The pen rule carries on.
+export function drop(ink: Ink, now: number): Ink {
+  'worklet';
+  const penDown = ink.pen && ink.pointer !== null;
+  return { ...EMPTY_INK, penLiftedAt: penDown ? now : ink.penLiftedAt };
+}

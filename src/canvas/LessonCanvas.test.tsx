@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import type { SharedValue } from 'react-native-reanimated';
 
 import { letters } from '../../content/letters';
 import { digits } from '../../content/numbers';
@@ -38,6 +39,8 @@ const ARROW = [91, 147, 181, 255].join();
 const WIDE_PATH = [217, 236, 245, 255].join();
 const INK = [31, 138, 109, 255].join();
 
+const idle = { value: false, get: () => false } as SharedValue<boolean>;
+
 let headless: Headless;
 let mockInk: ReactElement | null = null;
 
@@ -72,7 +75,10 @@ async function drawTrace(glyph: Glyph, stroke: number, inked: boolean) {
       lesson={{ step: 'trace', stroke, misses: 0 }}
       lines={[]}
       onLine={() => {}}
-      onDemoDone={() => {}}
+      takesInk
+      drawing={idle}
+      showStroke={false}
+      onShown={() => {}}
     />,
   );
   const pixels = image.readPixels() as Uint8Array;

@@ -2,6 +2,7 @@ import type { Point } from '../types';
 import {
   cancel,
   drag,
+  drop,
   EMPTY_INK,
   finish,
   hover,
@@ -193,5 +194,23 @@ describe('cancel', () => {
     const joined = press(liftedLine(false), 3, false, p(12, 54)).ink;
     const { ink } = press(lift(joined, 3, LIFTED + 200), 0, false, p(60, 10));
     expect(cancel(ink, LIFTED + 300).line).toEqual([]);
+  });
+});
+
+describe('drop', () => {
+  test('forgets the line, and its pointer can no longer draw', () => {
+    const ink = drop(press(EMPTY_INK, 0, false, p(1, 2)).ink, LIFTED);
+    expect(ink).toEqual(EMPTY_INK);
+    expect(drag(ink, 0, p(1, 90)).line).toEqual([]);
+  });
+
+  test('of a pen that is down keeps touches out for 10 more seconds', () => {
+    const ink = drop(press(EMPTY_INK, 0, true, p(1, 2)).ink, LIFTED);
+    expect(press(ink, 1, false, p(70, 90), LIFTED + 9_000).ink.line).toEqual([]);
+    expect(press(ink, 1, false, p(70, 90), LIFTED + 11_000).ink.line).toEqual([p(70, 90)]);
+  });
+
+  test('keeps the time of a pen that was lifted before', () => {
+    expect(drop(liftedLine(true), LIFTED + 200).penLiftedAt).toBe(LIFTED);
   });
 });
