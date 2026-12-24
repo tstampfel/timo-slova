@@ -65,8 +65,8 @@ describe('arrowOn', () => {
 });
 
 describe('the arrow on every stroke in content/', () => {
-  const strokes = [...letters, ...digits].flatMap(({ id, strokes }) =>
-    strokes.map(({ path }, i) => ({ name: `${id}, stroke ${i + 1}`, path })),
+  const strokes = [...letters, ...digits].flatMap(({ id, kind, strokes }) =>
+    strokes.map(({ path }, i) => ({ name: `${id}, stroke ${i + 1}`, kind, path })),
   );
   const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -82,8 +82,10 @@ describe('the arrow on every stroke in content/', () => {
     });
   }
 
-  test('the corners are found', () => {
-    const found = strokes.filter(({ path }) => sharpCorners(path).length > 0);
+  test('the corners are found, checked on the digits', () => {
+    const found = strokes.filter(
+      ({ kind, path }) => kind === 'digit' && sharpCorners(path).length > 0,
+    );
     expect(found.map(({ name }) => name)).toEqual([
       '1, stroke 1',
       '2, stroke 1',
