@@ -33,6 +33,11 @@ test('good strokes get praise in turn, and one-more before the last stroke', () 
   expect(praise[0]).toEqual({ mood: 'show', say: ['bravo'], effect: 'sparks' });
 });
 
+test('praise starts again for glyphs with 6 or more strokes', () => {
+  const missesPerStroke = [0, 0, 0, 0, 0, 0];
+  expect(react({ stroke: 3, missesPerStroke }, good).say).toEqual(['bravo']);
+});
+
 test.each([
   ['trace', 'step-help'],
   ['help', 'step-alone'],
@@ -55,6 +60,10 @@ test.each(['start', 'direction', 'shape', 'coverage'] as const)(
     });
   },
 );
+
+test('the 3rd miss gets encouragement and help, without another replay', () => {
+  expect(react({ misses: 2 }, miss('shape'))).toEqual({ mood: 'encourage', say: ['help-shape'] });
+});
 
 test('after a replay it is the child’s turn', () => {
   expect(react({ misses: 2 }, demoDone)).toEqual({ mood: 'encourage', say: ['your-turn'] });
