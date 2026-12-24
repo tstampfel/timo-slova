@@ -1,5 +1,4 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { letters } from '../content/letters';
@@ -7,30 +6,19 @@ import { LETTER_ORDER } from '../src/engine/session';
 import { LetterPath } from '../src/map/LetterPath';
 import { lettersMap, type LettersMap } from '../src/map/lettersMap';
 import { Scenery } from '../src/map/Scenery';
+import { useMap } from '../src/map/useMap';
 import { WorldCards } from '../src/map/WorldCards';
-import { currentProgress } from '../src/storage/currentProgress';
+import type { Progress } from '../src/types';
 import { HomeButton } from '../src/ui/HomeButton';
 
 // Sizes and colours from docs/design/Home.dc.html, on its 1280 x 800 screen.
 
 const available = letters.map(({ id }) => id);
+const toMap = (progress: Progress) => lettersMap(progress, available);
 
 export default function LettersScreen() {
   const router = useRouter();
-  const [map, setMap] = useState<LettersMap>();
-
-  // On every visit, so a letter finished a moment ago is marked.
-  useFocusEffect(
-    useCallback(() => {
-      let left = false;
-      currentProgress().then((progress) => {
-        if (!left) setMap(lettersMap(progress, available));
-      });
-      return () => {
-        left = true;
-      };
-    }, []),
-  );
+  const map = useMap(toMap);
 
   function startSession([glyph, ...rest]: string[]) {
     router.navigate({ pathname: '/lesson/[glyph]', params: { glyph, rest: rest.join() } });

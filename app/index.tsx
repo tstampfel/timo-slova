@@ -1,15 +1,7 @@
 import { Link, useRouter } from 'expo-router';
-import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
 
-import { Timo } from '../src/timo/Timo';
+import { BobbingTimo } from '../src/timo/BobbingTimo';
 import { Hills } from '../src/ui/Hills';
 
 // Sizes and colours from docs/design/Pocetak.dc.html, on its 1280 x 800 screen.
@@ -35,7 +27,9 @@ export default function StartScreen() {
           ]}
           onPress={() => router.navigate('/letters')}
         />
-        <BobbingTimo />
+        <View style={styles.timo}>
+          <BobbingTimo mood="encourage" letter="?" />
+        </View>
         <Door
           label="BROJEVI"
           color="#FFC533"
@@ -81,23 +75,6 @@ function Door({ label, color, labelColor, tiles, onPress }: DoorProps) {
       </View>
       <Text style={[styles.doorLabel, { color: labelColor }]}>{label}</Text>
     </Pressable>
-  );
-}
-
-function BobbingTimo() {
-  const y = useSharedValue(0);
-  const bob = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
-
-  useEffect(() => {
-    y.set(
-      withRepeat(withTiming(-8, { duration: 1800, easing: Easing.inOut(Easing.quad) }), -1, true),
-    );
-  }, [y]);
-
-  return (
-    <Animated.View style={[styles.timo, bob]}>
-      <Timo mood="encourage" letter="?" />
-    </Animated.View>
   );
 }
 
