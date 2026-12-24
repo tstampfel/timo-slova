@@ -1,8 +1,8 @@
 import type { Voice } from 'expo-speech';
 
 // 1 is the normal voice. The owner listened on the tablet: deeper and slower is too robotic.
+// The speed is set in content/voice-lines.ts.
 export const PITCH = 1;
-export const RATE = 1;
 
 const FAVOURITES = ['hr-hr-x-hra-local', 'hr-hr-x-hrb-local'];
 

@@ -172,7 +172,7 @@ Line IDs map to a text and one or more recordings; never play the same version t
 Lines without a recording are spoken by the tablet (`expo-speech`):
 
 - `hr-hr-x-hra-local` first, then `hr-hr-x-hrb-local`, then any other offline Croatian voice. All at normal pitch and speed, without a robot effect: the owner found a deeper, slower voice too robotic. See `src/voice/tabletVoice.ts`.
-- Only a single sound (`sound-…`) may have its own speed, in `content/voice-lines.ts`, so it can be longer and clearer. Pitch and speed are passed with every line, so the next one is normal again.
+- The speed of all lines (`RATE`) is set in `content/voice-lines.ts`. Only a single sound (`sound-…`) may have its own `rate` there, so it can be longer and clearer. Pitch and speed are passed with every line, so a slow sound never slows the next line.
 - Why this voice: it is free, already on the tablet and works offline. The Samsung engine has no Croatian voice.
 - Only voices ending in `-local` are used. Others, such as `hr-HR-language`, may go online. Without an offline Croatian voice Timo stays silent.
 - Recordings are played as they are. The app never adds effects.

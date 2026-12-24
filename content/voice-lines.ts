@@ -2,10 +2,15 @@
 // Avoid forms that only fit a boy or a girl ("Uspio si", "sam").
 // IDs are plain a-z, 0-9 and '-', because recording folders are named after them
 // (see src/voice/recordings.ts).
+
+// Speed of the tablet voice for every line; 1 is its normal speed. A single sound may have its
+// own `rate` below.
+export const RATE = 1;
+
 export type VoiceLine = {
   text: string; // as shown on screen
   spoken?: string; // for the tablet voice, when it should not read `text`
-  rate?: number; // speed of the tablet voice, only for single sounds; without it the normal speed
+  rate?: number; // own speed, only for single sounds; without it RATE
   recordedOnly?: true; // the tablet voice never says it, so it is silent until recorded
 };
 

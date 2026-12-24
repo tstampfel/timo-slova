@@ -1,10 +1,10 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import * as Speech from 'expo-speech';
 
-import { type VoiceLine, voiceLines } from '../../content/voice-lines';
+import { RATE, type VoiceLine, voiceLines } from '../../content/voice-lines';
 import { pickNext } from './pick';
 import { recordings } from './recordings';
-import { chooseVoice, PITCH, RATE } from './tabletVoice';
+import { chooseVoice, PITCH } from './tabletVoice';
 
 // Longer than any line. After it a line counts as over, so a voice that never reports its end
 // cannot stop the lesson.
