@@ -68,7 +68,7 @@ function inkPath(lines: Point[][], size: Size) {
 export type TouchReport = {
   touches: number[]; // IDs of all touches on the card now
   drawing: { id: number; pen: boolean } | null;
-  ignored: boolean; // the touch that just came down will not draw
+  ignored: boolean; // one more touch does not draw: the new one, or the one it took over from
 };
 
 // Keep it mounted for a whole lesson: it remembers when the pen was last used.
@@ -149,15 +149,15 @@ export function WritingCanvas({ lines, onLine, drawing, onTouches, style }: Prop
     const pressAt = (touch: TouchData, pointerType: PointerType, touches: TouchData[]) => {
       'worklet';
       const pen = pointerType === PointerType.STYLUS;
-      const next = press(ink.get(), touch.id, pen, toUnits(touch, size.get()), performance.now());
-      if (next.ink === ink.get()) {
-        report(touches, true);
-        return;
+      const before = ink.get();
+      const next = press(before, touch.id, pen, toUnits(touch, size.get()), performance.now());
+      if (next.ink !== before) {
+        clearTimeout(joinTimer.get());
+        ink.set(next.ink);
+        release(next.finished);
       }
-      clearTimeout(joinTimer.get());
-      ink.set(next.ink);
-      release(next.finished);
-      report(touches);
+      // With a pointer already down, one of the two does not draw.
+      report(touches, next.ink === before || before.pointer !== null);
     };
     return {
       onTouchesDown: (event) => {
