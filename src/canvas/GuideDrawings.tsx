@@ -55,6 +55,7 @@ export function Letter({ strokes, look }: LetterProps) {
 /** The light edge shows only where the arrow lies on accepted ink. */
 export function Arrow({ stroke }: { stroke: Stroke }) {
   const at = arrowOn(stroke.path);
+  if (!at) return null;
   const looks = [
     { color: LETTER_COLOR, edge: ARROW_EDGE },
     { color: ARROW_COLOR, edge: 0 },

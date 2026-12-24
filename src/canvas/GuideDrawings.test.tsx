@@ -116,6 +116,11 @@ test('the arrow points along the stroke', async () => {
   expect(right.at(30, 0, -10, 10)).toEqual(ARROW);
 });
 
+test('a stroke shorter than 25 units gets no arrow', async () => {
+  const { pixels } = await draw(<Arrow stroke={{ path: 'M64 10 L52 23' }} />);
+  expect(pixels.some((value) => value > 0)).toBe(false);
+});
+
 test('the arrowhead has a light edge, so it shows on accepted ink', async () => {
   const { at } = await draw(<Arrow stroke={T[0]} />);
   // 7 pixels past the end of each wing: outside the blue line, inside its edge.
