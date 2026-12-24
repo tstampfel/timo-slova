@@ -13,12 +13,21 @@ export type Ink = {
 
 export const EMPTY_INK: Ink = { line: [], pointer: null, pen: false };
 
-export function toUnits(point: Point, size: { width: number; height: number }): Point {
+export type Size = { width: number; height: number };
+
+// The square that holds units 0-100, centred in the card. Its top and bottom are the writing lines.
+// Proportions from docs/design/Main.dc.html: a 440 square in an 808x648 card.
+export function writingSquare({ width, height }: Size) {
   'worklet';
-  return {
-    x: Math.min(100, Math.max(0, (point.x / size.width) * 100)),
-    y: Math.min(100, Math.max(0, (point.y / size.height) * 100)),
-  };
+  const side = 440 * Math.min(width / 808, height / 648);
+  return { left: (width - side) / 2, top: (height - side) / 2, side };
+}
+
+// The whole card takes ink, so points outside the square go below 0 or above 100.
+export function toUnits(point: Point, size: Size): Point {
+  'worklet';
+  const { left, top, side } = writingSquare(size);
+  return { x: ((point.x - left) / side) * 100, y: ((point.y - top) / side) * 100 };
 }
 
 export function press(

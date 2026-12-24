@@ -10,16 +10,30 @@ function liftedLine(pen: boolean): Ink {
 }
 
 describe('toUnits', () => {
-  test.each([
-    { width: 400, height: 400 },
-    { width: 808, height: 648 },
-  ])('gives the same units in a $width x $height box', (size) => {
-    expect(toUnits(p(size.width / 4, size.height / 2), size)).toEqual(p(25, 50));
-    expect(toUnits(p(size.width, size.height), size)).toEqual(p(100, 100));
+  const card = { width: 808, height: 648 }; // the card in docs/design/Main.dc.html
+
+  test('0-100 is the square between the writing lines', () => {
+    expect(toUnits(p(184, 104), card)).toEqual(p(0, 0));
+    expect(toUnits(p(624, 544), card)).toEqual(p(100, 100));
   });
 
-  test('keeps a pointer that leaves the box at the edge', () => {
-    expect(toUnits(p(-20, 500), { width: 400, height: 400 })).toEqual(p(0, 100));
+  test.each([
+    { width: 404, height: 324 },
+    { width: 1600, height: 648 },
+    { width: 808, height: 1200 },
+  ])('the square stays centred with one scale in a $width x $height card', (size) => {
+    const centre = p(size.width / 2, size.height / 2);
+    const side = 440 * Math.min(size.width / 808, size.height / 648);
+    const corner = toUnits(p(centre.x + side / 2, centre.y + side / 2), size);
+    expect(toUnits(centre, size)).toEqual(p(50, 50));
+    expect(corner.x).toBeCloseTo(100);
+    expect(corner.y).toBeCloseTo(100);
+  });
+
+  test('points outside the square go below 0 and above 100', () => {
+    const outside = toUnits(p(140, 588), card);
+    expect(outside.x).toBeCloseTo(-10);
+    expect(outside.y).toBeCloseTo(110);
   });
 });
 

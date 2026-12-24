@@ -12,13 +12,21 @@ import { useDerivedValue, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { Point } from '../types';
-import { cancel, drag, EMPTY_INK, JOIN_MS, lift, press, toUnits } from './ink';
+import {
+  cancel,
+  drag,
+  EMPTY_INK,
+  JOIN_MS,
+  lift,
+  press,
+  type Size,
+  toUnits,
+  writingSquare,
+} from './ink';
 
 const INK_COLOR = '#12304A';
 const KEPT_COLOR = '#1F8A6D';
-const INK_WIDTH = 30 / 808; // of the box width, from docs/design/Main.dc.html
-
-type Size = { width: number; height: number };
+const INK_WIDTH = 30 / 440; // of the writing square, from docs/design/Main.dc.html
 
 type Props = {
   lines: Point[][]; // finished lines to keep on screen; the parent decides which ones stay
@@ -113,7 +121,7 @@ export function WritingCanvas({ lines, onLine, style }: Props) {
     'worklet';
     for (const line of lines) addLine(path, line, size.get());
   });
-  const strokeWidth = useDerivedValue(() => size.get().width * INK_WIDTH);
+  const strokeWidth = useDerivedValue(() => writingSquare(size.get()).side * INK_WIDTH);
 
   const stroke = { style: 'stroke', strokeCap: 'round', strokeJoin: 'round', strokeWidth } as const;
   return (
@@ -127,19 +135,20 @@ export function WritingCanvas({ lines, onLine, style }: Props) {
 }
 
 // Curves through the midpoints between points, so the ink has no corners at each sample.
-function addLine(path: SkPathBuilder, line: Point[], { width, height }: Size) {
+function addLine(path: SkPathBuilder, line: Point[], size: Size) {
   'worklet';
   if (line.length === 0) return;
-  const sx = width / 100;
-  const sy = height / 100;
-  path.moveTo(line[0].x * sx, line[0].y * sy);
+  const { left, top, side } = writingSquare(size);
+  const x = (units: number) => left + (units / 100) * side;
+  const y = (units: number) => top + (units / 100) * side;
+  path.moveTo(x(line[0].x), y(line[0].y));
   for (let i = 1; i < line.length; i++) {
     const from = line[i - 1];
     const to = line[i];
-    path.quadTo(from.x * sx, from.y * sy, ((from.x + to.x) / 2) * sx, ((from.y + to.y) / 2) * sy);
+    path.quadTo(x(from.x), y(from.y), x((from.x + to.x) / 2), y((from.y + to.y) / 2));
   }
   const end = line[line.length - 1];
-  path.lineTo(end.x * sx, end.y * sy);
+  path.lineTo(x(end.x), y(end.y));
 }
 
 const styles = StyleSheet.create({
