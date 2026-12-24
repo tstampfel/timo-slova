@@ -7,7 +7,12 @@ export type Glyph = {
   kind: 'letter' | 'digit';
   sound: string; // voice line ID
   strokes: Stroke[];
-  words: string[]; // empty for digits
+  words: string[]; // picture words, the first one is the reward; empty for digits
+};
+export type Word = {
+  id: string; // 'KONJ', also what Progress.words stores
+  glyphs: string[]; // ['K', 'O', 'NJ']
+  sound: string; // voice line ID
 };
 export type NumberLesson = {
   value: number; // 0-10
@@ -43,8 +48,9 @@ export type Reaction = {
 
 export type Progress = {
   version: 1;
+  // lastSeen: full ISO timestamp, UTC
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
-  words: string[];
+  words: string[]; // Word IDs
   numbers: number[]; // values counted correctly
   hand: 'left' | 'right';
 };
