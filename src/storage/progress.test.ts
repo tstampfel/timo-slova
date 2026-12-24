@@ -56,6 +56,28 @@ test.each<[string, unknown]>([
   expect(await loadProgress()).toEqual(freshProgress());
 });
 
+test('damaged data is copied before starting fresh, and saving works again', async () => {
+  await store('{"version":1,');
+  await loadProgress();
+  expect(await AsyncStorage.getItem('progress-damaged')).toBe('{"version":1,');
+
+  await saveProgress(saved);
+  expect(await loadProgress()).toEqual(saved);
+  expect(await AsyncStorage.getItem('progress-damaged')).toBe('{"version":1,');
+});
+
+test('starts fresh even when the damaged data cannot be copied', async () => {
+  await store('{"version":1,');
+  jest.mocked(AsyncStorage.setItem).mockRejectedValueOnce(new Error('full'));
+  expect(await loadProgress()).toEqual(freshProgress());
+  expect(await AsyncStorage.getItem('progress-damaged')).toBeNull();
+});
+
+test('nothing is copied when nothing is saved', async () => {
+  await loadProgress();
+  expect(await AsyncStorage.getAllKeys()).toEqual([]);
+});
+
 test('a failed read is an error, not fresh progress, and the saved data stays', async () => {
   await saveProgress(saved);
   jest.mocked(AsyncStorage.getItem).mockRejectedValueOnce(new Error('unreadable'));
