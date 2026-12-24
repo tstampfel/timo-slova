@@ -1,6 +1,6 @@
 import type { Glyph } from '../src/types';
 
-// Every letter has a note that says where its stroke order and direction come from. PLACEHOLDER
+// Every letter has a note that says where its stroke order and direction come from. Placeholder
 // means that the owner has not checked them yet: see "Not final" in docs/ARCHITECTURE.md. Change
 // that note only after the check.
 //
@@ -95,7 +95,7 @@ export const letters: Glyph[] = [
     id: 'S',
     kind: 'letter',
     sound: 'sound-s',
-    // PLACEHOLDER: order and direction are not checked yet.
+    // Placeholder: order and direction have no source yet.
     // From the top right, to the left first, down to the bottom left.
     strokes: [
       {
