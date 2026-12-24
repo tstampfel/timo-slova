@@ -14,7 +14,7 @@ export default function CountRoute() {
     <CountingScreen
       key={number.value}
       value={number.value}
-      onHome={() => router.dismissTo('/')} // the numbers map, once #21 has built it
+      onHome={() => router.dismissTo('/numbers')}
     />
   );
 }
