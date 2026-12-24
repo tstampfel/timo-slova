@@ -192,6 +192,7 @@ export const letters: Glyph[] = [
     id: 'Z',
     kind: 'letter',
     sound: 'sound-z',
+    // Placeholder: order and direction have no source yet.
     // The top bar, slanted down to the left, and the bottom bar.
     strokes: [{ path: 'M23 0 H78 L21 100 H79' }],
     words: ['ZMAJ'],
@@ -200,6 +201,7 @@ export const letters: Glyph[] = [
     id: 'G',
     kind: 'letter',
     sound: 'sound-g',
+    // Placeholder: order and direction have no source yet.
     // From the top right, round to the left and the bottom, then up and in to the left.
     strokes: [
       {
@@ -212,6 +214,7 @@ export const letters: Glyph[] = [
     id: 'C',
     kind: 'letter',
     sound: 'sound-c',
+    // Placeholder: order and direction have no source yet.
     // From the top right, round to the left and the bottom.
     strokes: [
       { path: 'M82 15 C74 5 64 0 54 0 C30 0 13 22 13 50 C13 78 30 100 54 100 C66 100 76 95 84 85' },
@@ -222,6 +225,7 @@ export const letters: Glyph[] = [
     id: 'H',
     kind: 'letter',
     sound: 'sound-h',
+    // Placeholder: order and direction have no source yet.
     strokes: [
       { path: 'M20 0 V100' }, // the left line, down
       { path: 'M80 0 V100' }, // the right line, down
@@ -233,6 +237,7 @@ export const letters: Glyph[] = [
     id: 'F',
     kind: 'letter',
     sound: 'sound-f',
+    // Placeholder: order and direction have no source yet.
     strokes: [
       { path: 'M28 0 V100' }, // down
       { path: 'M28 0 H74' }, // the top bar, left to right
