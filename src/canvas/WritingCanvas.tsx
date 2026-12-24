@@ -31,6 +31,7 @@ import {
   hover,
   JOIN_MS,
   lift,
+  moved,
   press,
   type Size,
   toUnits,
@@ -77,8 +78,10 @@ type Props = {
   lines: Point[][]; // finished lines to keep on screen; the parent decides which ones stay
   onLine: (line: Point[]) => void; // called once per finished line, not for accidental taps
   takesInk?: boolean; // when false, the line being drawn is dropped and new ones are ignored
-  drawing?: SharedValue<boolean>; // set to true from the first point until the parent has answered
-  penAt?: SharedValue<Point | null>; // set to where the drawing pointer is in the window
+  // Set to true once a line gets away from its start, until the parent has answered. A resting hand
+  // is a touch too, but it is not drawing.
+  drawing?: SharedValue<boolean>;
+  penAt?: SharedValue<Point | null>; // set to where the pointer is in the window while it draws
   onTouches?: (report: TouchReport) => void;
   style?: StyleProp<ViewStyle>;
 };
@@ -150,7 +153,7 @@ export function WritingCanvas({
     };
     const follow = (touch: TouchData) => {
       'worklet';
-      if (ink.get().pointer !== touch.id) return;
+      if (ink.get().pointer !== touch.id || !moved(ink.get().line)) return;
       penAt?.set({ x: touch.absoluteX, y: touch.absoluteY });
     };
     const waitForJoin = () => {
@@ -189,7 +192,6 @@ export function WritingCanvas({
       clearTimeout(joinTimer.get());
       ink.set(next.ink);
       release(next.finished);
-      follow(touch);
       report(touches);
     };
     return {
@@ -255,7 +257,7 @@ export function WritingCanvas({
 
   // Runs per point, but writes only when a line starts or ends.
   useAnimatedReaction(
-    () => ink.get().line.length > 0 || handedOver.get().length > 0,
+    () => moved(ink.get().line) || handedOver.get().length > 0,
     (now, before) => {
       if (now !== before) drawing?.set(now);
     },

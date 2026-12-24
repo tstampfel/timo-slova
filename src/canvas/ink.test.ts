@@ -8,6 +8,7 @@ import {
   hover,
   type Ink,
   lift,
+  moved,
   press as pressAt,
   toUnits,
 } from './ink';
@@ -133,6 +134,17 @@ describe('joining a short lift', () => {
     const { ink, finished } = press(liftedLine(false), 0, false, p(60, 10));
     expect(finished).toEqual([p(10, 10), p(10, 50)]);
     expect(ink.line).toEqual([p(60, 10)]);
+  });
+});
+
+describe('moved', () => {
+  test('a resting hand that trembles has not moved', () => {
+    expect(moved([])).toBe(false);
+    expect(moved([p(80, 90), p(82, 90), p(80, 92)])).toBe(false);
+  });
+
+  test('a line has moved once it got 3 units away, also when it comes back', () => {
+    expect(moved([p(10, 10), p(13, 10), p(10, 10)])).toBe(true);
   });
 });
 

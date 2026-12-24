@@ -50,12 +50,17 @@ function distance(a: Point, b: Point) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
+// Whether a pointer that drew these points really went somewhere, unlike a tap or a resting hand.
+export function moved(points: Point[]) {
+  'worklet';
+  return points.some((point) => distance(point, points[0]) >= MIN_REACH);
+}
+
 // Ends the line. finished is null when there is nothing to hand over.
 export function finish(ink: Ink): { ink: Ink; finished: Point[] | null } {
   'worklet';
   const { line, penLiftedAt } = ink;
-  const drawn = line.some((point) => distance(point, line[0]) >= MIN_REACH);
-  return { ink: { ...EMPTY_INK, penLiftedAt }, finished: drawn ? line : null };
+  return { ink: { ...EMPTY_INK, penLiftedAt }, finished: moved(line) ? line : null };
 }
 
 export function press(
