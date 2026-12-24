@@ -56,7 +56,9 @@ test.each<[string, unknown]>([
   expect(await loadProgress()).toEqual(freshProgress());
 });
 
-test('starts fresh when the storage cannot be read', async () => {
+test('a failed read is an error, not fresh progress, and the saved data stays', async () => {
+  await saveProgress(saved);
   jest.mocked(AsyncStorage.getItem).mockRejectedValueOnce(new Error('unreadable'));
-  expect(await loadProgress()).toEqual(freshProgress());
+  await expect(loadProgress()).rejects.toThrow('unreadable');
+  expect(await loadProgress()).toEqual(saved);
 });

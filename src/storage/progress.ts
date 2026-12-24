@@ -7,10 +7,14 @@ export function freshProgress(): Progress {
   return { version: 1, glyphs: {}, words: [], numbers: [], hand: 'right' };
 }
 
-/** Never fails: missing, damaged or unreadable data gives fresh progress. */
+/**
+ * Missing or damaged data gives fresh progress. Rejects when the storage cannot be read: the
+ * saved data may still be good, so the caller must handle it and not save over it.
+ */
 export async function loadProgress(): Promise<Progress> {
+  const saved = await AsyncStorage.getItem(KEY);
   try {
-    const data: unknown = JSON.parse((await AsyncStorage.getItem(KEY)) ?? 'null');
+    const data: unknown = JSON.parse(saved ?? 'null');
     return isProgress(data) ? data : freshProgress();
   } catch {
     return freshProgress();
