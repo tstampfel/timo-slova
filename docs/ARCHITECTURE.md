@@ -62,7 +62,7 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 
 ```
 app/            screens: start, letters map, numbers map, lesson, word, count
-src/engine/     lesson steps, next-letter rule
+src/engine/     lesson steps, next-glyph rule
 src/strokes/    stroke checker and its tests
 src/timo/       robot drawing and moods
 src/canvas/     ink, guides, sparks
@@ -132,13 +132,13 @@ export type Progress = {
 
 The start state has `missesPerStroke` filled with one 0 per stroke, so its length is the stroke count. A glyph returns next session if any entry is 4 or more.
 
-0-100 is a square centred in the writing card. Points may fall outside it.
+0-100 is a square centred in the writing card. Points may fall outside it. The top writing line is y = 0 and the bottom one is y = 100, so the side of the square is the distance between them. x and y use one scale.
 
 ## Stroke checker rules
 
 - Resample the pen line to 32 evenly spaced points and compare with the expected stroke.
 - Check start, direction, shape and coverage. Order is implicit: only the next stroke is expected.
-- After 2 misses Timo shows the stroke again. After 4 they draw it together and move on; the letter returns next session.
+- After 2 misses Timo shows the stroke again. After 4 they draw it together and move on; the glyph returns next session.
 - One pointer draws. While a pen is in use, touches are ignored. A short lift mid-stroke is joined.
 
 ## Voice
@@ -149,7 +149,7 @@ Lines avoid forms that only fit a boy or a girl.
 
 ## Not final
 
-Stroke order and direction must follow the Croatian school standard (Bežen, Reberski, 2014). Until checked against it, mark letter data as placeholder. Do not commit scans of the handbook.
+Stroke order and direction must follow the Croatian school standard (Bežen, Reberski, 2014). Until checked against it, mark stroke data for letters and numbers as placeholder. Do not commit scans of the handbook.
 
 ## Designs
 
