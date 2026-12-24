@@ -9,14 +9,7 @@ import {
 } from '@shopify/react-native-skia';
 import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
 
-import type { Mood } from '../types';
-import {
-  CHEST_COG_BOTTOM,
-  CHEST_COG_TOP,
-  EAR_COG,
-  POSES,
-  type Claw as ClawPosition,
-} from './poses';
+import { CHEST_COG_BOTTOM, CHEST_COG_TOP, EAR_COG, type Pose } from './poses';
 
 const OUTLINE = '#34495A';
 const NAVY = '#12304A';
@@ -43,13 +36,12 @@ const RIVETS = [
   { x: 172, y: 186, r: 3.5 },
 ];
 
-const EYES = [
-  { x: 88, up: 'M77 109 Q88 95 99 109', down: 'M77 104 Q88 113 99 104' },
-  { x: 152, up: 'M141 109 Q152 95 163 109', down: 'M141 104 Q152 113 163 104' },
-];
+const EYES = [88, 152];
 
 type RobotProps = {
-  mood: Mood;
+  pose: SharedValue<Pose>;
+  /** How far the pupils are from the middle of the eyes: x and y. */
+  gaze: SharedValue<number[]>;
   letter: string;
   /** Baloo 2, or null while it loads: the panel is then empty. */
   font: SkFont | null;
@@ -59,11 +51,28 @@ type RobotProps = {
 };
 
 /** Timo's drawing, to be placed inside a Skia canvas. */
-export function Robot({ mood, letter, font, turn, blinking }: RobotProps) {
-  const pose = POSES[mood];
-  const alwaysShut = pose.eyesShut !== undefined;
-  const gaze = pose.gaze ?? { x: 0, y: 0 };
-  const shutOpacity = useDerivedValue(() => (alwaysShut || blinking.get() ? 1 : 0));
+export function Robot({ pose, gaze, letter, font, turn, blinking }: RobotProps) {
+  const leftArm = useDerivedValue(() => curve(pose.get().leftArm));
+  const rightArm = useDerivedValue(() => curve(pose.get().rightArm));
+  const leftClaw = useDerivedValue(() => placed(pose.get().leftClaw));
+  const rightClaw = useDerivedValue(() => placed(pose.get().rightClaw));
+  const lamp = useDerivedValue(() => {
+    const [red, green, blue] = pose.get().lamp.map(Math.round);
+    return `rgb(${red}, ${green}, ${blue})`;
+  });
+  const mouth = useDerivedValue(() => {
+    const { mouth: lips } = pose.get();
+    return `${curve(lips)} Q${lips[6]} ${lips[7]} ${lips[0]} ${lips[1]} Z`;
+  });
+  const look = useDerivedValue(() => {
+    const [x, y] = gaze.get();
+    return [{ translateX: x }, { translateY: y }];
+  });
+  const lid = useDerivedValue(() => {
+    const [ends, bend] = pose.get().lid;
+    return `M-11 ${ends} Q0 ${bend} 11 ${ends}`;
+  });
+  const shutOpacity = useDerivedValue(() => (blinking.get() ? 1 : pose.get().eyesShut[0]));
   const openOpacity = useDerivedValue(() => 1 - shutOpacity.get());
 
   return (
@@ -71,10 +80,10 @@ export function Robot({ mood, letter, font, turn, blinking }: RobotProps) {
       {/* Shadow on the ground */}
       <Path path="M44 291 A76 8 0 1 0 196 291 A76 8 0 1 0 44 291 Z" color={NAVY} opacity={0.18} />
 
-      <Arm path={pose.leftArm} />
-      <Arm path={pose.rightArm} />
-      <Claw at={pose.leftClaw} />
-      <Claw at={pose.rightClaw} />
+      <Arm path={leftArm} />
+      <Arm path={rightArm} />
+      <Claw transform={leftClaw} />
+      <Claw transform={rightClaw} />
 
       {/* Legs and feet */}
       <Plate x={82} y={256} width={22} height={20} color={STEEL} />
@@ -91,7 +100,7 @@ export function Robot({ mood, letter, font, turn, blinking }: RobotProps) {
 
       {/* Spring antenna and lamp */}
       <Line path="M120 52 L112 46 L128 41 L112 36 L128 31 L120 26" color={OUTLINE} width={4} />
-      <Disc cx={120} cy={16} r={12} color={pose.lamp} outlineWidth={4} />
+      <Disc cx={120} cy={16} r={12} color={lamp} outlineWidth={4} />
 
       {/* Neck, body and head */}
       <Plate x={100} y={158} width={40} height={24} color={STEEL} />
@@ -105,24 +114,24 @@ export function Robot({ mood, letter, font, turn, blinking }: RobotProps) {
         <Circle key={`${x}-${y}`} cx={x} cy={y} r={r} color="#6F8594" />
       ))}
 
-      {EYES.map((eye) => (
-        <Group key={eye.x}>
-          <Disc cx={eye.x} cy={104} r={26} color={BRASS} outlineWidth={4} />
-          <Disc cx={eye.x} cy={104} r={18.5} color="#FFFFFF" outlineWidth={3} />
-          <Group opacity={openOpacity}>
-            <Circle cx={eye.x + gaze.x} cy={104 + gaze.y} r={9.5} color={NAVY} />
-            <Circle cx={eye.x + 3 + gaze.x} cy={100 + gaze.y} r={3.2} color="#FFFFFF" />
+      {EYES.map((x) => (
+        <Group key={x} transform={[{ translateX: x }]}>
+          <Disc cx={0} cy={104} r={26} color={BRASS} outlineWidth={4} />
+          <Disc cx={0} cy={104} r={18.5} color="#FFFFFF" outlineWidth={3} />
+          <Group opacity={openOpacity} transform={look}>
+            <Circle cx={0} cy={104} r={9.5} color={NAVY} />
+            <Circle cx={3} cy={100} r={3.2} color="#FFFFFF" />
           </Group>
           <Group opacity={shutOpacity}>
-            <Disc cx={eye.x} cy={104} r={18.5} color="#DDE6EB" outlineWidth={3} />
-            <Line path={pose.eyesShut === 'up' ? eye.up : eye.down} color={OUTLINE} width={6} />
+            <Disc cx={0} cy={104} r={18.5} color="#DDE6EB" outlineWidth={3} />
+            <Line path={lid} color={OUTLINE} width={6} />
           </Group>
         </Group>
       ))}
 
       <RoundedRect x={82} y={134} width={76} height={24} r={8} color={NAVY} />
-      {pose.mouthOpen && <Path path={pose.mouth} color={RED} />}
-      <Line path={pose.mouth} color={GLOW} width={4.5} />
+      <Path path={mouth} color={RED} />
+      <Line path={mouth} color={GLOW} width={4.5} />
 
       {/* Chest: letter panel and cog window */}
       <Plate x={74} y={190} width={56} height={58} r={8} color={NAVY} outline={BRASS} />
@@ -166,7 +175,7 @@ function PanelLetter({ letter, font }: { letter: string; font: SkFont }) {
   );
 }
 
-function Arm({ path }: { path: string }) {
+function Arm({ path }: { path: SharedValue<string> }) {
   return (
     <>
       <Path path={path} style="stroke" strokeWidth={21} color={OUTLINE} />
@@ -177,11 +186,9 @@ function Arm({ path }: { path: string }) {
   );
 }
 
-function Claw({ at }: { at: ClawPosition }) {
+function Claw({ transform }: { transform: SharedValue<ReturnType<typeof placed>> }) {
   return (
-    <Group
-      transform={[{ translateX: at.x }, { translateY: at.y }, { rotate: radians(at.degrees) }]}
-    >
+    <Group transform={transform}>
       <Line path={CLAW} color={OUTLINE} width={13} />
       <Line path={CLAW} color={RED} width={7} />
     </Group>
@@ -202,11 +209,7 @@ type CogProps = {
 };
 
 function Cog({ path, x, y, turn, ratio, offset = 0, color, outlineWidth, children }: CogProps) {
-  const transform = useDerivedValue(() => [
-    { translateX: x },
-    { translateY: y },
-    { rotate: ((offset + turn.get() * ratio) * Math.PI) / 180 },
-  ]);
+  const transform = useDerivedValue(() => placed([x, y, offset + turn.get() * ratio]));
   return (
     <Group transform={transform}>
       <Outlined path={path} color={color} outlineWidth={outlineWidth} />
@@ -235,7 +238,13 @@ function Outlined({ path, color, outlineWidth = 4 }: OutlinedProps) {
   );
 }
 
-type DiscProps = { cx: number; cy: number; r: number; color: string; outlineWidth: number };
+type DiscProps = {
+  cx: number;
+  cy: number;
+  r: number;
+  color: string | SharedValue<string>;
+  outlineWidth: number;
+};
 
 function Disc({ color, outlineWidth, ...circle }: DiscProps) {
   return (
@@ -272,10 +281,19 @@ function Plate({ color, outline = OUTLINE, r = 0, ...rect }: PlateProps) {
   );
 }
 
-function Line({ path, color, width }: { path: string; color: string; width: number }) {
+type LineProps = { path: string | SharedValue<string>; color: string; width: number };
+
+function Line({ path, color, width }: LineProps) {
   return <Path path={path} style="stroke" strokeCap="round" strokeWidth={width} color={color} />;
 }
 
-function radians(degrees: number): number {
-  return (degrees * Math.PI) / 180;
+/** SVG path of one curve: start, bend and end. */
+function curve([x1, y1, bendX, bendY, x2, y2]: number[]): string {
+  'worklet';
+  return `M${x1} ${y1} Q${bendX} ${bendY} ${x2} ${y2}`;
+}
+
+function placed([x, y, degrees]: number[]) {
+  'worklet';
+  return [{ translateX: x }, { translateY: y }, { rotate: (degrees * Math.PI) / 180 }];
 }

@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 
 import type { Mood } from '../types';
+import { approachPose } from './motion';
 import { BOX, OVERHANG, POSES } from './poses';
 import { Robot } from './Robot';
 
@@ -43,14 +44,25 @@ function still<T>(value: T): SharedValue<T> {
   return { value, get: () => value } as SharedValue<T>;
 }
 
-async function draw(mood: Mood, letter: string, { scale = 1, blinking = false } = {}) {
+async function draw(
+  mood: Mood,
+  letter: string,
+  { scale = 1, blinking = false, pose = POSES[mood], gaze = POSES[mood].gaze } = {},
+) {
   const width = (BOX.width + 2 * OVERHANG) * scale;
   const height = BOX.height * scale;
   const surface = headless.makeOffscreenSurface(width, height);
   const { Group } = headless;
   const picture: ReactElement = (
     <Group transform={[{ scale }, { translateX: OVERHANG }]}>
-      <Robot mood={mood} letter={letter} font={font} turn={still(0)} blinking={still(blinking)} />
+      <Robot
+        pose={still(pose)}
+        gaze={still(gaze)}
+        letter={letter}
+        font={font}
+        turn={still(0)}
+        blinking={still(blinking)}
+      />
     </Group>
   );
   const image = await headless.drawOffscreen(surface, picture);
@@ -120,8 +132,27 @@ test('a blink closes the eyes', async () => {
   expect((await draw('idle', 'T', { blinking: true })).at(88, 102)).not.toEqual(pupil);
 });
 
+test('the pupils move with the gaze', async () => {
+  const pupil = [18, 48, 74, 255];
+  // Left of the pupil when he looks ahead, on it when he looks to the left.
+  expect((await draw('idle', 'T')).at(74, 104)).not.toEqual(pupil);
+  expect((await draw('idle', 'T', { gaze: [-7, 0] })).at(74, 104)).toEqual(pupil);
+});
+
+test('nothing is cut off on the way from one mood to another', async () => {
+  for (const from of MOODS) {
+    for (const to of MOODS) {
+      const pose = approachPose(POSES[from], POSES[to], 60);
+      const { at } = await draw(to, 'T', { pose });
+      for (let y = 0; y < BOX.height; y++) {
+        expect(at(-OVERHANG, y)[3] + at(BOX.width + OVERHANG - 1, y)[3]).toBe(0);
+      }
+    }
+  }
+});
+
 test('the cogs stop when he sleeps and turn faster when he thinks or cheers', () => {
-  expect(POSES.sleepy.cogSpeed).toBe(0);
-  expect(POSES.think.cogSpeed).toBeGreaterThan(POSES.idle.cogSpeed);
-  expect(POSES.cheer.cogSpeed).toBeGreaterThan(POSES.idle.cogSpeed);
+  expect(POSES.sleepy.cogSpeed[0]).toBe(0);
+  expect(POSES.think.cogSpeed[0]).toBeGreaterThan(POSES.idle.cogSpeed[0]);
+  expect(POSES.cheer.cogSpeed[0]).toBeGreaterThan(POSES.idle.cogSpeed[0]);
 });
