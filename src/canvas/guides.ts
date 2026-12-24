@@ -2,7 +2,9 @@
 import { lineLength, pathToPoints } from '../strokes/path';
 import type { Point, Step } from '../types';
 
-const ARROW_AT = 0.55; // of the stroke's length, from docs/design/Main.dc.html
+// Near the start, clear of the start dot and of the corners in content/.
+const ARROW_AT = 20; // units along the stroke
+const ARROW_AT_MOST = 0.55; // of the stroke's length, for short strokes
 
 export type Guides = {
   letter: 'wide' | 'shadow' | null; // how the whole letter shows under the ink
@@ -31,7 +33,7 @@ export function startOf(path: string): Point {
 /** Where the direction arrow sits, and which way it points, in radians. */
 export function arrowOn(path: string): Point & { angle: number } {
   const points = pathToPoints(path);
-  let left = lineLength(points) * ARROW_AT;
+  let left = Math.min(ARROW_AT, lineLength(points) * ARROW_AT_MOST);
   let i = 1;
   while (i < points.length - 1 && lineLength([points[i - 1], points[i]]) < left) {
     left -= lineLength([points[i - 1], points[i]]);

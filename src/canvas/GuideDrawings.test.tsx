@@ -109,11 +109,11 @@ test.each(glyphs)('$id: every stroke gets a dot with its number', async ({ strok
 
 test('the arrow points along the stroke', async () => {
   const down = await draw(<Arrow stroke={T[0]} />);
-  expect(down.at(50, 55, -10, -10)).toEqual(ARROW);
-  expect(down.at(50, 55, 10, -10)).toEqual(ARROW);
+  expect(down.at(50, 20, -10, -10)).toEqual(ARROW);
+  expect(down.at(50, 20, 10, -10)).toEqual(ARROW);
   const right = await draw(<Arrow stroke={T[1]} />);
-  expect(right.at(54, 0, -10, -10)).toEqual(ARROW);
-  expect(right.at(54, 0, -10, 10)).toEqual(ARROW);
+  expect(right.at(30, 0, -10, -10)).toEqual(ARROW);
+  expect(right.at(30, 0, -10, 10)).toEqual(ARROW);
 });
 
 describe('the demo', () => {
