@@ -5,7 +5,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { countedAll, pegCount, placeCog } from '../engine/counting';
 import { finishNumber } from '../storage/currentProgress';
 import { Timo } from '../timo/Timo';
+import { NextButton } from '../ui/NextButton';
 import { sayAll, stop } from '../voice';
+import { afterSpeech } from '../voice/afterSpeech';
 import { useAway } from '../voice/useAway';
 import { NumberCard } from './NumberCard';
 import { Pegboard } from './Pegboard';
@@ -14,24 +16,32 @@ import { bubbleText, countLines, sideText, titleText } from './texts';
 // Sizes and colours from docs/design/Brojevi.dc.html, on its 1280 x 800 screen.
 // The tablet's navigation bar covers the bottom 60, so everything that matters ends above 740.
 
+type Props = { value: number; onNext: () => void; onHome: () => void };
+
 /** `value` is 0-10. Mount it anew (with a key) for another number. */
-export function CountingScreen({ value, onHome }: { value: number; onHome: () => void }) {
+export function CountingScreen({ value, onNext, onHome }: Props) {
   const [cogs, setCogs] = useState<number[]>([]);
   const placed = cogs.length;
   const counted = countedAll(cogs, value);
   const twoRows = pegCount(value) > 5;
   const place = useCallback((peg: number) => setCogs((now) => placeCog(now, peg, value)), [value]);
 
+  const [heard, setHeard] = useState<number>(); // the last `placed` whose lines are over
   const away = useAway();
   useEffect(() => {
     if (away) return; // said again from the start when the child comes back
-    sayAll(countLines(value, placed));
-    return stop;
+    const cancel = afterSpeech(sayAll(countLines(value, placed)), () => setHeard(placed));
+    return () => {
+      cancel();
+      stop();
+    };
   }, [value, placed, away]);
 
   useEffect(() => {
     if (counted) finishNumber(value);
   }, [counted, value]);
+
+  const goesOn = counted && heard === placed;
 
   return (
     <View style={styles.screen}>
@@ -71,7 +81,9 @@ export function CountingScreen({ value, onHome }: { value: number; onHome: () =>
             <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
               {titleText(value)}
             </Text>
-            <Text style={styles.sideText}>{sideText(value)}</Text>
+            {/* 0 has no task to take away, so its text stays. */}
+            {(value === 0 || !goesOn) && <Text style={styles.sideText}>{sideText(value)}</Text>}
+            {goesOn && <NextButton onPress={onNext} style={styles.next} />}
           </View>
         </View>
         <Pegboard value={value} height={twoRows ? 244 : 164} cogs={cogs} onTap={place} />
@@ -124,5 +136,6 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', gap: 40 },
   words: { width: 412, justifyContent: 'center', gap: 18 },
   title: { ...text, fontSize: 116, lineHeight: 124 },
+  next: { alignSelf: 'flex-start' },
   sideText: { ...text, fontSize: 34, lineHeight: 43 },
 });

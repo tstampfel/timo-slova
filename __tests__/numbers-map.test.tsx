@@ -1,15 +1,16 @@
 import { ExpoRoot, Stack } from 'expo-router';
-import { act } from 'react';
+import { act, type ComponentProps } from 'react';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
-import CountRoute from '../app/count/[value]';
+import NumberRoute from '../app/number/[value]';
 import NumbersScreen from '../app/numbers';
+import type { NumberLessonScreen } from '../src/count/NumberLessonScreen';
 import { freshProgress } from '../src/storage/progress';
 
-// The real map and router. Only the drawings, the counting screen and the storage are replaced.
-let mockOpened: { value: number; onHome: () => void } | undefined;
-jest.mock('../src/count/CountingScreen', () => ({
-  CountingScreen: (props: typeof mockOpened) => {
+// The real map and router. Only the drawings, the number lesson and the storage are replaced.
+let mockOpened: ComponentProps<typeof NumberLessonScreen> | undefined;
+jest.mock('../src/count/NumberLessonScreen', () => ({
+  NumberLessonScreen: (props: typeof mockOpened) => {
     mockOpened = props;
     return null;
   },
@@ -28,8 +29,8 @@ jest.mock('../src/storage/currentProgress', () => ({ currentProgress: async () =
 
 const routes: Record<string, { default: () => React.ReactNode }> = {
   './_layout.tsx': { default: () => <Stack screenOptions={{ headerShown: false }} /> },
+  './number/[value].tsx': { default: NumberRoute },
   './numbers.tsx': { default: NumbersScreen },
-  './count/[value].tsx': { default: CountRoute },
 };
 const context = Object.assign((id: string) => routes[id], {
   keys: () => Object.keys(routes),
@@ -71,7 +72,7 @@ test('nothing else is written on the map, so nothing looks like a button that do
 
 test.each([1, 3])('one tap opens %i', async (value) => {
   await act(async () => labelled(`Broj ${value}`)[0].props.onClick());
-  expect(mockOpened?.value).toBe(value);
+  expect(mockOpened?.number.value).toBe(value);
 });
 
 test('coming back shows what was counted in the meantime', async () => {

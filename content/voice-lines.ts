@@ -265,5 +265,7 @@ export const voiceLines: Record<string, VoiceLine> = {
     text: 'Ovo je broj 10! Sad stavi toliko kotačića na ploču.',
     spoken: 'Ovo je broj deset! Sad stavi toliko kotačića na ploču.',
   },
+  // Both digits of 10 are written.
+  'ten-written': { text: 'Nula! Jedan i nula: deset!' },
   'count-zero': { text: 'Nula! Nema nijednog kotačića.' },
 };

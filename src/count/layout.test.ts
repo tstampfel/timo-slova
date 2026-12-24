@@ -1,6 +1,6 @@
 import { digits, numbers } from '../../content/numbers';
 import { pathToPoints } from '../strokes/path';
-import { pegAt, pegCentres, sideBySide } from './layout';
+import { leftOf, pegAt, pegCentres, sideBySide } from './layout';
 
 /** Left and right edge of each digit after it has been moved to its place. */
 function edges(value: number) {
@@ -15,6 +15,20 @@ function edges(value: number) {
 test.each(numbers.map(({ value }) => value))('%i is centred around 0', (value) => {
   const all = edges(value).flat();
   expect(Math.min(...all) + Math.max(...all)).toBeCloseTo(0);
+});
+
+test('the written 1 moves to the left of the 0, however it was written', () => {
+  const zero = digits.find(({ id }) => id === '0')!; // its left edge is 12
+  const slanted = [
+    { x: 70, y: 0 },
+    { x: 40, y: 100 },
+  ];
+  expect(leftOf(zero, [slanted])).toEqual([
+    [
+      { x: -12, y: 0 },
+      { x: -42, y: 100 },
+    ],
+  ]);
 });
 
 test('the digits of 10 stand next to each other without touching', () => {

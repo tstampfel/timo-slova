@@ -14,6 +14,10 @@ export default function NumbersScreen() {
   const router = useRouter();
   const map = useMap(numbersMap);
 
+  function open([value, ...rest]: number[]) {
+    router.navigate({ pathname: '/number/[value]', params: { value, rest: rest.join() } });
+  }
+
   return (
     <View style={styles.screen}>
       <View style={styles.floor} />
@@ -23,7 +27,7 @@ export default function NumbersScreen() {
       {map && (
         <>
           <View style={styles.timo}>
-            <BobbingTimo mood="show" letter={String(map.first)} />
+            <BobbingTimo mood="show" letter={String(map.session[0])} />
           </View>
           <View style={styles.numbers}>
             {ROWS.map((row) => (
@@ -33,8 +37,7 @@ export default function NumbersScreen() {
                     key={value}
                     value={value}
                     status={map.status(value)}
-                    // Straight to counting, until the number lesson (#23) comes before it.
-                    onOpen={() => router.navigate(`/count/${value}`)}
+                    onOpen={() => open(map.status(value) === 'next' ? map.session : [value])}
                   />
                 ))}
               </View>
