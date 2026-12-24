@@ -3,18 +3,20 @@
 import * as Speech from 'expo-speech';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { voiceLines } from '../content/voice-lines';
 import { writingSquare } from '../src/canvas/ink';
 import { type TouchReport, WritingCanvas } from '../src/canvas/WritingCanvas';
 import type { Point } from '../src/types';
-import { say, stop } from '../src/voice';
+import { stop } from '../src/voice';
 
 const CARD = { width: 808, height: 648 }; // from docs/design/Main.dc.html
 const SQUARE = writingSquare(CARD);
 const NO_TOUCHES: TouchReport = { touches: [], drawing: null, ignored: false };
-const DEEP_PITCH = 0.7; // 1 is the normal pitch
+// 1 is the normal voice.
+const PITCHES = [1, 0.6, 0.5];
+const SPEEDS = [1, 0.9, 0.85];
 
 const toolName = (pen: boolean) => (pen ? 'olovka' : 'prst');
 
@@ -64,9 +66,7 @@ export default function InkTryoutScreen() {
           </Text>
           <Text style={styles.text}>Zanemareni dodiri: {ignored}</Text>
         </View>
-        <Button label={voiceLines['step-trace'].text} onPress={() => say('step-trace')} />
-        <Button label={voiceLines['sound-i'].text} onPress={() => say('sound-i')} />
-        <CroatianVoices />
+        <VoiceTest />
       </View>
       <View style={styles.card}>
         <View style={[styles.line, { top: SQUARE.top - 2 }]} />
@@ -77,10 +77,13 @@ export default function InkTryoutScreen() {
   );
 }
 
-function CroatianVoices() {
+const isOffline = (identifier: string) => !identifier.endsWith('-network');
+
+function VoiceTest() {
   const [voices, setVoices] = useState<Speech.Voice[]>();
   const [failed, setFailed] = useState(false);
-  const [deep, setDeep] = useState(false);
+  const [pitch, setPitch] = useState(PITCHES[0]);
+  const [speed, setSpeed] = useState(SPEEDS[0]);
   const [tapped, setTapped] = useState<string>();
 
   useEffect(() => {
@@ -90,31 +93,36 @@ function CroatianVoices() {
     );
   }, []);
 
+  // Speaks directly, because say() in src/voice has no pitch or speed.
+  const speak = (line: string, voice?: string) => {
+    stop();
+    if (!voice) return;
+    Speech.speak(voiceLines[line].text, { language: 'hr', voice, pitch, rate: speed });
+    // Android keeps the last pitch and speed, also for say(). This silent line sets them back.
+    Speech.speak('', { language: 'hr', voice, pitch: 1, rate: 1 });
+  };
   const tryVoice = (voice: string) => {
     setTapped(voice);
-    stop();
-    Speech.speak(voiceLines['step-trace'].text, {
-      language: 'hr',
-      voice,
-      pitch: deep ? DEEP_PITCH : 1,
-    });
-    // Android keeps the last pitch, also for say(). This silent line sets it back to normal.
-    Speech.speak('', { language: 'hr', voice, pitch: 1 });
+    speak('step-trace', voice);
   };
+  const current = tapped ?? voices?.find((voice) => isOffline(voice.identifier))?.identifier;
 
   return (
     <View style={styles.voices}>
       <View style={styles.row}>
-        <Text style={styles.text}>Dublji glas</Text>
-        <Switch accessibilityLabel="Dublji glas" value={deep} onValueChange={setDeep} />
+        {['step-trace', 'sound-i'].map((line) => (
+          <Button key={line} label={voiceLines[line].text} onPress={() => speak(line, current)} />
+        ))}
       </View>
+      <Choice label="Visina" options={PITCHES} value={pitch} onChange={setPitch} />
+      <Choice label="Brzina" options={SPEEDS} value={speed} onChange={setSpeed} />
       <Text style={styles.text}>Hrvatski glasovi (dodirni za probu):</Text>
       <Text style={styles.small}>Zadnji odabran: {tapped ?? 'nijedan'}</Text>
       <ScrollView>
         {failed && <Text style={styles.small}>Popis se ne može učitati.</Text>}
         {voices?.length === 0 && <Text style={styles.small}>Nema nijednog.</Text>}
         {voices?.map(({ identifier }) =>
-          identifier.endsWith('-network') ? (
+          !isOffline(identifier) ? (
             <Text key={identifier} style={[styles.small, styles.voice]}>
               {identifier} (nije dostupan, treba internet)
             </Text>
@@ -123,13 +131,39 @@ function CroatianVoices() {
               key={identifier}
               accessibilityRole="button"
               onPress={() => tryVoice(identifier)}
-              style={[styles.voice, styles.available, identifier === tapped && styles.tapped]}
+              style={[styles.voice, styles.available, identifier === tapped && styles.chosen]}
             >
               <Text style={styles.small}>{identifier}</Text>
             </Pressable>
           ),
         )}
       </ScrollView>
+    </View>
+  );
+}
+
+type ChoiceProps = {
+  label: string;
+  options: number[];
+  value: number;
+  onChange: (option: number) => void;
+};
+
+function Choice({ label, options, value, onChange }: ChoiceProps) {
+  return (
+    <View style={styles.row}>
+      <Text style={[styles.text, styles.choiceLabel]}>{label}</Text>
+      {options.map((option) => (
+        <Pressable
+          key={option}
+          accessibilityRole="button"
+          accessibilityState={{ selected: option === value }}
+          onPress={() => onChange(option)}
+          style={[styles.choice, option === value && styles.chosen]}
+        >
+          <Text style={styles.text}>{String(option).replace('.', ',')}</Text>
+        </Pressable>
+      ))}
     </View>
   );
 }
@@ -149,16 +183,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 24,
+    paddingBottom: 60, // the tablet's navigation bar covers this part
     backgroundColor: '#BFE4F2',
   },
   panel: { width: 392, height: CARD.height, gap: 16 },
   row: { flexDirection: 'row', gap: 16 },
   text: { fontSize: 22, lineHeight: 32, color: '#12304A' },
   small: { fontSize: 16, lineHeight: 24, color: '#12304A' },
-  voices: { flex: 1, gap: 4 },
+  voices: { flex: 1, gap: 8 },
   voice: { padding: 10, marginBottom: 8 },
   available: { borderRadius: 16, backgroundColor: '#FFFFFF' },
-  tapped: { backgroundColor: '#FFC533' },
+  choiceLabel: { width: 72, paddingVertical: 6 },
+  choice: {
+    minWidth: 72,
+    paddingVertical: 6,
+    alignItems: 'center',
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+  },
+  chosen: { backgroundColor: '#FFC533' },
   button: { padding: 16, borderRadius: 24, backgroundColor: '#12304A' },
   buttonText: { fontSize: 22, color: '#FFFFFF', textAlign: 'center' },
   card: { ...CARD, borderRadius: 44, backgroundColor: '#FFFFFF' },
