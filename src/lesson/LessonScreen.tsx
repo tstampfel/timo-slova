@@ -26,7 +26,12 @@ const SPEAKER = 'M4 9.5h3.5L12 5.5v13l-4.5-4H4z';
 const SOUND_WAVES = 'M15.5 9a4.5 4.5 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11';
 const ARROW = 'M5 12h14M13 6l6 6-6 6';
 
-export function LessonScreen({ glyph }: { glyph: Glyph }) {
+type LessonScreenProps = {
+  glyph: Glyph;
+  onNext?: () => void; // goes on to the next lesson of the session; without it, "Dalje" goes back
+};
+
+export function LessonScreen({ glyph, onNext }: LessonScreenProps) {
   const { scene, dispatch, onShown, line, takesInk } = useLesson(glyph);
   const { busy, lesson, shown, lines, mood } = scene;
   const drawing = useSharedValue(false);
@@ -88,7 +93,7 @@ export function LessonScreen({ glyph }: { glyph: Glyph }) {
       {lesson.done && !busy && (
         <Pressable
           accessibilityRole="button"
-          onPress={leave}
+          onPress={onNext ?? leave}
           style={[styles.next, { bottom: bottom + 28 }]}
         >
           <Text style={styles.nextText}>Dalje</Text>
