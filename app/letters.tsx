@@ -6,9 +6,9 @@ import { letters } from '../content/letters';
 import { LETTER_ORDER } from '../src/engine/session';
 import { LetterPath } from '../src/map/LetterPath';
 import { lettersMap, type LettersMap } from '../src/map/lettersMap';
-import { readProgress } from '../src/map/readProgress';
 import { Scenery } from '../src/map/Scenery';
 import { WorldCards } from '../src/map/WorldCards';
+import { currentProgress } from '../src/storage/currentProgress';
 import { HomeButton } from '../src/ui/HomeButton';
 
 // Sizes and colours from docs/design/Home.dc.html, on its 1280 x 800 screen.
@@ -23,7 +23,7 @@ export default function LettersScreen() {
   useFocusEffect(
     useCallback(() => {
       let left = false;
-      readProgress().then((progress) => {
+      currentProgress().then((progress) => {
         if (!left) setMap(lettersMap(progress, available));
       });
       return () => {
@@ -32,10 +32,8 @@ export default function LettersScreen() {
     }, []),
   );
 
-  // TEMPORARY until #10 is merged: then open /lesson/[glyph] with the first letter, play the
-  // rest of the session after it, and delete app/lesson-soon.tsx.
-  function startSession([letter]: string[]) {
-    router.navigate({ pathname: '/lesson-soon', params: { letter } });
+  function startSession([glyph, ...rest]: string[]) {
+    router.navigate({ pathname: '/lesson/[glyph]', params: { glyph, rest: rest.join() } });
   }
 
   return (

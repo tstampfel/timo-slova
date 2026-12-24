@@ -1,0 +1,180 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ExpoRoot, Stack } from 'expo-router';
+import { act, type ComponentProps } from 'react';
+import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
+
+import LessonRoute from '../app/lesson/[glyph]';
+import LettersScreen from '../app/letters';
+import type { LessonCanvas } from '../src/canvas/LessonCanvas';
+import type * as CurrentProgress from '../src/storage/currentProgress';
+import { freshProgress, loadProgress, saveProgress } from '../src/storage/progress';
+import { pathToPoints } from '../src/strokes/path';
+
+// The real map, lessons, router and storage. Only the drawings, the voice and the writing hand
+// are replaced.
+let mockCanvas: ComponentProps<typeof LessonCanvas>;
+jest.mock('../src/canvas/LessonCanvas', () => ({
+  LessonCanvas: (props: typeof mockCanvas) => {
+    mockCanvas = props;
+    return null;
+  },
+}));
+jest.mock('../src/timo/Timo', () => ({ Timo: () => null }));
+jest.mock('../src/voice', () => ({ sayAll: jest.fn(async () => {}), stop: jest.fn() }));
+jest.mock('@shopify/react-native-skia', () => ({
+  Canvas: () => null,
+  Group: () => null,
+  Path: () => null,
+}));
+jest.mock('react-native-worklets', () => ({ scheduleOnRN: jest.fn() }));
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: () => null },
+  Easing: { inOut: jest.fn(), quad: jest.fn() },
+  useAnimatedReaction: jest.fn(),
+  useAnimatedStyle: jest.fn(),
+  useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),
+  withRepeat: jest.fn(),
+  withTiming: jest.fn(),
+}));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+// The progress of a run is kept in memory, so every test starts the app again.
+let mockRun: typeof CurrentProgress;
+jest.mock('../src/storage/currentProgress', () => ({
+  currentProgress: () => mockRun.currentProgress(),
+  finishGlyph: (...args: Parameters<typeof mockRun.finishGlyph>) => mockRun.finishGlyph(...args),
+}));
+
+const routes: Record<string, { default: () => React.ReactNode }> = {
+  // Like app/_layout.tsx: the map stays open below a lesson.
+  './_layout.tsx': { default: () => <Stack screenOptions={{ headerShown: false }} /> },
+  './letters.tsx': { default: LettersScreen },
+  './lesson/[glyph].tsx': { default: LessonRoute },
+};
+const context = Object.assign((id: string) => routes[id], {
+  keys: () => Object.keys(routes),
+  resolve: (id: string) => id,
+  id: 'app',
+});
+
+let root: Root;
+
+async function openMap(done: string[]) {
+  const progress = freshProgress();
+  done.forEach((id, day) => {
+    const lastSeen = new Date(Date.UTC(2030, 0, 1 + day)).toISOString();
+    progress.glyphs[id] = { done: true, missesPerStroke: [0], lastSeen };
+  });
+  await saveProgress(progress);
+  jest.isolateModules(() => {
+    jest.doMock('@react-native-async-storage/async-storage', () => AsyncStorage);
+    mockRun = jest.requireActual('../src/storage/currentProgress');
+  });
+  root = createRoot();
+  await act(async () => root.render(<ExpoRoot context={context} location="/letters" />));
+}
+
+const text = (node: TestInstance | string): string =>
+  typeof node === 'string' ? node : node.children.map(text).join('');
+const isLesson = () => find('Natrag').length > 0;
+
+/** Buttons by their label or text. */
+function find(name: string) {
+  return root.container.queryAll(
+    (node) =>
+      node.props.accessibilityRole === 'button' &&
+      (node.props.accessibilityLabel ?? text(node)) === name,
+  );
+}
+
+async function press(name: string, times = 1) {
+  const [button] = find(name);
+  await act(async () => {
+    for (let i = 0; i < times; i++) button.props.onClick();
+  });
+}
+
+/** Writes the letter of the open lesson without a miss, until the lesson is over. */
+async function write() {
+  for (let i = 0; i < 30 && !find('Dalje').length; i++) {
+    const { glyph, lesson, showStroke, onShown, onLine } = mockCanvas;
+    await act(async () => {
+      if (lesson.step === 'watch' || showStroke) onShown();
+      else onLine(pathToPoints(glyph.strokes[lesson.stroke].path));
+    });
+    await act(async () => jest.advanceTimersByTime(1000));
+  }
+}
+
+const saved = async () => (await loadProgress()).glyphs;
+
+beforeEach(async () => {
+  jest.useFakeTimers({ now: new Date('2030-02-01T10:00:00.000Z') });
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await AsyncStorage.clear();
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  jest.useRealTimers();
+});
+
+test('the first session is one letter, and the map marks it afterwards', async () => {
+  await openMap([]);
+  expect(text(root.container)).toContain('0 od 30 slova');
+  await press('Slovo I');
+  await write();
+  await press('Dalje');
+  expect(isLesson()).toBe(false);
+  expect(text(root.container)).toContain('1 od 30 slova');
+  expect(find('Slovo T')).toHaveLength(1);
+});
+
+test('two letters are played one after the other, then the map shows the new marks', async () => {
+  await openMap(['I']);
+  await press('Slovo T');
+  expect(mockCanvas.glyph.id).toBe('T');
+  await write();
+  await press('Dalje');
+  expect(mockCanvas.glyph.id).toBe('I');
+  expect(mockCanvas.lesson).toMatchObject({ step: 'watch', done: false });
+  await write();
+  await press('Dalje');
+  expect(isLesson()).toBe(false);
+  expect(text(root.container)).toContain('2 od 30 slova');
+  expect(find('Slovo O')).toHaveLength(1);
+  expect((await saved()).I.lastSeen).toMatch(/^2030-02-01/);
+});
+
+test('leaving during the second letter goes to the map and keeps the first one', async () => {
+  await openMap(['I']);
+  await press('Slovo T');
+  await write();
+  await press('Dalje');
+  await press('Natrag');
+  expect(isLesson()).toBe(false);
+  expect(text(root.container)).toContain('2 od 30 slova');
+  expect((await saved()).T.done).toBe(true);
+  expect((await saved()).I.lastSeen).toMatch(/^2030-01-01/);
+});
+
+test('leaving during the first letter marks nothing, and the next tap starts it again', async () => {
+  await openMap(['I']);
+  await press('Slovo T');
+  await press('Natrag');
+  expect(isLesson()).toBe(false);
+  expect(text(root.container)).toContain('1 od 30 slova');
+  expect(await saved()).not.toHaveProperty('T');
+  await press('Slovo T');
+  expect(mockCanvas.glyph.id).toBe('T');
+});
+
+test('a double tap on "Dalje" does not skip the second letter', async () => {
+  await openMap(['I']);
+  await press('Slovo T');
+  await write();
+  await press('Dalje', 2);
+  expect(isLesson()).toBe(true);
+  expect(mockCanvas.glyph.id).toBe('I');
+});
