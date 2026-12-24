@@ -68,6 +68,8 @@ describe('pathToPoints', () => {
   test.each([
     ['empty', ''],
     ['no start', 'L10 10'],
+    ['no length', 'M50 10'],
+    ['no length after closing', 'M50 10 Z'],
     ['unsupported command', 'M0 0 S10 10 20 20'],
     ['missing number', 'M0 0 L10'],
     ['stray text', 'M0 0 L10 ten'],

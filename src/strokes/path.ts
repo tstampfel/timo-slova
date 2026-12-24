@@ -36,6 +36,7 @@ const NUMBERS_PER_COMMAND: Record<string, number> = { M: 2, L: 2, H: 1, V: 1, C:
 
 /**
  * Turns one SVG path into points. Supports M L H V C Q A Z, absolute and relative.
+ * Arc flags must be separated ("0 0 1 20 0", not the compact "0 0120 0").
  * Throws on anything else, because that is a mistake in the letter data, not by the child.
  */
 export function pathToPoints(path: string): Point[] {
@@ -75,6 +76,7 @@ export function pathToPoints(path: string): Point[] {
       else points.push(at);
     }
   }
+  if (lineLength(points) === 0) throw fail();
   return points;
 }
 
