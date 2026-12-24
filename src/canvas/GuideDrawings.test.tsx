@@ -116,6 +116,13 @@ test('the arrow points along the stroke', async () => {
   expect(right.at(30, 0, -10, 10)).toEqual(ARROW);
 });
 
+test('the arrowhead has a light edge, so it shows on accepted ink', async () => {
+  const { at } = await draw(<Arrow stroke={T[0]} />);
+  // 7 pixels past the end of each wing: outside the blue line, inside its edge.
+  expect(at(50, 20, -21, -21)).toEqual([217, 236, 245, 255]);
+  expect(at(50, 20, 21, -21)).toEqual([217, 236, 245, 255]);
+});
+
 describe('the demo', () => {
   test('starts empty', async () => {
     expect((await drawDemo(0)).pixels.some((value) => value > 0)).toBe(false);
