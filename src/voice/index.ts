@@ -4,7 +4,7 @@ import * as Speech from 'expo-speech';
 import { voiceLines } from '../../content/voice-lines';
 import { pickNext } from './pick';
 import { recordings } from './recordings';
-import { chooseVoice, PITCH, RATE } from './robot';
+import { chooseVoice, PITCH, RATE } from './tabletVoice';
 
 // Longer than any line. After it a line counts as over, so a voice that never reports its end
 // cannot stop the lesson.

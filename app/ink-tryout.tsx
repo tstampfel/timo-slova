@@ -9,7 +9,7 @@ import { writingSquare } from '../src/canvas/ink';
 import { type TouchReport, WritingCanvas } from '../src/canvas/WritingCanvas';
 import type { Point } from '../src/types';
 import { stop } from '../src/voice';
-import { chooseVoice, isOffline, PITCH, RATE } from '../src/voice/robot';
+import { chooseVoice, isOffline, PITCH, RATE } from '../src/voice/tabletVoice';
 
 const CARD = { width: 808, height: 648 }; // from docs/design/Main.dc.html
 const SQUARE = writingSquare(CARD);

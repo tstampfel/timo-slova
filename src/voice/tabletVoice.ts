@@ -1,8 +1,8 @@
 import type { Voice } from 'expo-speech';
 
-// The robot voice: the tablet's own voice, made deeper. 1 is normal. The owner picks both by ear.
-export const PITCH = 0.6;
-export const RATE = 0.9;
+// 1 is the normal voice. The owner listened on the tablet: deeper and slower is too robotic.
+export const PITCH = 1;
+export const RATE = 1;
 
 const FAVOURITES = ['hr-hr-x-hra-local', 'hr-hr-x-hrb-local'];
 

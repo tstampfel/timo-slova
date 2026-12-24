@@ -2,7 +2,7 @@ import { createAudioPlayer } from 'expo-audio';
 import * as Speech from 'expo-speech';
 
 import type * as VoiceModule from '../../src/voice';
-import { PITCH, RATE } from '../../src/voice/robot';
+import { PITCH, RATE } from '../../src/voice/tabletVoice';
 
 const mockCalls: string[] = [];
 const mockRecordings = new Map<string, number[]>();
@@ -97,7 +97,7 @@ test('without a recording, speaks the text with the Croatian voice', async () =>
 });
 
 // Android keeps the last pitch and rate, so a call without them could sound different.
-test('every spoken line gets the pitch and rate of the robot', async () => {
+test('every spoken line gets a pitch and a rate', async () => {
   await voice.sayAll(['bravo', 'sound-o', 'word-torta'], () => {});
   const options = jest.mocked(Speech.speak).mock.calls.map((call) => call[1]);
   expect(options).toHaveLength(3);

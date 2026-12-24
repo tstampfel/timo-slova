@@ -1,4 +1,4 @@
-import { chooseVoice } from '../../src/voice/robot';
+import { chooseVoice } from '../../src/voice/tabletVoice';
 
 const voice = (identifier: string, language = 'hr-HR') => ({ identifier, language });
 const hra = voice('hr-hr-x-hra-local');
