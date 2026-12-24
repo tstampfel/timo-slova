@@ -1,5 +1,5 @@
 import { Canvas, Group, Path } from '@shopify/react-native-skia';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { digits, numbers } from '../../content/numbers';
 import { sideBySide } from './layout';
@@ -22,34 +22,38 @@ export function NumberCard({ value, height }: { value: number; height: number })
   ];
 
   return (
-    <Canvas style={[styles.card, { height }]}>
-      <Path
-        path={`M30 ${top}H310M30 ${bottom}H310`}
-        style="stroke"
-        strokeWidth={4}
-        color="#8CB9D6"
-      />
-      <Group transform={transform}>
-        {glyphs.map(({ id, strokes }, i) => (
-          <Group key={id} transform={[{ translateX: shifts[i] }]}>
-            {strokes.map(({ path }) => (
-              <Path
-                key={path}
-                path={path}
-                style="stroke"
-                strokeWidth={INK_WIDTH}
-                strokeCap="round"
-                strokeJoin="round"
-                color="#1F8A6D"
-              />
-            ))}
-          </Group>
-        ))}
-      </Group>
-    </Canvas>
+    // The rounded corners are on a View, because a Canvas does not clip to its own.
+    <View style={[styles.card, { height }]}>
+      <Canvas style={styles.canvas}>
+        <Path
+          path={`M30 ${top}H310M30 ${bottom}H310`}
+          style="stroke"
+          strokeWidth={4}
+          color="#8CB9D6"
+        />
+        <Group transform={transform}>
+          {glyphs.map(({ id, strokes }, i) => (
+            <Group key={id} transform={[{ translateX: shifts[i] }]}>
+              {strokes.map(({ path }) => (
+                <Path
+                  key={path}
+                  path={path}
+                  style="stroke"
+                  strokeWidth={INK_WIDTH}
+                  strokeCap="round"
+                  strokeJoin="round"
+                  color="#1F8A6D"
+                />
+              ))}
+            </Group>
+          ))}
+        </Group>
+      </Canvas>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  canvas: { flex: 1 },
   card: { width: WIDTH, borderRadius: 44, overflow: 'hidden', backgroundColor: '#FFFFFF' },
 });
