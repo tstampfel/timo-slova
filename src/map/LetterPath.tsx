@@ -1,14 +1,7 @@
-import { Fragment, useEffect } from 'react';
+import { Fragment } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
 
-import { Timo } from '../timo/Timo';
+import { BobbingTimo } from '../timo/BobbingTimo';
 import type { LettersMap } from './lettersMap';
 
 /** Middle points of the letters on the path of Scenery. A world with fewer letters uses the first ones. */
@@ -58,30 +51,13 @@ function Start({ letter, yellow, x, y, onStart }: StartProps) {
         pressed && styles.pressed,
       ]}
     >
-      <BobbingTimo letter={letter} />
+      <BobbingTimo mood="cheer" letter={letter} />
       {yellow && (
         <View style={[styles.circle, styles.yellowCircle]}>
           <Text style={[styles.letter, styles.yellowLetter]}>{letter}</Text>
         </View>
       )}
     </Pressable>
-  );
-}
-
-function BobbingTimo({ letter }: { letter: string }) {
-  const y = useSharedValue(0);
-  const bob = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
-
-  useEffect(() => {
-    y.set(
-      withRepeat(withTiming(-8, { duration: 1800, easing: Easing.inOut(Easing.quad) }), -1, true),
-    );
-  }, [y]);
-
-  return (
-    <Animated.View style={bob} pointerEvents="none">
-      <Timo mood="cheer" letter={letter} />
-    </Animated.View>
   );
 }
 

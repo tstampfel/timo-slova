@@ -1,23 +1,85 @@
-import { Link } from 'expo-router';
-import { View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { numbers } from '../content/numbers';
-import { MapPlaceholder } from '../src/ui/MapPlaceholder';
+import { numbersMap, ROWS } from '../src/map/numbersMap';
+import { NumberWheel } from '../src/map/NumberWheel';
+import { useMap } from '../src/map/useMap';
+import { BobbingTimo } from '../src/timo/BobbingTimo';
+import { HomeButton } from '../src/ui/HomeButton';
+
+// Sizes and colours from docs/design/BrojeviKarta.dc.html, on its 1280 x 800 screen.
+// The tablet's navigation bar covers the bottom 60, so everything that matters ends above 740.
 
 export default function NumbersScreen() {
+  const router = useRouter();
+  const map = useMap(numbersMap);
+
   return (
-    <>
-      <MapPlaceholder text="Ovdje uskoro stižu brojevi!" />
-      {/* TEMPORARY way in to the counting screen, until #21 and #23 lead there. */}
-      <View
-        style={{ position: 'absolute', bottom: 160, alignSelf: 'center', flexDirection: 'row' }}
-      >
-        {numbers.map(({ value }) => (
-          <Link key={value} href={`/count/${value}`} style={{ padding: 24, fontSize: 40 }}>
-            {value}
-          </Link>
-        ))}
-      </View>
-    </>
+    <View style={styles.screen}>
+      <View style={styles.floor} />
+      <Text accessibilityRole="header" style={styles.title}>
+        Timova radionica brojeva
+      </Text>
+      {map && (
+        <>
+          <View style={styles.timo}>
+            <BobbingTimo mood="show" letter={String(map.first)} />
+          </View>
+          <View style={styles.numbers}>
+            {ROWS.map((row) => (
+              <View key={row[0]} style={styles.row}>
+                {row.map((value) => (
+                  <NumberWheel
+                    key={value}
+                    value={value}
+                    status={map.status(value)}
+                    // Straight to counting, until the number lesson (#23) comes before it.
+                    onOpen={() => router.navigate(`/count/${value}`)}
+                  />
+                ))}
+              </View>
+            ))}
+          </View>
+        </>
+      )}
+      <HomeButton />
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#F3DDB3' },
+  floor: {
+    position: 'absolute',
+    top: 680,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    borderTopWidth: 14,
+    borderColor: '#8F6637',
+    backgroundColor: '#B98A55',
+  },
+  title: {
+    position: 'absolute',
+    left: 132,
+    top: 28,
+    fontFamily: 'Baloo2_700Bold',
+    fontSize: 52,
+    lineHeight: 66,
+    color: '#12304A',
+  },
+  // His raised claws reach past this box, so nothing here may clip.
+  timo: { position: 'absolute', left: 36, top: 366, width: 250 },
+  // The free space: right of Timo, from below the title down to the floor.
+  numbers: {
+    position: 'absolute',
+    left: 286,
+    right: 0,
+    top: 94,
+    height: 586,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+  },
+  row: { flexDirection: 'row', gap: 35 },
+});

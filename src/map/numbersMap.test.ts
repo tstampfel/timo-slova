@@ -1,0 +1,71 @@
+import type { Progress } from '../types';
+import { numbersMap, ROWS } from './numbersMap';
+
+const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 10];
+
+/** `numbers` are counted. The digits in `hard` were written with many misses. */
+function progress(numbers: number[], hard: string[] = []): Progress {
+  const written = [...new Set(numbers.flatMap((value) => String(value).split('')))];
+  return {
+    version: 1,
+    glyphs: Object.fromEntries(
+      written.map((id) => [
+        id,
+        {
+          done: true,
+          missesPerStroke: [hard.includes(id) ? 4 : 0],
+          lastSeen: '2030-01-02T10:00:00.000Z',
+        },
+      ]),
+    ),
+    words: [],
+    numbers,
+    hand: 'right',
+  };
+}
+
+const withStatus = (saved: Progress, status: string) =>
+  ALL.filter((value) => numbersMap(saved).status(value) === status);
+
+test('1-10 stand in two rows of five, with 0 below them', () => {
+  expect(ROWS).toEqual([[1, 2, 3, 4, 5], [6, 7, 8, 9, 10], [0]]);
+});
+
+test('at first 1 is next and all others are later', () => {
+  expect(withStatus(progress([]), 'next')).toEqual([1]);
+  expect(withStatus(progress([]), 'later')).toEqual(ALL.slice(1));
+});
+
+test('counted numbers are done, and the one after them is next', () => {
+  const saved = progress([1, 2]);
+  expect(withStatus(saved, 'done')).toEqual([1, 2]);
+  expect(withStatus(saved, 'next')).toEqual([3]);
+  expect(numbersMap(saved).first).toBe(3);
+});
+
+test('0 comes after 9, and 10 is the last one', () => {
+  expect(withStatus(progress(ALL.slice(0, 9)), 'next')).toEqual([0]);
+  expect(withStatus(progress(ALL.slice(0, 10)), 'next')).toEqual([10]);
+});
+
+test('a number written but not counted is still next, and letters do not count', () => {
+  const saved = progress([1]);
+  saved.glyphs['2'] = saved.glyphs['1'];
+  saved.glyphs.I = saved.glyphs['1'];
+  expect(withStatus(saved, 'done')).toEqual([1]);
+  expect(withStatus(saved, 'next')).toEqual([2]);
+});
+
+test('a hard number is next again, before the new one, like on the letters map', () => {
+  const saved = progress([1, 2, 3], ['2']);
+  expect(withStatus(saved, 'next')).toEqual([2]);
+  expect(withStatus(saved, 'done')).toEqual([1, 3]);
+  expect(withStatus(saved, 'later')).toEqual(ALL.slice(3));
+});
+
+test('when all are done, no number is next, also when one is hard', () => {
+  expect(withStatus(progress(ALL), 'done')).toEqual(ALL);
+  const oneHard = progress(ALL, ['7']);
+  expect(withStatus(oneHard, 'done')).toEqual(ALL);
+  expect(numbersMap(oneHard).first).toBe(7);
+});
