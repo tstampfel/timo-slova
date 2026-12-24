@@ -2,7 +2,10 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { useSpeechAfterReopening } from '../src/voice/useSpeechAfterReopening';
+
 export default function RootLayout() {
+  useSpeechAfterReopening();
   return (
     <GestureHandlerRootView>
       {/* Not the Stack's statusBarHidden: with that, one swipe from the top edge opens the notifications. */}
