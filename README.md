@@ -33,6 +33,8 @@ The installed app works without the laptop. No store, EAS or Expo account is nee
 
 The first build is slow; later ones are faster. Run the same command to update the app, also after adding or replacing voice recordings. Do not uninstall it first, because that deletes saved progress.
 
+If the install fails because the signature is different (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`), stop and ask the owner. Never uninstall the app or clear its data to get past it.
+
 ## Checks
 
 ```sh
