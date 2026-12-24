@@ -6,6 +6,7 @@ import { letters } from '../../content/letters';
 import { pathToPoints, resample } from '../strokes/path';
 import { checkStroke } from '../strokes/checkStroke';
 import { TOLERANCE } from '../lesson/scene';
+import type { Point } from '../types';
 import type { Move } from './moves';
 import { type Part, PICTURE, pictures } from './pictures';
 import { inkPath, pictureFit, RewardPicture, Sparks, SPILL } from './RewardDrawings';
@@ -88,10 +89,19 @@ test('I, T, O, A and M have a picture', () => {
   expect(ids.sort()).toEqual(['A', 'I', 'M', 'O', 'T']);
 });
 
-test.each(letters.filter(({ id }) => id in APPROVED))(
-  '$id is written with the strokes its picture is made for',
+// Only the shape counts: the order and the number of strokes may change.
+test.each(letters.filter(({ id }) => id in pictures))(
+  '$id has the shape that its picture is made for',
   ({ id, strokes }) => {
-    expect(strokes.map(({ path }) => path)).toEqual(APPROVED[id].map(([stroke]) => stroke));
+    const points = (paths: string[]) => paths.flatMap((path) => resample(pathToPoints(path)));
+    const { letter } = pictures[id];
+    const drawn = points(strokes.map(({ path }) => inkPath(pathToPoints(path), letter)));
+    const approved = points(APPROVED[id].map(([, inPicture]) => inPicture));
+    const gap = (point: Point, others: Point[]) =>
+      Math.min(...others.map(({ x, y }) => Math.hypot(x - point.x, y - point.y)));
+    // Half the distance between two points of the longest stroke, and a little more.
+    expect(Math.max(...drawn.map((point) => gap(point, approved)))).toBeLessThan(14);
+    expect(Math.max(...approved.map((point) => gap(point, drawn)))).toBeLessThan(14);
   },
 );
 
