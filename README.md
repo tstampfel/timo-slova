@@ -33,6 +33,16 @@ The installed app works without the laptop. No store, EAS or Expo account is nee
 
 The first build is slow; later ones are faster. Run the same command to update the app, also after adding or replacing voice recordings. Do not uninstall it first, because that deletes saved progress.
 
+`install:device` does not read `app.json` again when `android/` already exists. So after a change to `app.json` or `plugins/`, also one that came with `git pull`, first regenerate the folder and check the result:
+
+```sh
+npx expo prebuild --platform android
+(cd android && ./gradlew :app:processReleaseMainManifest)
+grep -o 'allowBackup="[a-z]*"' android/app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml
+```
+
+The last command must print `allowBackup="false"`. If it does not, do not install. The next build is slow again.
+
 If the install fails because the signature is different (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`), stop and ask the owner. Never uninstall the app or clear its data to get past it.
 
 ## Checks
