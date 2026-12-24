@@ -40,6 +40,11 @@ export function startScene(glyph: Glyph): Scene {
   };
 }
 
+/** The letter is finished and turns into its word. A digit has no word. */
+export function hasReward({ glyph, lesson }: Scene): boolean {
+  return lesson.done && glyph.words.length > 0;
+}
+
 export function takesInk({ busy, lesson }: Scene): boolean {
   return busy === null && !lesson.done;
 }
@@ -57,7 +62,9 @@ export function nextScene(scene: Scene, event: SceneEvent): Scene {
       if (scene.lesson.done) return { ...scene, busy: null };
       return { ...scene, busy: null, shown: scene.lesson, lines: [] };
     case 'listen':
-      return scene.busy ? scene : { ...scene, say: ['glyph-sound'] };
+      // A tap can come just after the reward has opened. It must not cut off the word.
+      if (scene.busy || hasReward(scene)) return scene;
+      return { ...scene, say: ['glyph-sound'] };
   }
 }
 
@@ -98,7 +105,7 @@ function afterTogether(scene: Scene): Scene {
 function accept(scene: Scene, line: Point[]): Scene {
   const { glyph, lesson, shown } = scene;
   const lines = [...scene.lines, line];
-  if (lesson.done && glyph.words.length > 0) {
+  if (hasReward(scene)) {
     const say = [...scene.say, wordLine(glyph.words[0])];
     return { ...scene, lines, busy: 'finished', shown: lesson, say };
   }

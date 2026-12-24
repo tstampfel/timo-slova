@@ -11,6 +11,7 @@ import { RewardScreen } from '../reward/RewardScreen';
 import { Timo } from '../timo/Timo';
 import type { Glyph, Point, Step } from '../types';
 import { ARROW, HOUSE, Icon } from '../ui/Icon';
+import { hasReward } from './scene';
 import { useLesson } from './useLesson';
 
 // Sizes and colours from docs/design/Main.dc.html, on its 1280 x 800 screen.
@@ -39,7 +40,7 @@ export function LessonScreen({ glyph, onNext }: LessonScreenProps) {
   // A swipe brings the navigation bar back over the bottom 60, so everything ends 12 above it.
   const bottom = 72;
 
-  if (lesson.done && !busy && glyph.words.length > 0) {
+  if (!busy && hasReward(scene)) {
     const says = voiceLines[line]?.text;
     return (
       <RewardScreen

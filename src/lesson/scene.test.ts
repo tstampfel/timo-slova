@@ -163,6 +163,14 @@ test('the sound can be heard again, also after the end, but not while Timo draws
   expect(after(trace, listen, listen).say).not.toBe(after(trace, listen).say);
 });
 
+test('a late tap on the speaker does not cut off the word of the reward', () => {
+  const reward = after(write(at('I', 'alone')), pauseOver);
+  expect(after(reward, listen)).toBe(reward);
+  let digit = at('4', 'alone');
+  while (!digit.lesson.done) digit = write(digit);
+  expect(after(digit, listen).say).toEqual(['glyph-sound']); // its card keeps the speaker
+});
+
 test('events that come too late change nothing', () => {
   const scene = at('T', 'trace');
   expect(after(scene, shown)).toBe(scene);
