@@ -9,16 +9,23 @@ import { recordings } from './recordings';
 // cannot stop the lesson.
 const LINE_LIMIT_MS = 6000;
 
-let player: AudioPlayer | undefined;
+let player: AudioPlayer | undefined; // one per recording, so a late end belongs to its own line
 let current = 0; // goes up with every say() and stop(), so an older line knows it was replaced
 let endLine = () => {}; // ends the wait for the current line
 const lastPlayed = new Map<string, number>();
 
-/** Stops whatever Timo is saying. */
+/** Stops whatever Timo is saying. Never throws. */
 export function stop() {
   current++;
   endLine();
-  player?.pause();
+  const old = player;
+  player = undefined;
+  try {
+    old?.pause();
+    old?.release();
+  } catch (error) {
+    console.warn('Could not stop a recording', error);
+  }
   Speech.stop().catch(() => {});
 }
 
@@ -56,26 +63,20 @@ export async function sayAll(ids: string[], onLine: (id: string) => void): Promi
 async function begin(id: string, end: () => void) {
   const sources = recordings.get(id);
   const line = voiceLines[id];
-  if (sources) return play(id, sources);
+  if (sources) return play(id, sources, end);
   if (line && !line.recordedOnly) return speak(line.spoken ?? line.text, end);
   if (!line) console.warn(`Unknown voice line: ${id}`);
   end();
 }
 
-function play(id: string, sources: number[]) {
+function play(id: string, sources: number[], end: () => void) {
   const next = pickNext(sources.length, lastPlayed.get(id));
   lastPlayed.set(id, next);
-  player ??= createPlayer();
-  player.replace(sources[next]);
-  player.play();
-}
-
-function createPlayer() {
-  const created = createAudioPlayer();
-  created.addListener('playbackStatusUpdate', ({ didJustFinish, error }) => {
-    if (didJustFinish || error) endLine();
+  player = createAudioPlayer(sources[next]);
+  player.addListener('playbackStatusUpdate', ({ didJustFinish, error }) => {
+    if (didJustFinish || error) end();
   });
-  return created;
+  player.play();
 }
 
 async function speak(text: string, end: () => void) {

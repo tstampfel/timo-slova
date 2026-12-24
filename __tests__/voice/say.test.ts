@@ -10,18 +10,25 @@ let mockVoices: () => Promise<{ identifier: string; language: string }[]>;
 jest.mock('../../src/voice/recordings', () => ({ recordings: mockRecordings }));
 // Lines end at once, unless a test takes over with `mockLinesEnd = false`.
 let mockLinesEnd = true;
+let mockPauseFails = false;
 let mockPlayerStatus: (status: { didJustFinish: boolean; error?: string | null }) => void;
 let mockSpeech: Speech.SpeechOptions;
 jest.mock('expo-audio', () => ({
-  createAudioPlayer: jest.fn(() => ({
-    addListener: (_: string, listener: typeof mockPlayerStatus) => (mockPlayerStatus = listener),
-    replace: (source: number) => mockCalls.push(`load ${source}`),
-    play: () => {
-      mockCalls.push('play');
-      if (mockLinesEnd) mockPlayerStatus({ didJustFinish: true });
-    },
-    pause: () => mockCalls.push('pause'),
-  })),
+  createAudioPlayer: jest.fn((source: number) => {
+    mockCalls.push(`load ${source}`);
+    return {
+      addListener: (_: string, listener: typeof mockPlayerStatus) => (mockPlayerStatus = listener),
+      play: () => {
+        mockCalls.push('play');
+        if (mockLinesEnd) mockPlayerStatus({ didJustFinish: true });
+      },
+      pause: () => {
+        mockCalls.push('pause');
+        if (mockPauseFails) throw new Error('player is gone');
+      },
+      release: () => mockCalls.push('release'),
+    };
+  }),
 }));
 jest.mock('expo-speech', () => ({
   getAvailableVoicesAsync: jest.fn(() => mockVoices()),
@@ -45,6 +52,7 @@ beforeEach(() => {
   mockCalls.length = 0;
   mockRecordings.clear();
   mockLinesEnd = true;
+  mockPauseFails = false;
   mockVoices = async () => [english, croatian];
   // A fresh module per test: it remembers the player, the voice and the last recording.
   jest.isolateModules(() => {
@@ -67,11 +75,15 @@ test('never plays the same recording twice in a row', async () => {
   loads.slice(1).forEach((load, i) => expect(load).not.toBe(loads[i]));
 });
 
-test('reuses one player', async () => {
+test('releases the player of the recording before', async () => {
   mockRecordings.set('bravo', [7]);
   await voice.say('bravo');
   await voice.say('bravo');
-  expect(createAudioPlayer).toHaveBeenCalledTimes(1);
+  expect(mockCalls.filter((call) => /^(load|release)/.test(call))).toEqual([
+    'load 7',
+    'release',
+    'load 7',
+  ]);
 });
 
 test('without a recording, speaks the text with the Croatian voice', async () => {
@@ -157,10 +169,10 @@ test('a new line stops the recording and the speech before it', async () => {
   await voice.say('bravo');
   mockCalls.length = 0;
   await voice.say('super');
-  expect(mockCalls).toEqual(['pause', 'stop speech', 'speak Super!']);
+  expect(mockCalls).toEqual(['pause', 'release', 'stop speech', 'speak Super!']);
   mockCalls.length = 0;
   await voice.say('bravo');
-  expect(mockCalls).toEqual(['pause', 'stop speech', 'load 7', 'play']);
+  expect(mockCalls).toEqual(['stop speech', 'load 7', 'play']);
 });
 
 test('a line still looking for a voice is dropped when a new one starts', async () => {
@@ -263,6 +275,27 @@ describe('the end of a line', () => {
       'speak Bravo!',
       'speak Super!',
     ]);
+  });
+
+  test('a late end of an old recording does not end the new line', async () => {
+    mockRecordings.set('bravo', [7]).set('super', [8]);
+    voice.say('bravo');
+    const lateEnd = mockPlayerStatus;
+    const line = follow(voice.say('super'));
+    lateEnd({ didJustFinish: true });
+    await settle();
+    expect(line.ended).toBe(false);
+  });
+
+  test('a list goes on when the recording before cannot be stopped', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    mockLinesEnd = true;
+    mockPauseFails = true;
+    mockRecordings.set('bravo', [7]).set('super', [8]);
+    await expect(voice.sayAll(['bravo', 'super'], () => {})).resolves.toBeUndefined();
+    expect(mockCalls).toContain('load 8');
+    expect(() => voice.stop()).not.toThrow();
+    warn.mockRestore();
   });
 
   test('a list skips a silent line', async () => {
