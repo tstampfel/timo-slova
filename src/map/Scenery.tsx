@@ -1,4 +1,4 @@
-import { Canvas, Circle, Group, Path, RoundedRect } from '@shopify/react-native-skia';
+import { Canvas, Circle, Group, Path } from '@shopify/react-native-skia';
 import { StyleSheet } from 'react-native';
 
 /** The land behind the letters. Only the first world has something of its own: the rocket. */
@@ -16,7 +16,6 @@ export function Scenery({ rocket }: { rocket: boolean }) {
         strokeCap="round"
       />
       {rocket && <Rocket />}
-      <MagicWordStar />
     </Canvas>
   );
 }
@@ -35,20 +34,5 @@ function Rocket() {
       </Group>
       <Path path="M60 560 Q170 500 290 560 Q300 596 170 598 Q50 596 60 560 Z" color="#5FAE8E" />
     </>
-  );
-}
-
-/** Where the path leads: the magic word. It is only a picture until #14. */
-function MagicWordStar() {
-  return (
-    <Group transform={[{ translateX: 1084 }, { translateY: 356 }]}>
-      <RoundedRect x={0} y={0} width={120} height={120} r={36} color="#12304A" />
-      <Group transform={[{ translate: [24, 24] }, { scale: 3 }]}>
-        <Path
-          path="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"
-          color="#FFC533"
-        />
-      </Group>
-    </Group>
   );
 }
