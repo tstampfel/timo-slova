@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<title>Home: map of the letters</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#12304A}a:hover{color:#0B2033}
+button:focus-visible,a:focus-visible{outline:4px solid #F0563F;outline-offset:3px}
+@keyframes bob{50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="position: relative; width: 1280px; height: 800px; box-sizing: border-box; overflow: hidden; background: #BFE4F2; color: #12304A; font-family: 'Baloo 2', system-ui, sans-serif">
+<svg aria-hidden="true" viewBox="0 0 1280 800" style="position: absolute; inset: 0; width: 1280px; height: 800px">
+<circle cx="1120" cy="170" r="66" fill="#FFE08A"></circle>
+<path d="M0 420 Q200 300 440 390 T900 350 T1280 400 V800 H0 Z" fill="#9BD6BC"></path>
+<path d="M0 520 Q300 420 640 500 T1280 470 V800 H0 Z" fill="#7CC7A6"></path>
+<path d="M150 600 C300 640 360 460 480 470 S600 590 700 540 S860 420 980 520 S1100 520 1140 440" fill="none" stroke="#F6E7B8" stroke-width="54" stroke-linecap="round"></path>
+<g transform="translate(168 410) rotate(-28)"><path d="M-46 90 L-86 140 L-40 128 Z M46 90 L86 140 L40 128 Z" fill="#F0563F"></path><path d="M0 -120 C58 -70 58 60 44 128 H-44 C-58 60 -58 -70 0 -120 Z" fill="#FFFFFF"></path><path d="M0 -120 C30 -94 44 -60 49 -24 H-49 C-44 -60 -30 -94 0 -120 Z" fill="#F0563F"></path><circle cx="0" cy="26" r="24" fill="#12304A"></circle><circle cx="0" cy="26" r="15" fill="#7FE3D0"></circle></g>
+<path d="M60 560 Q170 500 290 560 Q300 596 170 598 Q50 596 60 560 Z" fill="#5FAE8E"></path>
+</svg>
+<h1 style="position: absolute; left: 48px; top: 28px; margin: 0; font-size: 52px; line-height: 1.1; font-weight: 800">Pomozi Timu pronaći slova!</h1>
+<div style="position: absolute; left: 48px; top: 100px; display: flex; align-items: center; gap: 14px; font-size: 28px; font-weight: 700"><svg aria-hidden="true" width="124" height="28" viewBox="0 0 124 28"><circle cx="14" cy="14" r="12" fill="#F0563F"></circle><circle cx="46" cy="14" r="12" fill="#F0563F"></circle><circle cx="78" cy="14" r="12" fill="#F0563F"></circle><circle cx="110" cy="14" r="10" fill="none" stroke="#12304A" stroke-width="3"></circle></svg>3 od 30 slova</div>
+<a href="Main.dc.html" aria-label="Slovo I" style="position: absolute; left: 278px; top: 508px; width: 104px; height: 104px; box-sizing: border-box; border: 8px solid #FFFFFF; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #1F8A6D; color: #FFFFFF; font-size: 58px; line-height: 1; font-weight: 800; text-decoration: none">I</a>
+<a href="Main.dc.html" aria-label="Slovo T" style="position: absolute; left: 428px; top: 418px; width: 104px; height: 104px; box-sizing: border-box; border: 8px solid #FFFFFF; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #1F8A6D; color: #FFFFFF; font-size: 58px; line-height: 1; font-weight: 800; text-decoration: none">T</a>
+<a href="Main.dc.html" aria-label="Slovo A" style="position: absolute; left: 593px; top: 508px; width: 104px; height: 104px; box-sizing: border-box; border: 8px solid #FFFFFF; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #1F8A6D; color: #FFFFFF; font-size: 58px; line-height: 1; font-weight: 800; text-decoration: none">A</a>
+<a href="Main.dc.html" aria-label="Slovo M" style="position: absolute; left: 754px; top: 410px; width: 132px; height: 132px; box-sizing: border-box; border: 8px solid #FFFFFF; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #FFC533; color: #12304A; font-size: 72px; line-height: 1; font-weight: 800; text-decoration: none">M</a>
+<a href="Main.dc.html" aria-label="Slovo O" style="position: absolute; left: 928px; top: 476px; width: 104px; height: 104px; box-sizing: border-box; border: 8px solid #FFFFFF; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #D9ECF5; color: #4A6B80; font-size: 58px; line-height: 1; font-weight: 800; text-decoration: none">O</a>
+<a href="Rijec.dc.html" aria-label="Čarobna riječ" style="position: absolute; left: 1084px; top: 356px; width: 120px; height: 120px; border-radius: 36px; display: flex; align-items: center; justify-content: center; background: #12304A"><svg aria-hidden="true" width="72" height="72" viewBox="0 0 24 24"><path d="M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.400 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.900z" fill="#FFC533"></path></svg></a>
+<div style="position: absolute; left: 742px; top: 206px; width: 156px; animation: bob 3.600s ease-in-out infinite"><dc-import name="Timo" mood="cheer" letter="M" gx="0" gy="0" hint-size="156px,195px"></dc-import></div><div style="position: absolute; left: 32px; right: 32px; bottom: 28px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px"><div style="padding: 12px 8px; border-radius: 24px; text-align: center; background: #12304A; color: #FFFFFF; font-size: 22px; line-height: 1.25; font-weight: 800">Raketa<br><span style="font-size: 18px; font-weight: 700">I T A M O</span></div><div style="padding: 12px 8px; border-radius: 24px; text-align: center; background: #FFFFFF; color: #12304A; font-size: 22px; line-height: 1.25; font-weight: 800">Garaža<br><span style="font-size: 18px; font-weight: 700">E U S L</span></div><div style="padding: 12px 8px; border-radius: 24px; text-align: center; background: #FFFFFF; color: #12304A; font-size: 22px; line-height: 1.25; font-weight: 800">Šuma<br><span style="font-size: 18px; font-weight: 700">N V K J</span></div><div style="padding: 12px 8px; border-radius: 24px; text-align: center; background: #FFFFFF; color: #12304A; font-size: 22px; line-height: 1.25; font-weight: 800">Farma<br><span style="font-size: 18px; font-weight: 700">R P D B</span></div><div style="padding: 12px 8px; border-radius: 24px; text-align: center; background: #FFFFFF; color: #12304A; font-size: 22px; line-height: 1.25; font-weight: 800">Zmajevo brdo<br><span style="font-size: 18px; font-weight: 700">Z G C H F</span></div><div style="padding: 12px 8px; border-radius: 24px; text-align: center; background: #FFFFFF; color: #12304A; font-size: 22px; line-height: 1.25; font-weight: 800">Selo kapa<br><span style="font-size: 18px; font-weight: 700">Č Ć Š Ž Đ</span></div><div style="padding: 12px 8px; border-radius: 24px; text-align: center; background: #FFFFFF; color: #12304A; font-size: 22px; line-height: 1.25; font-weight: 800">Blizanci<br><span style="font-size: 18px; font-weight: 700">LJ NJ DŽ</span></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

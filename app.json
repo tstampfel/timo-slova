@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "Timo",
+    "slug": "timo-slova",
+    "scheme": "timo",
+    "version": "1.0.0",
+    "platforms": ["android"],
+    "orientation": "landscape",
+    "android": {
+      "package": "com.timoslova.app"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-font",
+        {
+          "fonts": ["./node_modules/@expo-google-fonts/baloo-2/700Bold/Baloo2_700Bold.ttf"]
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-asset",
+      "./plugins/with-game-category"
+    ]
+  }
+}

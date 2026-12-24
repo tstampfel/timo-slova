@@ -1,3 +1,44 @@
 # Timo
 
-An offline Android tablet game that teaches children to handwrite Croatian letters and words.
+An offline Android tablet game that teaches children to handwrite Croatian letters and words. The child teaches Timo, a robot who lost all his letters.
+
+Built with Expo SDK 58, React Native and TypeScript. The design is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Set up (Mac)
+
+1. Install Node 22 and [Android Studio](https://developer.android.com/studio) with the Android SDK.
+2. Add to `~/.zshrc`, then open a new terminal:
+
+   ```sh
+   export ANDROID_HOME="$HOME/Library/Android/sdk"
+   export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+   export PATH="$PATH:$ANDROID_HOME/platform-tools"
+   ```
+
+3. Run `npm ci`.
+
+## Run for development
+
+Start an emulator or connect a device, then run `npm run android`. This builds a debug app that loads its code from the laptop.
+
+## Install on a device over USB
+
+The installed app works without the laptop. No store, EAS or Expo account is needed.
+
+1. On the device, open Settings > About and tap **Build number** seven times. Then turn on **USB debugging** in Developer options.
+   On a Samsung tablet, **Build number** is under Settings > About tablet > Software information. If USB debugging is greyed out or the install is blocked, turn off **Auto Blocker** under Security and privacy while you install, then turn it back on.
+2. Connect the device with a USB cable that carries data and accept the prompt on its screen.
+3. Check that `adb devices` lists it as `device`.
+4. Run `npm run install:device` and pick the device.
+
+The first build is slow; later ones are faster. Run the same command to update the app. Do not uninstall it first, because that deletes saved progress.
+
+## Checks
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+```
+
+GitHub Actions runs the same checks on every pull request. `npm run format` fixes formatting.

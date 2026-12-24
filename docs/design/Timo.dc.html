@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<title>Timo the tin robot</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 100%; font-family: 'Baloo 2', system-ui, sans-serif">
+<svg viewBox="0 0 240 300" width="100%" role="img" aria-label="Timo, a tin robot with cog wheels" style="display: block; overflow: visible" stroke-linejoin="round">
+<ellipse cx="120" cy="291" rx="76" ry="8" fill="#12304A" opacity="0.18"></ellipse>
+<g fill="none">
+<path d="{{ armL }}" stroke="#34495A" stroke-width="21"></path>
+<path d="{{ armR }}" stroke="#34495A" stroke-width="21"></path>
+<path d="{{ armL }}" stroke="#C3D0D8" stroke-width="16" stroke-dasharray="6 3.500"></path>
+<path d="{{ armR }}" stroke="#C3D0D8" stroke-width="16" stroke-dasharray="6 3.500"></path>
+</g>
+<g transform="{{ handL }}"><path d="M10 -9 A13.500 13.500 0 1 0 10 9" fill="none" stroke="#34495A" stroke-width="13" stroke-linecap="round"></path><path d="M10 -9 A13.500 13.500 0 1 0 10 9" fill="none" stroke="#E5533D" stroke-width="7" stroke-linecap="round"></path></g>
+<g transform="{{ handR }}"><path d="M10 -9 A13.500 13.500 0 1 0 10 9" fill="none" stroke="#34495A" stroke-width="13" stroke-linecap="round"></path><path d="M10 -9 A13.500 13.500 0 1 0 10 9" fill="none" stroke="#E5533D" stroke-width="7" stroke-linecap="round"></path></g>
+<g stroke="#34495A" stroke-width="4">
+<rect x="82" y="256" width="22" height="20" fill="#8499A6"></rect>
+<rect x="136" y="256" width="22" height="20" fill="#8499A6"></rect>
+<path d="M66 290 V286 Q66 270 92 270 Q112 270 112 286 V290 Z" fill="#E5533D"></path>
+<path d="M174 290 V286 Q174 270 148 270 Q128 270 128 286 V290 Z" fill="#E5533D"></path>
+<g transform="{{ earL }}"><path d="{{ cogBig }}" fill="#E0A22E"></path><circle r="8" fill="#8A5A12" stroke-width="3"></circle></g>
+<g transform="{{ earR }}"><path d="{{ cogBig }}" fill="#E0A22E"></path><circle r="8" fill="#8A5A12" stroke-width="3"></circle></g>
+<path d="M120 52 L112 46 L128 41 L112 36 L128 31 L120 26" fill="none" stroke-linecap="round"></path>
+<circle cx="120" cy="16" r="12" fill="{{ lamp }}"></circle>
+<rect x="100" y="158" width="40" height="24" fill="#8499A6"></rect>
+<path d="M100 170 H140" stroke-width="3"></path>
+<rect x="56" y="176" width="128" height="86" rx="14" fill="#C3D0D8"></rect>
+<rect x="38" y="50" width="164" height="114" rx="20" fill="#C3D0D8"></rect>
+</g>
+<path d="M52 66 H188" stroke="#F1F6F8" stroke-width="7" stroke-linecap="round"></path>
+<path d="M192 82 V146" stroke="#9FB1BC" stroke-width="8" stroke-linecap="round"></path>
+<path d="M175 192 V248" stroke="#9FB1BC" stroke-width="6" stroke-linecap="round"></path>
+<g fill="#6F8594"><circle cx="52" cy="82" r="4"></circle><circle cx="52" cy="150" r="4"></circle><circle cx="120" cy="82" r="4"></circle><circle cx="188" cy="150" r="4"></circle><circle cx="68" cy="253" r="3.500"></circle><circle cx="68" cy="186" r="3.500"></circle><circle cx="172" cy="253" r="3.500"></circle><circle cx="172" cy="186" r="3.500"></circle></g>
+<circle cx="88" cy="104" r="26" fill="#E0A22E" stroke="#34495A" stroke-width="4"></circle>
+<circle cx="152" cy="104" r="26" fill="#E0A22E" stroke="#34495A" stroke-width="4"></circle>
+<circle cx="88" cy="104" r="18.500" fill="#FFFFFF" stroke="#34495A" stroke-width="3"></circle>
+<circle cx="152" cy="104" r="18.500" fill="#FFFFFF" stroke="#34495A" stroke-width="3"></circle>
+<g opacity="{{ eyesOpen }}" fill="#12304A">
+<circle cx="{{ plx }}" cy="{{ py }}" r="9.500"></circle><circle cx="{{ prx }}" cy="{{ py }}" r="9.500"></circle>
+<circle cx="{{ hlx }}" cy="{{ hy }}" r="3.200" fill="#FFFFFF"></circle><circle cx="{{ hrx }}" cy="{{ hy }}" r="3.200" fill="#FFFFFF"></circle>
+</g>
+<g opacity="{{ eyesShut }}" stroke="#34495A" stroke-width="3">
+<circle cx="88" cy="104" r="18.500" fill="#DDE6EB"></circle><circle cx="152" cy="104" r="18.500" fill="#DDE6EB"></circle>
+<path d="{{ shutL }}" fill="none" stroke-width="6" stroke-linecap="round"></path><path d="{{ shutR }}" fill="none" stroke-width="6" stroke-linecap="round"></path>
+</g>
+<rect x="82" y="134" width="76" height="24" rx="8" fill="#12304A"></rect>
+<path d="{{ mouth }}" fill="{{ mouthFill }}" stroke="#7FE3D0" stroke-width="4.500" stroke-linecap="round"></path>
+<rect x="74" y="190" width="56" height="58" rx="8" fill="#12304A" stroke="#E0A22E" stroke-width="4"></rect>
+<text x="102" y="232" text-anchor="middle" font-size="40" font-weight="800" fill="#7FE3D0" font-family="'Baloo 2', system-ui, sans-serif">{{ letter }}</text>
+<rect x="136" y="190" width="34" height="58" rx="8" fill="#34495A"></rect>
+<g stroke="#34495A" stroke-width="1.500">
+<g transform="{{ c1 }}"><path d="{{ cogA }}" fill="#F2BE4E"></path><circle r="4" fill="#34495A"></circle></g>
+<g transform="{{ c2 }}"><path d="{{ cogB }}" fill="#E5533D"></path><circle r="3.500" fill="#34495A"></circle></g>
+</g>
+</svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mood":{"editor":"enum","options":["idle","watch","show","cheer","think","encourage","sleepy"],"default":"idle"},"letter":{"editor":"text","default":"T"},"gx":{"editor":null,"default":0},"gy":{"editor":null,"default":0},"$preview":{"width":240,"height":300}}'>
+const cog = (n, R, r) => {
+  const p = [], a = Math.PI * 2 / n;
+  for (let i = 0; i < n; i++) [[-0.32, r], [-0.18, R], [0.18, R], [0.32, r]].forEach(([k, q]) => p.push((Math.cos((i + k) * a) * q).toFixed(2) + ' ' + (Math.sin((i + k) * a) * q).toFixed(2)));
+  return 'M' + p.join(' L') + ' Z';
+};
+const BIG = cog(10, 27, 20), A = cog(10, 16, 11.5), B = cog(8, 13, 9);
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { blink: false, rot: 0 }; }
+  componentDidMount() {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.timer = setInterval(() => {
+      if (mq.matches) return;
+      this.setState({ blink: true });
+      this.t2 = setTimeout(() => this.setState({ blink: false }), 140);
+    }, 3600);
+    this.spin = setInterval(() => {
+      const v = { sleepy: 0, cheer: 7, think: 5 }[this.props.mood] ?? 2;
+      if (!mq.matches && v) this.setState({ rot: (this.state.rot + v) % 1440 });
+    }, 66);
+  }
+  componentWillUnmount() { clearInterval(this.timer); clearInterval(this.spin); clearTimeout(this.t2); }
+  renderVals() {
+    const mood = this.props.mood ?? 'idle';
+    const L = { armL: 'M66 200 Q32 206 28 232', hl: [27, 244, 95] };
+    const R = { armR: 'M174 200 Q208 206 212 232', hr: [213, 244, 85] };
+    const M = {
+      idle: { ...L, ...R, mouth: 'M104 143 Q120 153 136 143' },
+      watch: { ...L, ...R, mouth: 'M110 146 H130' },
+      show: { ...L, armR: 'M174 204 Q204 208 226 188', hr: [235, 180, -40], mouth: 'M104 141 Q120 160 136 141 Z', fill: 1 },
+      cheer: { armL: 'M66 206 Q24 204 14 170', hl: [11, 158, -105], armR: 'M174 206 Q216 204 226 170', hr: [229, 158, -75], mouth: 'M100 140 Q120 163 140 140 Z', fill: 1, shut: 'up' },
+      think: { ...L, armR: 'M174 206 Q226 214 222 182', hr: [221, 170, -95], mouth: 'M110 148 Q120 142 131 147', g: [5, -6] },
+      encourage: { armL: 'M66 204 Q34 210 14 194', hl: [5, 186, -140], armR: 'M174 204 Q206 210 226 194', hr: [235, 186, -40], mouth: 'M102 142 Q120 156 138 142' },
+      sleepy: { ...L, ...R, mouth: 'M115 147 H125', shut: 'down' }
+    };
+    const m = M[mood] || M.idle;
+    const g = m.g || [Number(this.props.gx ?? 0), Number(this.props.gy ?? 0)];
+    const shut = !!m.shut || this.state.blink, up = m.shut === 'up', r = this.state.rot;
+    const at = (h) => `translate(${h[0]} ${h[1]}) rotate(${h[2]})`;
+    return {
+      armL: m.armL, armR: m.armR, handL: at(m.hl), handR: at(m.hr),
+      cogBig: BIG, cogA: A, cogB: B,
+      earL: `translate(36 108) rotate(${r / 2})`, earR: `translate(204 108) rotate(${-r / 2})`,
+      c1: `translate(153 206) rotate(${r})`, c2: `translate(153 231) rotate(${22.5 - r * 1.25})`,
+      mouth: m.mouth, mouthFill: m.fill ? '#E5533D' : 'none',
+      eyesOpen: shut ? 0 : 1, eyesShut: shut ? 1 : 0,
+      shutL: up ? 'M77 109 Q88 95 99 109' : 'M77 104 Q88 113 99 104',
+      shutR: up ? 'M141 109 Q152 95 163 109' : 'M141 104 Q152 113 163 104',
+      plx: 88 + g[0], prx: 152 + g[0], py: 104 + g[1], hlx: 91 + g[0], hrx: 155 + g[0], hy: 100 + g[1],
+      lamp: mood === 'sleepy' ? '#8FA6B5' : mood === 'cheer' ? '#FFD23F' : '#E5533D',
+      letter: this.props.letter ?? 'T'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+package-lock.json
+docs/
+android/
+ios/
+dist/
+.expo/
+.reviews/
