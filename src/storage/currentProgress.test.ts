@@ -81,3 +81,10 @@ test('a failed save does not reject, and the next one saves everything', async (
   expect(Object.keys((await loadProgress()).glyphs)).toEqual(['I', 'T']);
   warn.mockRestore();
 });
+
+test('a counted number is saved once and leaves the rest alone', async () => {
+  await saveProgress(saved);
+  await startApp().finishNumber(3);
+  await startApp().finishNumber(3);
+  expect(await loadProgress()).toEqual({ ...saved, numbers: [3] });
+});
