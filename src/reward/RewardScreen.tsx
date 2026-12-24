@@ -6,7 +6,6 @@ import {
   useReducedMotion,
   useSharedValue,
 } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Timo } from '../timo/Timo';
 import type { Glyph, Point } from '../types';
@@ -32,8 +31,6 @@ export function RewardScreen({ glyph, ink, says, onNext, onLeave }: Props) {
   const word = glyph.words[0];
   const window = useWindowDimensions();
   const stretch = [{ scaleX: window.width / 1280 }, { scaleY: window.height / 800 }];
-  // The navigation bar lies over the bottom of the window.
-  const bottom = useSafeAreaInsets().bottom + 12;
 
   const still = useReducedMotion();
   const ms = useSharedValue(0);
@@ -65,7 +62,7 @@ export function RewardScreen({ glyph, ink, says, onNext, onLeave }: Props) {
         <Timo mood="cheer" letter={glyph.id} />
       </View>
 
-      <View style={[styles.main, { bottom }]}>
+      <View style={styles.main}>
         {picture && (
           <Canvas style={styles.picture} onSize={size}>
             <Group transform={fit}>
@@ -136,6 +133,7 @@ const styles = StyleSheet.create({
     left: 480,
     right: 80,
     top: 64,
+    bottom: 72, // the navigation bar covers 60 when it is shown
     justifyContent: 'center',
     gap: 12,
   },

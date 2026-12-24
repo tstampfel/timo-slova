@@ -24,9 +24,6 @@ jest.mock('react-native-reanimated', () => ({
   useReducedMotion: () => false,
   useSharedValue: jest.fn(),
 }));
-jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ bottom: 48 }),
-}));
 
 const glyph = (id: string, word: string): Glyph => ({
   id,
