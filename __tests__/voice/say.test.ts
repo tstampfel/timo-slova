@@ -70,6 +70,43 @@ test('without a recording, speaks the text with the Croatian voice', async () =>
   });
 });
 
+test('a recorded-only line without a recording makes no speech call', async () => {
+  await voice.say('sound-t');
+  expect(Speech.speak).not.toHaveBeenCalled();
+});
+
+test('a recorded-only line plays its recording', async () => {
+  mockRecordings.set('sound-t', [7]);
+  await voice.say('sound-t');
+  expect(mockCalls.slice(-2)).toEqual(['load 7', 'play']);
+});
+
+test('"T kao TORTA!" is read as the word only, even when sound-t is recorded', async () => {
+  await voice.say('word-torta');
+  mockRecordings.set('sound-t', [7]);
+  await voice.say('word-torta');
+  expect(mockCalls.filter((call) => /^(speak|load)/.test(call))).toEqual([
+    'speak Torta!',
+    'speak Torta!',
+  ]);
+});
+
+test('"T kao TORTA!" plays its own recording', async () => {
+  mockRecordings.set('word-torta', [7]);
+  await voice.say('word-torta');
+  expect(mockCalls.slice(-2)).toEqual(['load 7', 'play']);
+  expect(Speech.speak).not.toHaveBeenCalled();
+});
+
+test('vowel words are read in full, in normal spelling', async () => {
+  await voice.say('word-iglu');
+  await voice.say('word-oko');
+  expect(mockCalls.filter((call) => call.startsWith('speak'))).toEqual([
+    'speak I kao iglu!',
+    'speak O kao oko!',
+  ]);
+});
+
 test.each([
   ['no Croatian voice', async () => [english]],
   [

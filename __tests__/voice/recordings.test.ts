@@ -45,5 +45,14 @@ test('line IDs stay different as Android resource names', () => {
 });
 
 test('every line has a text', () => {
-  for (const text of Object.values(voiceLines)) expect(text.trim()).not.toBe('');
+  for (const { text } of Object.values(voiceLines)) expect(text.trim()).not.toBe('');
+});
+
+// The tablet voice may read a bare consonant as the letter name, and capitals letter by letter.
+test('the tablet voice never gets a bare consonant or a word in capitals', () => {
+  for (const { text, spoken = text, recordedOnly } of Object.values(voiceLines)) {
+    if (recordedOnly) continue;
+    expect(spoken).not.toMatch(/^[^aeiou\s]+(\s|$)/i);
+    expect(spoken).not.toMatch(/\p{Lu}{2}/u);
+  }
 });

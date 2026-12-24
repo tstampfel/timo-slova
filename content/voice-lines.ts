@@ -2,50 +2,58 @@
 // Avoid forms that only fit a boy or a girl ("Uspio si", "sam").
 // IDs are plain a-z, 0-9 and '-', because recording folders are named after them
 // (see src/voice/recordings.ts).
-export const voiceLines: Record<string, string> = {
+export type VoiceLine = {
+  text: string; // as shown on screen
+  spoken?: string; // for the tablet voice, when it should not read `text`
+  recordedOnly?: true; // the tablet voice never says it, so it is silent until recorded
+};
+
+// The tablet voice may read a bare consonant as the letter name ("te" for T), and capitals
+// letter by letter. So consonant sounds are recordedOnly, and words get a `spoken` text.
+export const voiceLines: Record<string, VoiceLine> = {
   // Start of each step
-  'step-watch': 'Gledaj kako ja pišem!',
-  'step-trace': 'Kreni od žute točke!',
-  'step-help': 'Sad s manje pomoći!',
-  'step-alone': 'Sad bez pomoći!',
-  'your-turn': 'Sad ti!',
+  'step-watch': { text: 'Gledaj kako ja pišem!' },
+  'step-trace': { text: 'Kreni od žute točke!' },
+  'step-help': { text: 'Sad s manje pomoći!' },
+  'step-alone': { text: 'Sad bez pomoći!' },
+  'your-turn': { text: 'Sad ti!' },
 
   // A stroke went well
-  bravo: 'Bravo!',
-  great: 'Odlično!',
-  super: 'Super!',
-  'one-more': 'Još jedna!',
+  bravo: { text: 'Bravo!' },
+  great: { text: 'Odlično!' },
+  super: { text: 'Super!' },
+  'one-more': { text: 'Još jedna!' },
 
   // Help after a miss
-  'help-start': 'Kreni od žute točke!',
-  'help-direction': 'Kreni s druge strane!',
-  'help-shape': 'Skoro! Probaj još jednom.',
-  'help-coverage': 'Još malo, do kraja!',
-  'help-together': 'Idemo zajedno!',
+  'help-start': { text: 'Kreni od žute točke!' },
+  'help-direction': { text: 'Kreni s druge strane!' },
+  'help-shape': { text: 'Skoro! Probaj još jednom.' },
+  'help-coverage': { text: 'Još malo, do kraja!' },
+  'help-together': { text: 'Idemo zajedno!' },
 
   // End of a letter
-  'letter-done': 'Bravo!',
+  'letter-done': { text: 'Bravo!' },
 
   // Sounds, not letter names
-  'sound-i': 'Iii',
-  'sound-t': 'Ttt',
-  'sound-o': 'Ooo',
+  'sound-i': { text: 'Iii' },
+  'sound-t': { text: 'Ttt', recordedOnly: true },
+  'sound-o': { text: 'Ooo' },
 
   // A finished letter turns into a word
-  'word-iglu': 'I kao IGLU!',
-  'word-torta': 'T kao TORTA!',
-  'word-oko': 'O kao OKO!',
+  'word-iglu': { text: 'I kao IGLU!', spoken: 'I kao iglu!' },
+  'word-torta': { text: 'T kao TORTA!', spoken: 'Torta!' },
+  'word-oko': { text: 'O kao OKO!', spoken: 'O kao oko!' },
 
   // Numbers
-  'number-0': 'nula',
-  'number-1': 'jedan',
-  'number-2': 'dva',
-  'number-3': 'tri',
-  'number-4': 'četiri',
-  'number-5': 'pet',
-  'number-6': 'šest',
-  'number-7': 'sedam',
-  'number-8': 'osam',
-  'number-9': 'devet',
-  'number-10': 'deset',
+  'number-0': { text: 'nula' },
+  'number-1': { text: 'jedan' },
+  'number-2': { text: 'dva' },
+  'number-3': { text: 'tri' },
+  'number-4': { text: 'četiri' },
+  'number-5': { text: 'pet' },
+  'number-6': { text: 'šest' },
+  'number-7': { text: 'sedam' },
+  'number-8': { text: 'osam' },
+  'number-9': { text: 'devet' },
+  'number-10': { text: 'deset' },
 };

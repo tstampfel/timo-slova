@@ -21,9 +21,10 @@ export async function say(id: string): Promise<void> {
   try {
     stop();
     const sources = recordings.get(id);
+    const line = voiceLines[id];
     if (sources) play(id, sources);
-    else if (voiceLines[id]) await speak(voiceLines[id]);
-    else console.warn(`Unknown voice line: ${id}`);
+    else if (!line) console.warn(`Unknown voice line: ${id}`);
+    else if (!line.recordedOnly) await speak(line.spoken ?? line.text);
   } catch (error) {
     console.warn(`Could not say ${id}`, error);
   }
