@@ -31,7 +31,7 @@ The installed app works without the laptop. No store, EAS or Expo account is nee
 3. Check that `adb devices` lists it as `device`.
 4. Run `npm run install:device` and pick the device.
 
-The first build is slow; later ones are faster. Run the same command to update the app. Do not uninstall it first, because that deletes saved progress.
+The first build is slow; later ones are faster. Run the same command to update the app, also after adding or replacing voice recordings. Do not uninstall it first, because that deletes saved progress.
 
 ## Checks
 

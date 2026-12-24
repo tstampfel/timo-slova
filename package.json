@@ -10,7 +10,7 @@
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "install:device": "expo run:android --variant release --device"
+    "install:device": "rm -rf android/app/build/generated/*/react && expo run:android --variant release --device"
   },
   "dependencies": {
     "@expo-google-fonts/baloo-2": "^0.4.2",

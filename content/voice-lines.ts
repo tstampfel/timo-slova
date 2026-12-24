@@ -1,0 +1,59 @@
+// What Timo says, by line ID. The owner checks these texts.
+// Avoid forms that only fit a boy or a girl ("Uspio si", "sam").
+// IDs are plain a-z, 0-9 and '-', because recording folders are named after them
+// (see src/voice/recordings.ts).
+export type VoiceLine = {
+  text: string; // as shown on screen
+  spoken?: string; // for the tablet voice, when it should not read `text`
+  recordedOnly?: true; // the tablet voice never says it, so it is silent until recorded
+};
+
+// The tablet voice may read a bare consonant as the letter name ("te" for T), and capitals
+// letter by letter. So consonant sounds are recordedOnly, and words get a `spoken` text.
+export const voiceLines: Record<string, VoiceLine> = {
+  // Start of each step
+  'step-watch': { text: 'Gledaj kako ja pišem!' },
+  'step-trace': { text: 'Kreni od žute točke!' },
+  'step-help': { text: 'Sad s manje pomoći!' },
+  'step-alone': { text: 'Sad bez pomoći!' },
+  'your-turn': { text: 'Sad ti!' },
+
+  // A stroke went well
+  bravo: { text: 'Bravo!' },
+  great: { text: 'Odlično!' },
+  super: { text: 'Super!' },
+  'one-more': { text: 'Još jedna crta!' },
+
+  // Help after a miss
+  'help-start': { text: 'Kreni od žute točke!' },
+  'help-direction': { text: 'Kreni na drugu stranu!' },
+  'help-shape': { text: 'Skoro! Probaj još jednom.' },
+  'help-coverage': { text: 'Još malo, do kraja!' },
+  'help-together': { text: 'Idemo zajedno!' },
+
+  // End of a letter
+  'letter-done': { text: 'Bravo!' },
+
+  // Sounds, not letter names
+  'sound-i': { text: 'Iii' },
+  'sound-t': { text: 'Ttt', recordedOnly: true },
+  'sound-o': { text: 'Ooo' },
+
+  // A finished letter turns into a word
+  'word-iglu': { text: 'I kao IGLU!', spoken: 'I kao iglu!' },
+  'word-torta': { text: 'T kao TORTA!', spoken: 'Torta!' },
+  'word-oko': { text: 'O kao OKO!', spoken: 'O kao oko!' },
+
+  // Numbers
+  'number-0': { text: 'nula' },
+  'number-1': { text: 'jedan' },
+  'number-2': { text: 'dva' },
+  'number-3': { text: 'tri' },
+  'number-4': { text: 'četiri' },
+  'number-5': { text: 'pet' },
+  'number-6': { text: 'šest' },
+  'number-7': { text: 'sedam' },
+  'number-8': { text: 'osam' },
+  'number-9': { text: 'devet' },
+  'number-10': { text: 'deset' },
+};
