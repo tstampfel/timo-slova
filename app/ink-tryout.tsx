@@ -18,7 +18,23 @@ const NO_TOUCHES: TouchReport = { touches: [], drawing: null, ignored: false };
 const PITCHES = [1, 0.6, 0.5];
 const SPEEDS = [1, 0.9, 0.85];
 const PHRASES = ['Kreni od žute točke!', 'Skoro! Probaj još jednom.', 'Torta!', 'četiri'];
-const VOWELS = ['Ooo', 'O', 'Oo', 'Iii', 'I', 'Ii'];
+const SOUND_SPEEDS = [1, 0.75, 0.5, 0.35];
+const VOWELS = ['I', 'O', 'A', 'E', 'U'];
+const CONSONANTS = ['T', 'M', 'S', 'L'];
+const SOUNDS = [
+  ...VOWELS.map((letter) => ({ letter, spellings: vowelSpellings(letter) })),
+  ...CONSONANTS.map((letter) => ({ letter, spellings: consonantSpellings(letter) })),
+];
+
+function vowelSpellings(letter: string) {
+  const small = letter.toLowerCase();
+  return [letter, letter + small, letter + small + small, `${letter}!`];
+}
+
+function consonantSpellings(letter: string) {
+  const small = letter.toLowerCase();
+  return [small, letter, small + small, letter + small, letter + small + small];
+}
 
 const toolName = (pen: boolean) => (pen ? 'olovka' : 'prst');
 
@@ -29,6 +45,7 @@ export default function InkTryoutScreen() {
   const [report, setReport] = useState(NO_TOUCHES);
   const [ignored, setIgnored] = useState(0);
   const [lastLine, setLastLine] = useState<string>();
+  const [showSounds, setShowSounds] = useState(true);
   const tool = useRef<string>(undefined); // of the last touch that drew
 
   const onTouches = (next: TouchReport) => {
@@ -56,6 +73,10 @@ export default function InkTryoutScreen() {
         <View style={styles.row}>
           <Button label="Natrag" onPress={() => router.back()} />
           <Button label="Obriši" onPress={clear} />
+          <Button
+            label={showSounds ? 'Pisanje' : 'Glasovi'}
+            onPress={() => setShowSounds(!showSounds)}
+          />
         </View>
         <View>
           <Text style={styles.text}>Zadnja crta: {lastLine ?? 'nema'}</Text>
@@ -70,11 +91,58 @@ export default function InkTryoutScreen() {
         </View>
         <VoiceTest />
       </View>
-      <View style={styles.card}>
-        <View style={[styles.line, { top: SQUARE.top - 2 }]} />
-        <View style={[styles.line, { top: SQUARE.top + SQUARE.side - 2 }]} />
-        <WritingCanvas key={canvasKey} lines={lines} onLine={onLine} onTouches={onTouches} />
-      </View>
+      {showSounds ? (
+        <SoundTest />
+      ) : (
+        <View style={styles.card}>
+          <View style={[styles.line, { top: SQUARE.top - 2 }]} />
+          <View style={[styles.line, { top: SQUARE.top + SQUARE.side - 2 }]} />
+          <WritingCanvas key={canvasKey} lines={lines} onLine={onLine} onTouches={onTouches} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+// The owner picks the spelling and the speed of each sound by ear (#39), with Timo's own voice.
+function SoundTest() {
+  const [speed, setSpeed] = useState(RATE);
+  const [last, setLast] = useState('ništa');
+
+  const speak = async (letter: string, text: string) => {
+    const choice = `${letter}: ${text}, ${speed}`;
+    setLast(choice);
+    try {
+      const voice = chooseVoice(await Speech.getAvailableVoicesAsync());
+      stop(); // after the wait, so quick taps do not queue up
+      if (!voice) return setLast(`${choice} (nema hrvatskog glasa)`);
+      Speech.speak(text, { language: 'hr', voice, pitch: PITCH, rate: speed });
+    } catch {
+      setLast(`${choice} (glas ne radi)`);
+    }
+  };
+
+  return (
+    <View style={styles.sounds}>
+      <Choice label="Brzina" options={SOUND_SPEEDS} value={speed} onChange={setSpeed} big />
+      <Text style={styles.last}>Zadnje: {last}</Text>
+      <ScrollView contentContainerStyle={styles.letters}>
+        {SOUNDS.map(({ letter, spellings }) => (
+          <View key={letter} style={styles.letter}>
+            <Text style={styles.letterName}>{letter}</Text>
+            {spellings.map((text) => (
+              <Pressable
+                key={text}
+                accessibilityRole="button"
+                onPress={() => speak(letter, text)}
+                style={[styles.spelling, last.startsWith(`${letter}: ${text},`) && styles.chosen]}
+              >
+                <Text style={styles.spellingText}>{text}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ))}
+      </ScrollView>
     </View>
   );
 }
@@ -107,20 +175,18 @@ function VoiceTest() {
 
   return (
     <ScrollView style={styles.voices} contentContainerStyle={styles.voicesContent}>
-      {[PHRASES, VOWELS].map((texts) => (
-        <View key={texts[0]} style={styles.samples}>
-          {texts.map((text) => (
-            <Pressable
-              key={text}
-              accessibilityRole="button"
-              onPress={() => speak(text, current)}
-              style={styles.sample}
-            >
-              <Text style={styles.sampleText}>{text}</Text>
-            </Pressable>
-          ))}
-        </View>
-      ))}
+      <View style={styles.samples}>
+        {PHRASES.map((text) => (
+          <Pressable
+            key={text}
+            accessibilityRole="button"
+            onPress={() => speak(text, current)}
+            style={styles.sample}
+          >
+            <Text style={styles.sampleText}>{text}</Text>
+          </Pressable>
+        ))}
+      </View>
       <Choice label="Visina" options={PITCHES} value={pitch} onChange={setPitch} />
       <Choice label="Brzina" options={SPEEDS} value={speed} onChange={setSpeed} />
       <Text style={styles.text}>Hrvatski glasovi (dodirni za probu):</Text>
@@ -154,9 +220,10 @@ type ChoiceProps = {
   options: number[];
   value: number;
   onChange: (option: number) => void;
+  big?: boolean;
 };
 
-function Choice({ label, options, value, onChange }: ChoiceProps) {
+function Choice({ label, options, value, onChange, big }: ChoiceProps) {
   return (
     <View style={styles.row}>
       <Text style={[styles.text, styles.choiceLabel]}>{label}</Text>
@@ -166,9 +233,9 @@ function Choice({ label, options, value, onChange }: ChoiceProps) {
           accessibilityRole="button"
           accessibilityState={{ selected: option === value }}
           onPress={() => onChange(option)}
-          style={[styles.choice, option === value && styles.chosen]}
+          style={[styles.choice, big && styles.bigChoice, option === value && styles.chosen]}
         >
-          <Text style={styles.text}>{String(option).replace('.', ',')}</Text>
+          <Text style={big ? styles.last : styles.text}>{option}</Text>
         </Pressable>
       ))}
     </View>
@@ -212,9 +279,17 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: '#FFFFFF',
   },
+  bigChoice: { minWidth: 136, paddingVertical: 12 },
   chosen: { backgroundColor: '#FFC533' },
   button: { padding: 16, borderRadius: 24, backgroundColor: '#12304A' },
   buttonText: { fontSize: 22, color: '#FFFFFF', textAlign: 'center' },
   card: { ...CARD, borderRadius: 44, backgroundColor: '#FFFFFF' },
+  sounds: { ...CARD, gap: 12 },
+  last: { fontSize: 32, lineHeight: 44, color: '#12304A' },
+  letters: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, paddingBottom: 16 },
+  letter: { width: 256, padding: 16, gap: 12, borderRadius: 24, backgroundColor: '#FFFFFF' },
+  letterName: { fontSize: 32, lineHeight: 40, color: '#12304A', textAlign: 'center' },
+  spelling: { paddingVertical: 14, borderRadius: 20, backgroundColor: '#BFE4F2' },
+  spellingText: { fontSize: 32, lineHeight: 40, color: '#12304A', textAlign: 'center' },
   line: { position: 'absolute', left: 48, right: 48, height: 4, backgroundColor: '#8CB9D6' },
 });
