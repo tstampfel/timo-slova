@@ -95,6 +95,36 @@ test.each<[string, Point[], Stroke]>([
   expect(check(pen, stroke)).toEqual(miss('coverage'));
 });
 
+// An accent is about as long as the tolerance, so it needs a stricter check than a long stroke.
+describe('short accent', () => {
+  test('accepts a slightly shaky one', () => {
+    expect(check([p(52, 12), p(54, 5), p(58, 5), p(62, 1)], accent)).toEqual(ok);
+  });
+
+  test.each<[string, Point[], StrokeResult]>([
+    ['the opposite slant', [p(50, 2), p(60, 10)], miss('start')],
+    [
+      'a scribble on the spot',
+      Array.from({ length: 13 }, (_, i) => p(i % 2 ? 54 : 52, 8)),
+      miss('coverage'),
+    ],
+  ])('rejects %s', (_name, pen, result) => {
+    expect(check(pen, accent)).toEqual(result);
+  });
+});
+
+describe('pen outside the writing box', () => {
+  const leftEdge: Stroke = { path: 'M0 10 V90' };
+
+  test('accepts a line slightly outside', () => {
+    expect(check([p(-8, 10), p(-8, 90)], leftEdge)).toEqual(ok);
+  });
+
+  test('measures from the real position, not from the edge', () => {
+    expect(check([p(-13, 10), p(-13, 90)], leftEdge)).toEqual(miss('start'));
+  });
+});
+
 describe('almost nothing drawn', () => {
   test.each([line, corner, curve, circle, accent])('on $path', (stroke) => {
     const [, x, y] = stroke.path.match(/M(\d+) (\d+)/)!.map(Number);

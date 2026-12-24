@@ -5,10 +5,14 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /**
  * Compares one pen line with the one expected stroke.
- * `tolerance` is how far the pen may stray, in writing box units (the box is 100 wide).
+ * `maxTolerance` is how far the pen may stray, in writing box units (the box is 100 wide).
+ * Strokes shorter than twice the tolerance, such as accents, get half their own length instead.
+ * Otherwise every line near them would pass.
  */
-export function checkStroke(pen: Point[], stroke: Stroke, tolerance: number): StrokeResult {
+export function checkStroke(pen: Point[], stroke: Stroke, maxTolerance: number): StrokeResult {
   const path = pathToPoints(stroke.path);
+  const length = lineLength(path);
+  const tolerance = Math.min(maxTolerance, length / 2);
   if (pen.length === 0) return { ok: false, why: 'coverage' };
 
   const drawn = resample(pen);
@@ -16,8 +20,8 @@ export function checkStroke(pen: Point[], stroke: Stroke, tolerance: number): St
   const forward = gaps(drawn, expected);
   const backward = gaps(drawn, [...expected].reverse());
   const last = expected.length - 1;
-  // Without this a tap would pass as a stroke that is shorter than the tolerance.
-  const longEnough = lineLength(pen) >= lineLength(path) / 2;
+  // Without this a tap in the middle of a short stroke would pass.
+  const longEnough = lineLength(pen) >= length / 2;
 
   // Drawn completely, but from end to start.
   if (longEnough && backward[last] <= tolerance && backward[last] < forward[last]) {
