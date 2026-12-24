@@ -77,10 +77,12 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 ```
 app/            screens: start, letters map, numbers map, lesson, word, count
 src/engine/     lesson steps, next-glyph rule
+src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
 src/timo/       robot drawing and moods
 src/canvas/     ink, guides, sparks
 src/voice/      line lookup and playback
+src/storage/    saved progress
 content/        letters, numbers, words, voice lines
 assets/         pictures; assets/voice/ is git-ignored
 docs/           this file and the designs
