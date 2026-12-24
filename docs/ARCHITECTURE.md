@@ -132,6 +132,8 @@ export type Progress = {
 
 The start state has `missesPerStroke` filled with one 0 per stroke, so its length is the stroke count. A glyph returns next session if any entry is 4 or more.
 
+0-100 is a square centred in the writing card. Points may fall outside it.
+
 ## Stroke checker rules
 
 - Resample the pen line to 32 evenly spaced points and compare with the expected stroke.
@@ -142,6 +144,8 @@ The start state has `missesPerStroke` filled with one 0 per stroke, so its lengt
 ## Voice
 
 Line IDs map to a text and one or more recordings; never play the same version twice in a row. A build script (later) trims, levels and slightly pitches the recordings and saves a loudness curve that drives Timo's mouth.
+
+Lines avoid forms that only fit a boy or a girl.
 
 ## Not final
 
