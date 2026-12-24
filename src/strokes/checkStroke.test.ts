@@ -273,9 +273,24 @@ describe('small marks', () => {
     expect(checkStroke(pen, stroke, 16)).toEqual(result);
   });
 
-  test('a stroke of 40 units or more keeps the whole tolerance', () => {
-    const moved = [p(10, 60), p(50, 60)];
-    expect(check(moved, { path: 'M10 50 H50' })).toEqual(ok);
-    expect(check(moved, { path: 'M10 50 H49' })).toEqual(miss('start'));
+  // The short bars of A, E and F.
+  test.each(['M28 60 H72', 'M28 0 H72', 'M28 46 H68', 'M28 100 H76', 'M28 0 H74', 'M28 46 H70'])(
+    'the short letter bar %s is checked closely too',
+    (path) => {
+      const [from, to] = pathToPoints(path);
+      const [x, y, length] = [from.x, from.y, to.x - from.x];
+      const at = (...points: [number, number][]) => points.map(([dx, dy]) => p(x + dx, y + dy));
+      const middleHalf = at([length / 4, 0], [length * 0.75, 0]);
+      expect(check(middleHalf, { path })).toEqual(miss('coverage'));
+      expect(check(at([0, -10], [length / 2, 10], [length, -10]), { path })).toEqual(miss('shape'));
+      expect(check(at([0, 5], [length / 2, -3], [length, 4]), { path })).toEqual(ok);
+      expect(check(at([3, 8], [length + 3, 8]), { path })).toEqual(ok);
+    },
+  );
+
+  test('a stroke of 50 units or more keeps the whole tolerance', () => {
+    const moved = [p(10, 61), p(60, 61)];
+    expect(check(moved, { path: 'M10 50 H60' })).toEqual(ok);
+    expect(check(moved, { path: 'M10 50 H59' })).toEqual(miss('start'));
   });
 });
