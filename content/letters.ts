@@ -99,4 +99,39 @@ export const letters: Glyph[] = [
     strokes: [{ path: 'M28 0 V100 H76' }], // down, then right without lifting
     words: ['LOPTA'],
   },
+  {
+    id: 'N',
+    kind: 'letter',
+    sound: 'sound-n',
+    strokes: [
+      { path: 'M20 0 V100' }, // the left side, down
+      { path: 'M20 0 L80 100 V0' }, // from the same start: down to the right, then up
+    ],
+    words: ['NOS'],
+  },
+  {
+    id: 'V',
+    kind: 'letter',
+    sound: 'sound-v',
+    strokes: [{ path: 'M18 0 L50 100 L82 0' }], // down, then up without lifting
+    words: ['VLAK'],
+  },
+  {
+    id: 'K',
+    kind: 'letter',
+    sound: 'sound-k',
+    strokes: [
+      { path: 'M24 0 V100' }, // down
+      { path: 'M74 0 L24 50' }, // from the top right, in to the middle
+      { path: 'M37 37 L83 100' }, // from that line, down to the right
+    ],
+    words: ['KUĆA'],
+  },
+  {
+    id: 'J',
+    kind: 'letter',
+    sound: 'sound-j',
+    strokes: [{ path: 'M62 0 V96 C62 109 54 115 40 115' }], // down below the bottom line, then to the left
+    words: ['JABUKA'],
+  },
 ];
