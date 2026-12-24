@@ -5,11 +5,12 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { RATE } from '../content/voice-lines';
 import { writingSquare } from '../src/canvas/ink';
 import { type TouchReport, WritingCanvas } from '../src/canvas/WritingCanvas';
 import type { Point } from '../src/types';
 import { stop } from '../src/voice';
-import { chooseVoice, isOffline, PITCH, RATE } from '../src/voice/tabletVoice';
+import { chooseVoice, isOffline, PITCH } from '../src/voice/tabletVoice';
 
 const CARD = { width: 808, height: 648 }; // from docs/design/Main.dc.html
 const SQUARE = writingSquare(CARD);
@@ -19,6 +20,8 @@ const PITCHES = [1, 0.6, 0.5];
 const SPEEDS = [1, 0.9, 0.85];
 const PHRASES = ['Kreni od žute točke!', 'Skoro! Probaj još jednom.', 'Torta!', 'četiri'];
 const SOUND_SPEEDS = [1, 0.75, 0.5, 0.35];
+const LINE_SPEEDS = [1, 0.9, 0.8, 0.7];
+const LINES = ['I kao iglu!', 'O kao oko!', 'Torta!', 'Bravo!', 'Kreni od žute točke!'];
 const VOWELS = ['I', 'O', 'A', 'E', 'U'];
 const CONSONANTS = ['T', 'M', 'S', 'L'];
 const SOUNDS = [
@@ -28,7 +31,9 @@ const SOUNDS = [
 
 function vowelSpellings(letter: string) {
   const small = letter.toLowerCase();
-  return [letter, letter + small, letter + small + small, `${letter}!`];
+  const long = letter + small + small;
+  // "!" may be spoken with more stress, so louder.
+  return [letter, letter + small, long, long + small, `${letter}!`, `${long}!`];
 }
 
 function consonantSpellings(letter: string) {
@@ -104,42 +109,60 @@ export default function InkTryoutScreen() {
   );
 }
 
-// The owner picks the spelling and the speed of each sound by ear (#39), with Timo's own voice.
+// The owner picks the spelling and speed of each sound, and the speed of whole lines, by ear (#39).
+// There is no choice of volume: Android already speaks at the highest one, 1, unless told otherwise.
 function SoundTest() {
-  const [speed, setSpeed] = useState(RATE);
+  const [soundSpeed, setSoundSpeed] = useState(RATE);
+  const [lineSpeed, setLineSpeed] = useState(RATE);
   const [last, setLast] = useState('ništa');
 
-  const speak = async (letter: string, text: string) => {
-    const choice = `${letter}: ${text}, ${speed}`;
+  const speak = async (group: string, text: string, rate: number) => {
+    const choice = `${group}: ${text}, ${rate}`;
     setLast(choice);
     try {
       const voice = chooseVoice(await Speech.getAvailableVoicesAsync());
       stop(); // after the wait, so quick taps do not queue up
       if (!voice) return setLast(`${choice} (nema hrvatskog glasa)`);
-      Speech.speak(text, { language: 'hr', voice, pitch: PITCH, rate: speed });
+      Speech.speak(text, { language: 'hr', voice, pitch: PITCH, rate });
     } catch {
       setLast(`${choice} (glas ne radi)`);
     }
   };
 
+  const sample = (group: string, text: string, rate: number) => (
+    <Pressable
+      key={text}
+      accessibilityRole="button"
+      onPress={() => speak(group, text, rate)}
+      style={[styles.spelling, last.startsWith(`${group}: ${text},`) && styles.chosen]}
+    >
+      <Text style={styles.spellingText}>{text}</Text>
+    </Pressable>
+  );
+
   return (
     <View style={styles.sounds}>
-      <Choice label="Brzina" options={SOUND_SPEEDS} value={speed} onChange={setSpeed} big />
+      <Choice
+        label="Glasovi"
+        options={SOUND_SPEEDS}
+        value={soundSpeed}
+        onChange={setSoundSpeed}
+        big
+      />
+      <Choice
+        label="Rečenice"
+        options={LINE_SPEEDS}
+        value={lineSpeed}
+        onChange={setLineSpeed}
+        big
+      />
       <Text style={styles.last}>Zadnje: {last}</Text>
       <ScrollView contentContainerStyle={styles.letters}>
+        <View style={styles.lines}>{LINES.map((text) => sample('Rečenica', text, lineSpeed))}</View>
         {SOUNDS.map(({ letter, spellings }) => (
           <View key={letter} style={styles.letter}>
             <Text style={styles.letterName}>{letter}</Text>
-            {spellings.map((text) => (
-              <Pressable
-                key={text}
-                accessibilityRole="button"
-                onPress={() => speak(letter, text)}
-                style={[styles.spelling, last.startsWith(`${letter}: ${text},`) && styles.chosen]}
-              >
-                <Text style={styles.spellingText}>{text}</Text>
-              </Pressable>
-            ))}
+            {spellings.map((text) => sample(letter, text, soundSpeed))}
           </View>
         ))}
       </ScrollView>
@@ -226,7 +249,7 @@ type ChoiceProps = {
 function Choice({ label, options, value, onChange, big }: ChoiceProps) {
   return (
     <View style={styles.row}>
-      <Text style={[styles.text, styles.choiceLabel]}>{label}</Text>
+      <Text style={[styles.text, styles.choiceLabel, big && styles.bigLabel]}>{label}</Text>
       {options.map((option) => (
         <Pressable
           key={option}
@@ -279,6 +302,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: '#FFFFFF',
   },
+  bigLabel: { width: 112, paddingVertical: 18 },
   bigChoice: { minWidth: 136, paddingVertical: 12 },
   chosen: { backgroundColor: '#FFC533' },
   button: { padding: 16, borderRadius: 24, backgroundColor: '#12304A' },
@@ -287,9 +311,23 @@ const styles = StyleSheet.create({
   sounds: { ...CARD, gap: 12 },
   last: { fontSize: 32, lineHeight: 44, color: '#12304A' },
   letters: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, paddingBottom: 16 },
+  lines: {
+    width: '100%',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    padding: 16,
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
+  },
   letter: { width: 256, padding: 16, gap: 12, borderRadius: 24, backgroundColor: '#FFFFFF' },
   letterName: { fontSize: 32, lineHeight: 40, color: '#12304A', textAlign: 'center' },
-  spelling: { paddingVertical: 14, borderRadius: 20, backgroundColor: '#BFE4F2' },
+  spelling: {
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    borderRadius: 20,
+    backgroundColor: '#BFE4F2',
+  },
   spellingText: { fontSize: 32, lineHeight: 40, color: '#12304A', textAlign: 'center' },
   line: { position: 'absolute', left: 48, right: 48, height: 4, backgroundColor: '#8CB9D6' },
 });
