@@ -55,13 +55,31 @@ export function RewardPicture({ picture, ink, ms, still }: PictureProps) {
   );
 }
 
-/** Straight from point to point, so the corners of a letter that Timo helped with stay sharp. */
+/** Rounded like the ink on the writing card, but a real corner, such as in L, stays sharp. */
 export function inkPath(line: Point[], { x, y, width, height }: Picture['letter']): string {
-  const points = line.map((point) => {
-    const [left, top] = [x + (point.x * width) / 100, y + (point.y * height) / 100];
-    return `${left.toFixed(2)} ${top.toFixed(2)}`;
-  });
-  return `M${points.join(' L')}`;
+  const points = line.map((point) => ({
+    x: x + (point.x * width) / 100,
+    y: y + (point.y * height) / 100,
+  }));
+  const at = (point: Point) => `${point.x.toFixed(2)} ${point.y.toFixed(2)}`;
+  const middle = (a: Point, b: Point) => at({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+
+  let path = `M${at(points[0])}`;
+  for (let i = 1; i < points.length - 1; i++) {
+    const [before, point, after] = points.slice(i - 1, i + 2);
+    path += isCorner(before, point, after)
+      ? ` L${at(point)}`
+      : ` L${middle(before, point)} Q${at(point)} ${middle(point, after)}`;
+  }
+  return `${path} L${at(points[points.length - 1])}`;
+}
+
+/** Turns by more than 45 degrees. */
+function isCorner(before: Point, point: Point, after: Point): boolean {
+  const [inX, inY] = [point.x - before.x, point.y - before.y];
+  const [outX, outY] = [after.x - point.x, after.y - point.y];
+  const turn = Math.atan2(inX * outY - inY * outX, inX * outX + inY * outY);
+  return Math.abs(turn) > Math.PI / 4;
 }
 
 function Parts({ parts, ms }: { parts: Part[]; ms: SharedValue<number> }) {

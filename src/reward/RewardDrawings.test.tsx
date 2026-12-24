@@ -42,8 +42,8 @@ const APPROVED: Record<string, [stroke: string, inPicture: string][]> = {
   ],
   O: [
     [
-      'M50 0 C28 0 10 22 10 50 C10 78 28 100 50 100 C72 100 90 78 90 50 C90 22 72 0 50 0',
-      'M180 60 A108 126 0 0 0 180 312 A108 126 0 0 0 180 60',
+      'M78.3 14.6 C62.7 -4.9 37.3 -4.9 21.7 14.6 C6.1 34.1 6.1 65.9 21.7 85.4 C37.3 104.9 62.7 104.9 78.3 85.4 C93.9 65.9 93.9 34.1 78.3 14.6',
+      'M256.4 96.9 A108 126 0 1 0 256.4 275.1 A108 126 0 0 0 256.4 96.9',
     ],
   ],
   A: [
@@ -53,7 +53,9 @@ const APPROVED: Record<string, [stroke: string, inPicture: string][]> = {
   ],
   M: [
     ['M20 0 L4 100', 'M117 48 L83 250'],
-    ['M20 0 L50 100 L80 0 L96 100', 'M117 48 L180 250 L243 48 L277 250'],
+    ['M20 0 L50 100', 'M117 48 L180 250'],
+    ['M80 0 L50 100', 'M243 48 L180 250'],
+    ['M80 0 L96 100', 'M243 48 L277 250'],
   ],
 };
 const ids = Object.keys(pictures);
@@ -112,6 +114,19 @@ test.each(ids)('%s: a well written letter lies on the approved one', (id) => {
     const gaps = drawn.map(({ x, y }, i) => Math.hypot(x - approved[i].x, y - approved[i].y));
     expect(Math.max(...gaps)).toBeLessThan(3);
   }
+});
+
+test('gentle turns of the ink are rounded and corners stay sharp', () => {
+  const place = { x: 0, y: 0, width: 100, height: 100 };
+  const path = (...points: [number, number][]) =>
+    inkPath(
+      points.map(([x, y]) => ({ x, y })),
+      place,
+    );
+  expect(path([0, 0], [20, 0], [40, 10])).toBe(
+    'M0.00 0.00 L10.00 0.00 Q20.00 0.00 30.00 5.00 L40.00 10.00',
+  );
+  expect(path([0, 0], [0, 80], [50, 80])).toBe('M0.00 0.00 L0.00 80.00 L50.00 80.00');
 });
 
 test.each(ids)('%s: the letter is alone at first, then the picture is around it', async (id) => {
