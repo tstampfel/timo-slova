@@ -78,9 +78,13 @@ const APPROVED: Record<string, [stroke: string, inPicture: string][]> = {
   L: [['M28 0 V100 H76', 'M92 34 V312 H296']],
   N: [
     ['M20 0 V100', 'M148 94 V214'],
-    ['M20 0 L80 100 V0', 'M148 94 L212 214 V94'],
+    ['M20 0 L80 100', 'M148 94 L212 214'],
+    ['M80 0 V100', 'M212 94 V214'],
   ],
-  V: [['M18 0 L50 100 L82 0', 'M112 136 L180 260 L248 136']],
+  V: [
+    ['M18 0 L50 100', 'M112 136 L180 260'],
+    ['M82 0 L50 100', 'M248 136 L180 260'],
+  ],
   K: [
     ['M24 0 V100', 'M102 170 V290'],
     ['M74 0 L24 50', 'M172 170 L102 230'],
@@ -229,6 +233,32 @@ async function paintedOnEdge(id: string, lines: Point[][], ms: number) {
   for (let y = 0; y < CANVAS.height; y++) edge.push(at(0, y)[3], at(CANVAS.width - 1, y)[3]);
   return Math.max(...edge);
 }
+
+// A point just outside the letter, which the ink covers when its part has moved the furthest.
+test.each([
+  ['U', 267, 278, 126], // tilted to the right
+  ['N', 1374, 148, 232], // stretched down
+  ['V', 597, 264, 137], // tilted to the right
+  ['J', 817, 124, 264], // swung to the left
+])('%s: the ink moves with the part it is on', async (id, ms, x, y) => {
+  expect((await drawPicture(id, 0)).at(x, y)).not.toEqual(INK);
+  expect((await drawPicture(id, ms)).at(x, y)).toEqual(INK);
+});
+
+test('the light edge of the J is around the ink, wherever it was written', async () => {
+  const EDGE = [255, 241, 196, 255];
+  const APPLE = [240, 112, 90, 255];
+  const drawJ = (left: number) => {
+    const lines = ink('J').map((line) => line.map(({ x, y }) => ({ x: x - left, y })));
+    return draw(<RewardPicture picture={pictures.J} ink={lines} ms={time(0)} still />);
+  };
+  const clean = await drawJ(0);
+  expect([clean.at(172, 160), clean.at(190, 160), clean.at(208, 160)]).toEqual([EDGE, INK, EDGE]);
+  // 15 units to the left are 31 in the picture.
+  const strayed = await drawJ(15);
+  expect([141, 159, 177].map((x) => strayed.at(x, 160))).toEqual([EDGE, INK, EDGE]);
+  expect(strayed.at(208, 160)).toEqual(APPLE);
+});
 
 test.each(ids)('%s stays inside its canvas while it moves', async (id) => {
   for (const ms of [1000, 1500, 2250, 2670, 3100]) {

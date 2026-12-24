@@ -39,8 +39,16 @@ export type Picture = {
   /**
    * Where the letter goes: the writing box, 0-100, is stretched over this. The child's own ink is
    * drawn here, so there is no letter among the parts. With `move` it moves like the part it is on.
+   * `edge` is a wider line under the ink.
    */
-  letter: { x: number; y: number; width: number; height: number; move?: Move };
+  letter: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    move?: Move;
+    edge?: { color: string; width: number };
+  };
   behind: Part[];
   inFront?: Part[]; // over the letter
 };
@@ -400,7 +408,15 @@ const kuca: Picture = {
 
 const appleSwing = rock(190, 34, 0.04, 520);
 const jabuka: Picture = {
-  letter: { x: 60.36, y: 34, width: 209.09, height: 201.74, move: appleSwing }, // the stalk
+  // The stalk.
+  letter: {
+    x: 60.36,
+    y: 34,
+    width: 209.09,
+    height: 201.74,
+    move: appleSwing,
+    edge: { color: '#FFF1C4', width: 42 },
+  },
   behind: [
     {
       move: appleSwing,
@@ -423,8 +439,6 @@ const jabuka: Picture = {
           ],
         },
         { path: 'M86 150 Q92 126 114 120', stroke: '#FFFFFF', width: 12 },
-        // The light edge of the letter.
-        { path: 'M190 34 V224 C190 252 174 266 144 266', stroke: '#FFF1C4', width: 42 },
       ],
     },
   ],
