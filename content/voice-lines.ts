@@ -5,6 +5,7 @@
 export type VoiceLine = {
   text: string; // as shown on screen
   spoken?: string; // for the tablet voice, when it should not read `text`
+  rate?: number; // speed of the tablet voice, only for single sounds; without it the normal speed
   recordedOnly?: true; // the tablet voice never says it, so it is silent until recorded
 };
 

@@ -1,6 +1,7 @@
 import { createAudioPlayer } from 'expo-audio';
 import * as Speech from 'expo-speech';
 
+import type * as LinesModule from '../../content/voice-lines';
 import type * as VoiceModule from '../../src/voice';
 
 const mockCalls: string[] = [];
@@ -46,6 +47,7 @@ const croatian = { identifier: 'hr-hr-x-hra-local', language: 'hr-HR' };
 const english = { identifier: 'en-us-x-iol-local', language: 'en-US' };
 
 let voice: typeof VoiceModule;
+let voiceLines: typeof LinesModule.voiceLines; // the ones this test's voice module reads
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -57,6 +59,7 @@ beforeEach(() => {
   // A fresh module per test: it remembers the player, the voice and the last recording.
   jest.isolateModules(() => {
     voice = jest.requireActual('../../src/voice');
+    ({ voiceLines } = jest.requireActual('../../content/voice-lines'));
   });
 });
 
@@ -101,6 +104,19 @@ test('every spoken line gets the normal pitch and rate', async () => {
   const options = jest.mocked(Speech.speak).mock.calls.map((call) => call[1]);
   expect(options).toHaveLength(3);
   for (const option of options) expect(option).toMatchObject({ pitch: 1, rate: 1 });
+});
+
+test('a sound with its own rate does not slow the next line', async () => {
+  voiceLines['sound-o'].rate = 0.5;
+  await voice.sayAll(['bravo', 'sound-o', 'sound-i', 'word-torta'], () => {});
+  const options = jest.mocked(Speech.speak).mock.calls.map((call) => call[1]);
+  expect(options.map((option) => option?.rate)).toEqual([1, 0.5, 1, 1]);
+  expect(options.map((option) => option?.pitch)).toEqual([1, 1, 1, 1]);
+});
+
+test('only single sounds may have their own rate', () => {
+  const withRate = Object.keys(voiceLines).filter((id) => voiceLines[id].rate !== undefined);
+  expect(withRate.filter((id) => !id.startsWith('sound-'))).toEqual([]);
 });
 
 test('a vowel sound is read as a single letter', async () => {

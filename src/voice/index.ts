@@ -1,7 +1,7 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import * as Speech from 'expo-speech';
 
-import { voiceLines } from '../../content/voice-lines';
+import { type VoiceLine, voiceLines } from '../../content/voice-lines';
 import { pickNext } from './pick';
 import { recordings } from './recordings';
 import { chooseVoice, PITCH, RATE } from './tabletVoice';
@@ -65,7 +65,7 @@ async function begin(id: string, end: () => void) {
   const sources = recordings.get(id);
   const line = voiceLines[id];
   if (sources) return play(id, sources, end);
-  if (line && !line.recordedOnly) return speak(line.spoken ?? line.text, end);
+  if (line && !line.recordedOnly) return speak(line, end);
   if (!line) console.warn(`Unknown voice line: ${id}`);
   end();
 }
@@ -80,7 +80,7 @@ function play(id: string, sources: number[], end: () => void) {
   player.play();
 }
 
-async function speak(text: string, end: () => void) {
+async function speak({ text, spoken, rate = RATE }: VoiceLine, end: () => void) {
   const line = current;
   const voices = await Speech.getAvailableVoicesAsync();
   // Without a Croatian voice Android would read the text with the device's own language.
@@ -88,12 +88,12 @@ async function speak(text: string, end: () => void) {
   if (line !== current) return;
   if (!voice) return end();
   // 'hr', not 'hr-HR': expo-speech rejects a region here and uses the device language.
-  Speech.speak(text, {
+  Speech.speak(spoken ?? text, {
     language: 'hr',
     voice,
     // On every call, because Android keeps the last values.
     pitch: PITCH,
-    rate: RATE,
+    rate,
     onDone: end,
     onStopped: end,
     onError: end,
