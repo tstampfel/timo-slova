@@ -1,4 +1,5 @@
 import { act, useEffect as mockUseEffect, useState as mockUseState } from 'react';
+import { BackHandler } from 'react-native';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
 import type { FrameInfo, SharedValue } from 'react-native-reanimated';
@@ -233,6 +234,21 @@ test.each([
     root = createRoot(); // for afterEach
   },
 );
+
+test('Android back hides the confetti too, and is left to the navigation', async () => {
+  const listen = jest.spyOn(BackHandler, 'addEventListener');
+  await show(glyph('I', 'IGLU'), undefined, 'big');
+  const onBack = listen.mock.calls[0][1] as () => boolean;
+  expect(mockHidden).toBe(false);
+  let taken: boolean | undefined;
+  await act(async () => {
+    taken = onBack();
+  });
+  expect(taken).toBe(false);
+  expect(onLeave).not.toHaveBeenCalled();
+  expect(mockHidden).toBe(true);
+  expect(mockClosed).not.toHaveBeenCalled();
+});
 
 test('closing the screen ends the confetti', async () => {
   await show(glyph('I', 'IGLU'));
