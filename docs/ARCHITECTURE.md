@@ -79,7 +79,7 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 | 3 | 10 | Count to ten and start Timo's machine |
 
 - 10 is written as the digits 1 and 0, each with only the last two steps, Pomozi and Sam. The finished 1 stays to the left of the 0. Then Timo says "Nula! Jedan i nula: deset!" and "Bravo!".
-- The yellow number on the map starts the whole session. A finished number is played alone.
+- The yellow number on the map, or a tap on Timo, starts the whole session. With no new number left there is no yellow one, and Timo starts the practice. A finished number is played alone.
 - The board has 5 pegs for 1-5 and 10 pegs for 6-10. Counting ends by itself at the right amount. Extra taps do nothing.
 - For 0 the board stays empty: "Nula! Nema nijednog kotačića."
 
