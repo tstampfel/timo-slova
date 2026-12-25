@@ -247,7 +247,7 @@ Without the dot, in Sam, the magic words and the games, the result should look l
 - The 0 of a 10 stands to the right of the finished 1. Its ink may touch the ink of the 1; only its centre line must not reach the centre line of the 1. If it does, it is like a letter that does not fit on the card.
 - A box that is too thin is a miss: at the size of the model, its shorter side is less than half of the model's and more than the tolerance too small. So an L needs about half of its foot.
 - A closed stroke (O, 0, 8) may start anywhere: the model is turned to begin at its point nearest to the pen. Where the 8 crosses itself the child may go on along either part.
-- The first line finds up to three places (`Place`, a move and a size) where the letter may be: the one of its own box; the same middle in the normal size, because a child often makes one line too short or too long; and the normal place. The last two count only if the first line fits them too, so the normal place is never more than 40 units away. What is right at the normal place is never refused.
+- The first line finds up to three places (`Place`, a move and a size) where the letter may be: the one of its own box; the same middle in the normal size, because a child often makes one line too short or too long; and the normal place. The last two count only if the first line fits them too, so the normal place is never more than 40 units away. What is right at the normal place is never refused, as long as the line fits on the card: a J written 20 units lower does not.
 - Every later line is good if it fits any of these places, each line by itself. Each letter of a word and each digit has its own places.
 
 **Direction and lines in one go**
@@ -287,7 +287,7 @@ The misses are counted for each line, and a good line sets them back to 0. A tou
 - A slanted I passes, up to about 20 degrees. A J passes for an I too, because its box is thinner than that of a slanted I.
 - A D in one go passes for an O, and a 5 in one go for an S. The corners are checked only where strokes are joined.
 - A P in one go is also the first two lines of a B or an R: then the other lines are still missing. The first three lines of an M can pass for an N.
-- A U whose right side stops at three quarters passes when it is drawn more than 1.2 times as big: it is then nearly as high as a U of the normal size.
+- A U whose right side stops at three quarters passes when it is drawn more than 1.2 times as big, because it is then nearly as high as a U of the normal size. It also passes at the normal size when it is written 5 to 15 units higher, because its right side then ends near the top line.
 - A shaky or slanted L can pass for the first of the two lines of U, and an LJ then for both, as when U had only these two lines. A V that goes back down on its right side can pass for the U that does.
 - A U that goes only a part of the way back down is a miss. So is one whose pen is lifted at half of the right side or higher: up to there it is a U that stops too early.
 - The right line of an H or an N, written first, counts as the left one, because a letter may start anywhere and the order stays. The left line is then a miss, and the help stands to the right.
