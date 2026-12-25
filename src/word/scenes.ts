@@ -1,4 +1,15 @@
-import { bounce, drift, flap, flash, hop, hopTwice, type Move, nod, rock } from '../reward/moves';
+import {
+  bounce,
+  drift,
+  flap,
+  flash,
+  hop,
+  hopTwice,
+  type Move,
+  nod,
+  rock,
+  twinkle,
+} from '../reward/moves';
 import type { Part } from '../reward/pictures';
 
 // What each word brings to life. Drawn by the owner, with final colours and line widths. At 0 ms
@@ -329,7 +340,19 @@ const flyIn: Move = {
   },
 };
 
-/** Turns as far as it rolls. The cross on the hub is not in the drawing: without it nobody sees it. */
+/** The cross on the hub is not in the drawing: without it nobody sees the wheel turn. */
+const wheelParts = (cx: number, cy: number, r: number, hub: number): Part[] => [
+  { path: circle(cx, cy, r), fill: OUTLINE },
+  { path: circle(cx, cy, hub), fill: '#C3D0D8' },
+  {
+    path: `M${cx - hub} ${cy} H${cx + hub} M${cx} ${cy - hub} V${cy + hub}`,
+    stroke: OUTLINE,
+    width: hub / 4,
+    cap: 'butt',
+  },
+];
+
+/** Turns as far as it rolls. */
 const wheel = (cx: number, cy: number, r: number, hub: number): Part => ({
   move: {
     origin: { x: cx, y: cy },
@@ -338,16 +361,7 @@ const wheel = (cx: number, cy: number, r: number, hub: number): Part => ({
       return { transform: [{ rotate: rideAt(ms) / r }] };
     },
   },
-  parts: [
-    { path: circle(cx, cy, r), fill: OUTLINE },
-    { path: circle(cx, cy, hub), fill: '#C3D0D8' },
-    {
-      path: `M${cx - hub} ${cy} H${cx + hub} M${cx} ${cy - hub} V${cy + hub}`,
-      stroke: OUTLINE,
-      width: hub / 4,
-      cap: 'butt',
-    },
-  ],
+  parts: wheelParts(cx, cy, r, hub),
 });
 
 const outlined = (path: string, fill: string): Part => ({ path, fill, stroke: OUTLINE, width: 5 });
@@ -487,19 +501,19 @@ const spout: Move = {
   },
 };
 
-/** Down and up again, never higher than it was drawn, or its belly would leave the water. */
-const swim: Move = {
+/** Down and up again, never higher than it was drawn: the belly of the whale stays in the water. */
+const swim = (depth: number): Move => ({
   at: (ms) => {
     'worklet';
-    return { transform: [{ translateY: 4 * (1 - Math.cos(ms / 600)) }] };
+    return { transform: [{ translateY: (depth / 2) * (1 - Math.cos(ms / 600)) }] };
   },
-};
+});
 
 const WHALE = '#7FB9DC';
 const SEA = '#2E8FC0';
 const kit: Part[] = [
   {
-    move: swim,
+    move: swim(8),
     parts: [
       {
         move: spout,
@@ -995,6 +1009,301 @@ const party: Part[] = [
   },
 ];
 
+const FLY = '#5C7485';
+const WING = '#DDF1FA';
+const muha: Part[] = [
+  { path: 'M0 206 H420 V240 H0 Z', fill: CAT },
+  { ...line('M28 180 Q60 140 88 170 T146 150', '#8FA6B5'), dash: [4, 14] },
+  {
+    move: bounce(8, 260),
+    parts: [
+      {
+        move: flap(240, 100, -0.3, 40),
+        parts: [outlined('M222 96 Q214 14 268 18 Q312 26 262 100 Z', WING)],
+      },
+      {
+        move: flap(266, 112, 0.3, 40),
+        parts: [outlined('M258 104 Q300 34 342 60 Q364 96 276 122 Z', WING)],
+      },
+      line('M214 158 L202 188 M242 164 L240 194 M270 158 L282 186'),
+      outlined('M188 128 Q190 92 244 92 Q316 96 318 132 Q310 166 246 168 Q190 166 188 128 Z', FLY),
+      line('M256 94 Q270 130 256 166 M284 102 Q296 130 284 158'),
+      outlined(circle(176, 126, 38), FLY),
+      outlined(circle(158, 108, 21), RED),
+      outlined(circle(194, 106, 21), RED),
+      { path: `${circle(154, 104, 6)} ${circle(190, 102, 6)}`, fill: '#FFFFFF' },
+      line('M160 142 Q172 152 186 142', '#FFFFFF'),
+      line('M160 82 L150 62 M188 80 L196 60'),
+    ],
+  },
+];
+
+/** To the left again and again, seen only on the way. */
+const blow: Move = {
+  at: (ms) => {
+    'worklet';
+    const t = (ms / 1300 + 0.5) % 1;
+    return { transform: [{ translateX: 44 * (0.5 - t) }], opacity: Math.sin(t * Math.PI) };
+  },
+};
+
+const tremble: Move = {
+  at: (ms) => {
+    'worklet';
+    return { transform: [{ translateX: 1.5 * Math.sin(ms / 45) }] };
+  },
+};
+
+const PURPLE = '#7F5AA8';
+const fen: Part[] = [
+  { path: 'M0 206 H420 V240 H0 Z', fill: PINK },
+  {
+    move: blow,
+    parts: [
+      line(
+        'M40 62 Q66 50 92 62 T144 62 M28 98 Q58 86 86 98 T144 98 M40 134 Q66 122 92 134 T144 134',
+        SEA,
+        8,
+      ),
+    ],
+  },
+  {
+    move: tremble,
+    parts: [
+      outlined('M286 134 L302 206 H254 L244 134 Z', PURPLE),
+      { move: place(265, 0, 1), parts: [outlined(box(152, 18, 24, 7), YELLOW)] },
+      outlined('M172 66 L236 50 Q330 40 332 98 Q330 154 236 146 L172 130 Z', '#9B78C4'),
+      outlined('M160 56 H182 V140 H160 Z', OUTLINE),
+      outlined(circle(276, 98, 24), '#C9B3E3'),
+      line('M264 90 H288 M264 98 H288 M264 106 H288'),
+    ],
+  },
+  line('M284 206 Q300 224 340 214 T402 218', OUTLINE, 6),
+];
+
+const GREEN = '#4FA35B';
+const voce: Part[] = [
+  { path: 'M0 206 H420 V240 H0 Z', fill: DOG },
+  ...bar('M104 122 Q110 34 196 30', '#FFD65C', 34, 24), // the banana
+  line('M268 60 Q276 32 300 30'),
+  outlined(circle(268, 104, 44), '#F4813D'),
+  {
+    move: bounce(21, 320), // the apple: any higher and its stem would be cut
+    parts: [
+      line('M194 58 Q196 36 212 26'),
+      outlined('M204 44 Q226 24 244 38 Q230 58 204 44 Z', GREEN),
+      outlined('M194 60 Q238 40 244 92 Q242 142 194 142 Q146 142 144 92 Q150 40 194 60 Z', RED),
+    ],
+  },
+  outlined(circle(318, 96, 15), PURPLE),
+  outlined(circle(342, 110, 15), PURPLE),
+  outlined(circle(318, 122, 15), PURPLE),
+  outlined('M66 124 H354 Q346 200 254 204 H166 Q74 200 66 124 Z', WHALE),
+  line('M92 150 Q210 176 328 150', '#EAF6FB', 8),
+];
+
+/** Slowly to the left and back to its place. */
+const creep: Move = {
+  at: (ms) => {
+    'worklet';
+    return { transform: [{ translateX: -13 * (1 - Math.cos(ms / 900)) }] };
+  },
+};
+
+/** An eye of the snail on its stalk, which bends where it leaves the head. */
+const snailEye = (x: number, y: number, stalk: string, footX: number, footY: number): Part => ({
+  move: rock(footX, footY, 0.12, 420),
+  parts: [
+    line(stalk),
+    outlined(circle(x, y, 11), '#FFFFFF'),
+    { path: circle(x - 2, y + 1, 5), fill: DARK },
+  ],
+});
+
+const SNAIL = '#F4C27A';
+const puz: Part[] = [
+  GRASS,
+  {
+    move: creep,
+    parts: [
+      snailEye(50, 54, 'M52 60 L62 92', 62, 92),
+      snailEye(110, 48, 'M108 54 L98 90', 98, 90),
+      outlined(
+        'M44 124 Q42 84 80 84 Q118 86 116 126 Q116 164 150 168 H320 Q374 172 392 208 H112 Q56 206 44 124 Z',
+        SNAIL,
+      ),
+      outlined(circle(236, 112, 78), RED),
+      line(
+        'M170 154 Q134 58 226 50 Q302 50 298 118 Q288 172 230 164 Q184 150 194 104 Q210 74 246 86 Q270 106 252 128 Q236 138 226 122',
+      ),
+      line('M66 130 Q78 142 92 132'),
+      { path: circle(60, 118, 6), fill: PINK },
+    ],
+  },
+];
+
+/** With its highest point at x, y. */
+const star = (x: number, y: number): Part => ({
+  move: twinkle(x, y + 17),
+  parts: [
+    {
+      path: `M${x} ${y} l5 11 12 2 -9 8 2 12 -10 -6 -10 6 2 -12 -9 -8 12 -2 Z`,
+      fill: YELLOW,
+    },
+  ],
+});
+
+const andeo: Part[] = [
+  star(54, 44),
+  star(352, 34),
+  {
+    move: swim(6), // the halo is at the top edge, so it floats down and up again
+    parts: [
+      {
+        move: flap(180, 146, 0.2, 500),
+        parts: [
+          outlined(
+            'M176 132 Q112 62 74 104 Q56 138 92 146 Q80 172 114 172 Q142 184 180 160 Z',
+            '#EAF6FB',
+          ),
+        ],
+      },
+      {
+        move: flap(240, 146, -0.2, 500),
+        parts: [
+          outlined(
+            'M244 132 Q308 62 346 104 Q364 138 328 146 Q340 172 306 172 Q278 184 240 160 Z',
+            '#EAF6FB',
+          ),
+        ],
+      },
+      line('M194 216 V228 M226 216 V228', OUTLINE, 11),
+      outlined('M184 116 H236 L276 214 Q210 230 144 214 Z', WHALE),
+      line('M156 192 Q210 208 264 192', '#FFFFFF', 7),
+      ...bar(ellipse(210, 17, 38, 10), YELLOW, 13, 6),
+      outlined(circle(210, 82, 44), SKIN),
+      outlined('M166 80 Q158 34 210 36 Q262 34 254 80 Q240 60 222 56 Q196 70 166 80 Z', GOLD),
+      { path: `${circle(194, 86, 6)} ${circle(228, 86, 6)}`, fill: DARK },
+      line('M200 102 Q211 111 222 102'),
+      { path: `${circle(182, 98, 6)} ${circle(240, 98, 6)}`, fill: PINK },
+      line('M190 140 L210 160 L230 140'),
+    ],
+  },
+];
+
+/**
+ * The king nods deeply. The crown is at the top edge and cannot go up, so it stays in the air for a
+ * moment and then lands on the lowered head. They come up together.
+ */
+const kingNod = (crown: boolean): Move => ({
+  at: (ms) => {
+    'worklet';
+    const t = ms % 2600;
+    const part = (start: number, length: number) => Math.min(Math.max((t - start) / length, 0), 1);
+    const down = crown ? part(750, 200) ** 2 : Math.sin((part(400, 250) * Math.PI) / 2);
+    const back = (1 - Math.cos(part(1500, 500) * Math.PI)) / 2;
+    return { transform: [{ translateY: 16 * (down - back) }] };
+  },
+});
+
+const kralj: Part[] = [
+  { path: 'M0 206 H420 V240 H0 Z', fill: '#C3D0D8' },
+  outlined('M130 212 Q132 140 210 136 Q288 140 290 212 Z', RED),
+  outlined('M184 140 H236 V212 H184 Z', '#FFFFFF'),
+  {
+    move: kingNod(true),
+    parts: [
+      outlined('M142 54 L132 10 L168 34 L210 6 L252 34 L288 10 L278 54 Z', YELLOW),
+      { path: circle(210, 40, 7), fill: RED },
+      { path: `${circle(174, 42, 6)} ${circle(246, 42, 6)}`, fill: SEA },
+    ],
+  },
+  {
+    move: kingNod(false),
+    parts: [
+      outlined('M144 54 H276 V104 Q274 170 210 174 Q146 170 144 104 Z', SKIN),
+      outlined(
+        'M144 98 Q176 112 210 106 Q244 112 276 98 Q282 184 210 192 Q138 184 144 98 Z',
+        '#FFFFFF',
+      ),
+      { path: `${circle(184, 80, 6)} ${circle(236, 80, 6)}`, fill: DARK },
+      outlined(circle(210, 96, 10), PINK),
+      line('M194 126 Q210 140 226 126'),
+    ],
+  },
+  ...bar('M322 206 V104', YELLOW, 17, 7), // the sceptre
+  outlined(circle(322, 92, 16), SEA),
+];
+
+const HORSE_MANE = '#6E4520';
+const HORSE_LEGS = [170, 206, 276, 304].map((x) => `M${x} 150 h22 v62 h-22 Z`).join(' ');
+const konj: Part[] = [
+  GRASS,
+  {
+    move: rock(326, 118, 0.12, 380),
+    parts: bar('M326 118 Q374 116 370 178', HORSE_MANE, 24, 14),
+  },
+  outlined(HORSE_LEGS, DOG),
+  outlined('M154 160 Q150 98 212 100 H288 Q334 104 330 160 Q242 180 154 160 Z', DOG),
+  {
+    move: rock(184, 130, 0.07, 420), // the head, on the neck
+    parts: [
+      {
+        move: rock(202, 114, 0.06, 260),
+        parts: [
+          outlined('M130 26 Q186 20 208 72 Q222 100 214 118 L190 112 Q190 70 140 52 Z', HORSE_MANE),
+        ],
+      },
+      outlined('M118 40 L126 10 L148 34 Z', DOG),
+      outlined(
+        'M118 36 Q164 26 184 66 L206 122 Q190 160 156 150 L140 98 Q122 106 96 116 Q64 124 56 104 Q52 88 74 78 Q98 48 118 36 Z',
+        DOG,
+      ),
+      outlined('M96 116 Q64 124 56 104 Q52 88 74 78 Q92 92 96 116 Z', SNAIL),
+      { path: circle(118, 66, 6), fill: DARK },
+      { path: circle(70, 96, 4), fill: OUTLINE },
+      line('M72 112 Q82 112 88 106'),
+    ],
+  },
+];
+
+const spin = (x: number, y: number): Move => ({
+  origin: { x, y },
+  at: (ms) => {
+    'worklet';
+    return { transform: [{ rotate: ms / 250 }] };
+  },
+});
+
+const dzip: Part[] = [
+  { path: 'M0 214 Q80 190 160 212 T320 208 T420 214 V240 H0 Z', fill: GOLD },
+  {
+    move: bounce(7, 260),
+    parts: [
+      {
+        move: rock(215, 184, 0.025, 410),
+        parts: [
+          outlined('M126 104 V40 H270 L296 104', LIGHT_BLUE),
+          line('M200 42 V104'),
+          outlined('M112 28 H280 V46 H112 Z', OUTLINE),
+          outlined('M68 178 V104 H308 L368 112 V178 Z', GREEN),
+          line('M200 106 V176 M212 126 H230'),
+          outlined(circle(350, 134, 11), '#FFF1C4'),
+          outlined('M362 164 H384 V182 H362 Z M52 164 H72 V182 H52 Z', '#8FA6B5'),
+          { path: circle(56, 130, 26), fill: OUTLINE },
+          { path: circle(56, 130, 11), fill: '#C3D0D8' },
+          outlined(
+            'M86 178 Q92 138 126 138 Q162 138 168 178 Z M262 178 Q268 138 304 138 Q338 138 344 178 Z',
+            '#2F7A3E',
+          ),
+          { move: spin(127, 184), parts: wheelParts(127, 184, 33, 15) },
+          { move: spin(303, 184), parts: wheelParts(303, 184, 33, 15) },
+        ],
+      },
+    ],
+  },
+];
+
 /** By word: see content/words.ts. */
 export const scenes: Record<string, Part[]> = {
   TATA: tata,
@@ -1015,7 +1324,15 @@ export const scenes: Record<string, Part[]> = {
   ROBOT: robots,
   ZEC: zec,
   OVCA: ovca,
+  MUHA: muha,
+  FEN: fen,
   MAČAK: macak,
+  VOĆE: voce,
   MIŠ: mis,
+  PUŽ: puz,
+  ANĐEO: andeo,
+  KRALJ: kralj,
+  KONJ: konj,
+  DŽIP: dzip,
   private: party,
 };

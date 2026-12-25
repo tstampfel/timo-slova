@@ -25,11 +25,24 @@ test('each word opens after this letter, and a word that opens earlier comes ear
     ['ROBOT', 'B'],
     ['ZEC', 'C'],
     ['OVCA', 'C'],
+    ['MUHA', 'H'],
+    ['FEN', 'F'],
     ['MAČAK', 'Č'],
+    ['VOĆE', 'Ć'],
     ['MIŠ', 'Š'],
+    ['PUŽ', 'Ž'],
+    ['ANĐEO', 'Đ'],
+    ['KRALJ', 'LJ'],
+    ['KONJ', 'NJ'],
+    ['DŽIP', 'DŽ'],
   ]);
   const places = words.map(last);
   expect(places).toEqual([...places].sort((a, b) => a - b));
+});
+
+test('every letter is in at least one word', () => {
+  const used = words.filter(({ id }) => id !== 'private').flatMap(({ glyphs }) => glyphs);
+  expect(LETTER_ORDER.filter((id) => !used.includes(id))).toEqual([]);
 });
 
 describe('a word is offered only when all its letters are finished', () => {

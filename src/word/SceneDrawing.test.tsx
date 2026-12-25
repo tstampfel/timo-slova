@@ -114,6 +114,30 @@ test.each<[string, string, [number, number], number[]]>([
   ['MIŠ', 'the face', [174, 90], [195, 208, 216, 255]],
   ['MIŠ', 'the nose', [174, 136], RED],
   ['MIŠ', 'the cheese', [70, 172], YELLOW],
+  ['MUHA', 'the body', [230, 130], [92, 116, 133, 255]],
+  ['MUHA', 'the left eye', [160, 118], RED],
+  ['MUHA', 'the left wing', [245, 50], [221, 241, 250, 255]],
+  ['FEN', 'the hair dryer', [210, 100], [155, 120, 196, 255]],
+  ['FEN', 'the button', [265, 164], YELLOW],
+  ['FEN', 'the end of a wave', [40, 62], [46, 143, 192, 255]],
+  ['VOĆE', 'the apple', [194, 100], RED],
+  ['VOĆE', 'the banana', [120, 70], [255, 214, 92, 255]],
+  ['VOĆE', 'the bowl', [210, 185], [127, 185, 220, 255]],
+  ['PUŽ', 'the head', [90, 110], [244, 194, 122, 255]],
+  ['PUŽ', 'the shell', [180, 90], RED],
+  ['PUŽ', 'the right eye', [108, 49], [18, 48, 74, 255]],
+  ['ANĐEO', 'the face', [210, 90], [249, 217, 194, 255]],
+  ['ANĐEO', 'the left wing', [100, 120], [234, 246, 251, 255]],
+  ['ANĐEO', 'the right star', [352, 50], YELLOW],
+  ['KRALJ', 'the crown', [190, 45], YELLOW],
+  ['KRALJ', 'the face', [210, 70], [249, 217, 194, 255]],
+  ['KRALJ', 'the beard', [210, 160], [255, 255, 255, 255]],
+  ['KONJ', 'the body', [250, 130], [201, 138, 75, 255]],
+  ['KONJ', 'the mane', [196, 80], [110, 69, 32, 255]],
+  ['KONJ', 'the end of the tail', [370, 178], [110, 69, 32, 255]],
+  ['DŽIP', 'the side', [240, 118], [79, 163, 91, 255]],
+  ['DŽIP', 'the window', [160, 70], [191, 228, 242, 255]],
+  ['DŽIP', 'the left big wheel', [127, 210], [52, 73, 90, 255]],
   ['private', 'Timo', [210, 166], [195, 208, 216, 255]],
   ['ATOM', 'the middle', [210, 121], YELLOW],
   ['ATOM', 'the ball on the blue ring', [390, 120], MINT],
@@ -254,18 +278,32 @@ test('the wheels turn while the car moves', async () => {
   expect(await hub(ms, 126 + rideAt(ms))).not.toEqual(await hub(0, 126));
 });
 
-test.each(['KIT', 'AUTO', 'KRAVA', 'PAS', 'MEDO', 'RIBA', 'ROBOT', 'ZEC', 'OVCA', 'MAČAK', 'MIŠ'])(
-  'the ground, the road or the sea of %s stays where it is',
-  async (id) => {
-    const [first, ...later] = await Promise.all(
-      [0, 700, 1200, 1900, 3000].map((ms) => draw(id, ms)),
-    );
-    const bottom = 226 * SCENE.width * 4;
-    for (const { pixels } of later) {
-      expect(Buffer.compare(pixels.slice(bottom), first.pixels.slice(bottom))).toBe(0);
-    }
-  },
-);
+const standing =
+  'KIT AUTO KRAVA PAS MEDO RIBA ROBOT ZEC OVCA MUHA FEN MAČAK VOĆE MIŠ PUŽ KRALJ KONJ DŽIP'.split(
+    ' ',
+  );
+test.each(standing)('the ground, the road or the sea of %s stays where it is', async (id) => {
+  const [first, ...later] = await Promise.all([0, 700, 1200, 1900, 3000].map((ms) => draw(id, ms)));
+  const bottom = 226 * SCENE.width * 4;
+  for (const { pixels } of later) {
+    expect(Buffer.compare(pixels.slice(bottom), first.pixels.slice(bottom))).toBe(0);
+  }
+});
+
+test('the apple hops out of the bowl and lands again, and the bowl stays', async () => {
+  const [drawn, up, down] = await Promise.all([0, 503, 1005].map((ms) => draw('VOĆE', ms)));
+  expect(up.at(194, 50)).toEqual(RED); // above its place
+  for (const { at } of [drawn, down]) expect(at(194, 50)).not.toEqual(RED);
+  const bowl = 128 * SCENE.width * 4;
+  expect(Buffer.compare(up.pixels.slice(bowl), drawn.pixels.slice(bowl))).toBe(0);
+});
+
+test('the crown is in the air above the head of the king and lands on it again', async () => {
+  const [drawn, up, down] = await Promise.all([0, 750, 2200].map((ms) => draw('KRALJ', ms)));
+  expect(drawn.at(210, 60)).not.toEqual([0, 0, 0, 0]);
+  expect(up.at(210, 60)).toEqual([0, 0, 0, 0]); // the gap between them
+  expect(Buffer.compare(down.pixels, drawn.pixels)).toBe(0);
+});
 
 test('the clouds slide to the left and come in again on the right', async () => {
   const left = async (ms: number) => (await across('AVION', ms, 190, [255, 255, 255, 255])).first;

@@ -278,8 +278,13 @@ test('the star brings each word after its last letter', async () => {
     ['ITAMOEUSLNVKJRPD', 'MEDO'],
     ['ITAMOEUSLNVKJRPDB', 'RIBA', 'ROBOT'],
     ['ITAMOEUSLNVKJRPDBZGC', 'ZEC', 'OVCA'],
+    ['ITAMOEUSLNVKJRPDBZGCH', 'MUHA'],
+    ['ITAMOEUSLNVKJRPDBZGCHF', 'FEN'],
     ['ITAMOEUSLNVKJRPDBZGCHFČ', 'MAČAK'],
+    ['ITAMOEUSLNVKJRPDBZGCHFČĆ', 'VOĆE'],
     ['ITAMOEUSLNVKJRPDBZGCHFČĆŠ', 'MIŠ'],
+    ['ITAMOEUSLNVKJRPDBZGCHFČĆŠŽ', 'PUŽ'],
+    ['ITAMOEUSLNVKJRPDBZGCHFČĆŠŽĐ', 'ANĐEO'],
   ]) {
     expect(await opened(done.slice(0, -1))).toBe('TATA'); // nothing new yet
     for (const word of news) {
@@ -310,6 +315,28 @@ test.each([
     expect(await savedWords()).toEqual(['MAMA', id]);
   },
 );
+
+// Two letters on one card, with one sound.
+test.each([
+  ['KRALJ', ['K', 'R', 'A', 'LJ'], ['sound-k', 'sound-r', 'sound-a', 'sound-lj'], 'magic-kralj'],
+  ['KONJ', ['K', 'O', 'NJ'], ['sound-k', 'sound-o', 'sound-nj'], 'magic-konj'],
+  ['DŽIP', ['DŽ', 'I', 'P'], ['sound-dzh', 'sound-i', 'sound-p'], 'magic-dzip'],
+])('%s is written and sounded out with one card for %j', async (id, glyphs, row, whole) => {
+  await openMap(glyphs);
+  await press(STAR);
+  expect(mockScene).toMatchObject({ word: id, finished: false });
+  for (const glyph of glyphs) {
+    expect(mockCanvas.glyph.id).toBe(glyph);
+    await writeLetter();
+  }
+  await listen();
+  expect(saidAtTheEnd()).toEqual([...row, whole, 'bravo']);
+  expect(await savedWords()).toEqual([id]);
+  await press('Dalje');
+  await settle();
+  await press(ALBUM);
+  expect(cards()).toEqual([id]);
+});
 
 test('the private word comes only when all its letters are done', async () => {
   await openMap(['T', 'R', 'O']);
@@ -508,12 +535,17 @@ test('the card of the game makes room for the button', async () => {
   expect(gameFromRight()).toBe(144); // the button begins at 128 from the right
 });
 
+const NEW_WORDS = ['MUHA', 'FEN', 'VOĆE', 'PUŽ', 'ANĐEO', 'KRALJ', 'KONJ', 'DŽIP'];
 const labels = allWords.map(({ glyphs }) => glyphs.join(''));
 test.each([
   ['1 word', 1, [labels.slice(0, 1)]],
   ['8 words', 8, [labels.slice(0, 8)]],
   ['9 words', 9, [labels.slice(0, 8), labels.slice(8, 9)]],
-  ['all words', ids.length, [labels.slice(0, 8), labels.slice(8, 16), labels.slice(16)]],
+  [
+    'all words',
+    ids.length,
+    [0, 8, 16, 24, 32].map((i) => labels.slice(i, i + 8)).filter(({ length }) => length),
+  ],
 ])('the album with %s has the right pages', async (_name, count, pages) => {
   await openAlbum(ids.slice(0, count).reverse()); // made in another order than in the list
   expect(mockScene).toMatchObject({ finished: true, still: true });
@@ -529,6 +561,14 @@ test.each([
     expect(cards()).toEqual(page);
     await settle();
   }
+});
+
+test('progress with the words up to MIŠ keeps them, and the star brings MUHA', async () => {
+  const made = ids.slice(0, ids.indexOf('MIŠ') + 1).filter((id) => !NEW_WORDS.includes(id));
+  await openMap([...'KRAVMEDOPSIBTZCUHČŠLN'], made);
+  await press(STAR);
+  expect(mockScene).toMatchObject({ word: 'MUHA', finished: false });
+  expect(await savedWords()).toEqual(made);
 });
 
 test('a picked word is written, comes to life and goes back to its page of the album', async () => {
@@ -586,9 +626,9 @@ test('a double tap on an arrow turns one page, and the next tap after a moment t
   expect(cards()).toEqual(labels.slice(8, 16));
   await settle();
   await press(NEXT);
-  expect(cards()).toEqual(labels.slice(16));
+  expect(cards()).toEqual(labels.slice(16, 24));
   await press(BACK);
-  expect(cards()).toEqual(labels.slice(16));
+  expect(cards()).toEqual(labels.slice(16, 24));
 });
 
 test('two words tapped at once open only the first one', async () => {
