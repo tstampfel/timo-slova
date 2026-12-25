@@ -569,8 +569,9 @@ test.each([
 });
 
 test('progress with the words up to MIŠ keeps them, and the star brings MUHA', async () => {
-  const made = ids.slice(0, ids.indexOf('MIŠ') + 1).filter((id) => !NEW_WORDS.includes(id));
-  await openMap([...'KRAVMEDOPSIBTZCUHČŠLN'], made);
+  const later = ['private', ...NEW_WORDS]; // the private word needs NJ
+  const made = ids.slice(0, ids.indexOf('MIŠ') + 1).filter((id) => !later.includes(id));
+  await openMap([...'KRAVMEDOPSIBTZCUHČŠLNJG'], made);
   await press(STAR);
   expect(mockScene).toMatchObject({ word: 'MUHA', finished: false });
   expect(await savedWords()).toEqual(made);
