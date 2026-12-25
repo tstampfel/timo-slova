@@ -100,3 +100,10 @@ test('a word finished again moves to the end, so the next one is known', async (
   await startApp().finishWord('TATA');
   expect((await loadProgress()).words).toEqual(['MAMA', 'TATA']);
 });
+
+test('a played game is saved once, and changes nothing else', async () => {
+  await saveProgress(saved);
+  await startApp().finishGame('how-many');
+  await startApp().finishGame('how-many');
+  expect(await loadProgress()).toEqual({ ...saved, games: ['how-many'] });
+});

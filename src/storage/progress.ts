@@ -49,6 +49,7 @@ function isProgress(data: unknown): data is Progress {
     Object.values(data.glyphs).every(isGlyphProgress) &&
     isListOf('string', data.words) &&
     isListOf('number', data.numbers) &&
+    (data.games === undefined || isListOf('string', data.games)) &&
     (data.hand === 'left' || data.hand === 'right')
   );
 }

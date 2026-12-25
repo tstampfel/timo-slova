@@ -69,3 +69,9 @@ test('when all are done, no number is next, also when one is hard', () => {
   expect(withStatus(oneHard, 'done')).toEqual(ALL);
   expect(numbersMap(oneHard).session[0]).toBe(7);
 });
+
+test('the game "Koliko ih je?" is there when 1-5 are done, and stays', () => {
+  expect(numbersMap(progress([1, 2, 3, 4])).howMany).toBe(false);
+  expect(numbersMap(progress([1, 2, 3, 4, 5])).howMany).toBe(true);
+  expect(numbersMap(progress(ALL)).howMany).toBe(true);
+});

@@ -111,10 +111,11 @@ test('a letter with a picture', async () => {
 });
 
 test('a letter without a picture has the word, Timo and the button', async () => {
-  await show(glyph('LJ', 'LJULJAČKA'));
+  // Every real letter has a picture, so this one is made up.
+  await show(glyph('XY', 'XYLOFON'));
   expect(drawn()).toEqual(new Set(['timo cheer']));
-  const [word] = root.container.queryAll((n) => n.props.accessibilityLabel === 'LJULJAČKA');
-  expect(word.children.map(text)).toEqual(['LJ', 'ULJAČKA']); // the dark tile, then the rest
+  const [word] = root.container.queryAll((n) => n.props.accessibilityLabel === 'XYLOFON');
+  expect(word.children.map(text)).toEqual(['XY', 'LOFON']); // the dark tile, then the rest
 
   const [next] = root.container.queryAll(
     (n) => n.props.accessibilityRole === 'button' && text(n) === 'Dalje',
@@ -137,18 +138,18 @@ test('a tap on the picture says the word and plays the movement again', async ()
 });
 
 test('without a picture a tap on the word does it', async () => {
-  await show(glyph('LJ', 'LJULJAČKA'));
+  await show(glyph('XY', 'XYLOFON'));
   expect(labelled('Poslušaj riječ')).toBeUndefined();
-  expect(labelled('LJULJAČKA').props.accessibilityRole).toBe('button');
+  expect(labelled('XYLOFON').props.accessibilityRole).toBe('button');
   for (let at = 0; at <= 2000; at += 100) mockFrame(at);
-  await act(async () => labelled('LJULJAČKA').props.onClick());
+  await act(async () => labelled('XYLOFON').props.onClick());
   expect(onAgain).toHaveBeenCalledTimes(1);
   expect(mockClock.get()).toBe(0);
 });
 
 test.each([
   ['I', 'IGLU', 'Poslušaj riječ'],
-  ['LJ', 'LJULJAČKA', 'LJULJAČKA'],
+  ['XY', 'XYLOFON', 'XYLOFON'],
 ])('%s: without onAgain a tap changes nothing', async (id, word, label) => {
   root = createRoot();
   await act(async () =>

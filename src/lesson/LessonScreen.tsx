@@ -15,6 +15,7 @@ import type { Glyph, Point, Step } from '../types';
 import { HOUSE, Icon } from '../ui/Icon';
 import { ListenButton } from '../ui/ListenButton';
 import { NextButton } from '../ui/NextButton';
+import { bubbleText } from './bubble';
 import { hasReward } from './scene';
 import { type LessonOptions, useLesson } from './useLesson';
 
@@ -84,7 +85,7 @@ export function LessonScreen({ glyph, before, onNext, ...options }: LessonScreen
       </View>
 
       <View style={styles.bubble}>
-        <Text style={styles.bubbleText}>{voiceLines[line]?.text}</Text>
+        <Text style={styles.bubbleText}>{bubbleText(glyph, line)}</Text>
         <Canvas style={styles.bubbleTail}>
           <Path path="M0 0H44L20 28Z" color="#FFFFFF" />
         </Canvas>

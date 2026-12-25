@@ -278,4 +278,16 @@ export const voiceLines: Record<string, VoiceLine> = {
   // Both digits of 10 are written.
   'ten-written': { text: 'Nula! Jedan i nula: deset!' },
   'count-zero': { text: 'Nula! Nema nijednog kotačića.' },
+
+  // The game "Koliko ih je?". A full line for each number, as above.
+  'how-many': { text: 'Koliko ih je?' },
+  'how-many-1': { text: 'Jedan! Bravo!' },
+  'how-many-2': { text: 'Dva! Bravo!' },
+  'how-many-3': { text: 'Tri! Bravo!' },
+  'how-many-4': { text: 'Četiri! Bravo!' },
+  'how-many-5': { text: 'Pet! Bravo!' },
+  'how-many-6': { text: 'Šest! Bravo!' },
+  'how-many-7': { text: 'Sedam! Bravo!' },
+  'how-many-8': { text: 'Osam! Bravo!' },
+  'how-many-9': { text: 'Devet! Bravo!' },
 };

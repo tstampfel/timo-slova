@@ -1,0 +1,85 @@
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+
+import { sayAll, stop } from '../voice';
+import { afterSpeech } from '../voice/afterSpeech';
+import { SETTLE_MS } from '../ui/useJustOpened';
+import { useAway } from '../voice/useAway';
+import { nextRound, startRound } from './round';
+
+/** How long a cog is the last lit one at least, also when its number cannot be heard. */
+const COUNT_MS = 700;
+/** Longer than any number word. After it Timo counts on, if a voice never reports its end. */
+const WORD_LIMIT_MS = 2000;
+
+/**
+ * Runs the rounds: carries out what a round asks for and tells it when that is over. Starts with
+ * `first`; a 'start' event begins the next round, always with another number.
+ */
+export function useRound(first: number) {
+  const [round, dispatch] = useReducer(nextRound, first, startRound);
+  const { value, phase, lit, say } = round;
+  const counting = phase === 'count';
+  const away = useAway();
+
+  const spoken = useRef<Promise<void>>(Promise.resolve());
+  const [heard, setHeard] = useState<string[]>(); // the last list that is over
+  useEffect(() => {
+    if (away || counting) return; // said again from the start when the child comes back
+    spoken.current = sayAll(say);
+    const cancel = afterSpeech(spoken.current, () => setHeard(say));
+    return () => {
+      cancel();
+      stop();
+      setHeard(undefined); // the same list may be said again
+    };
+  }, [say, away, counting]);
+
+  useEffect(() => {
+    if (away || !counting) return;
+    let waiting = true;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const pause = (ms: number) =>
+      new Promise<void>((resolve) => timers.push(setTimeout(resolve, ms)));
+    const said = Promise.race([sayAll([`number-${lit}`]), pause(WORD_LIMIT_MS)]);
+    Promise.all([said, pause(COUNT_MS)]).then(() => {
+      if (waiting) dispatch({ type: 'counted' });
+    });
+    return () => {
+      waiting = false;
+      timers.forEach(clearTimeout);
+      stop();
+    };
+  }, [counting, lit, away]);
+
+  // As in a lesson, Timo is done when he has drawn and also finished talking.
+  const [drawn, setDrawn] = useState(false);
+  const onShown = useCallback(() => setDrawn(true), []);
+  useEffect(() => {
+    if (!drawn || away) return;
+    let waiting = true;
+    spoken.current.then(() => {
+      if (!waiting) return; // the voice was stopped, because the child left
+      setDrawn(false);
+      dispatch({ type: 'shown' });
+    });
+    return () => {
+      waiting = false;
+    };
+  }, [drawn, away]);
+
+  // The second tap of a double tap on "Dalje" lands on the card and may slide. A touch that begins
+  // while the card takes no ink never becomes a line, so this is a state and not useJustOpened.
+  const [settled, setSettled] = useState<number>(); // the round that has been open for a moment
+  useEffect(() => {
+    const moment = setTimeout(() => setSettled(value), SETTLE_MS);
+    return () => clearTimeout(moment);
+  }, [value]);
+
+  return {
+    round,
+    dispatch,
+    onShown,
+    allSaid: heard === say, // or there is no voice: see afterSpeech
+    takesInk: phase === 'write' && settled === value && !away,
+  };
+}

@@ -1,6 +1,6 @@
 import { Pressable, type StyleProp, StyleSheet, Text, type ViewStyle } from 'react-native';
 
-import { ARROW, Icon } from './Icon';
+import { Arrow } from './Arrow';
 
 /** "Dalje", red unless `style` says otherwise. Show it only when Timo has finished talking: see src/voice/afterSpeech.ts. */
 export function NextButton(props: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
@@ -11,7 +11,7 @@ export function NextButton(props: { onPress: () => void; style?: StyleProp<ViewS
       style={[styles.button, props.style]}
     >
       <Text style={styles.text}>Dalje</Text>
-      <Icon paths={[ARROW]} size={34} color="#FFFFFF" />
+      <Arrow />
     </Pressable>
   );
 }

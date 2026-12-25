@@ -29,6 +29,7 @@ type Props = Omit<ComponentProps<typeof WritingCanvas>, 'drawing'> & {
   takesInk: boolean;
   drawing: SharedValue<boolean>;
   showStroke: boolean; // Timo draws the current stroke; not for the watch step
+  showWay?: boolean; // the dot and the arrow of the current stroke, also in a step without them
   onShown: () => void; // Timo has drawn the letter in the watch step, or the stroke of showStroke
 };
 
@@ -41,6 +42,7 @@ export function LessonCanvas({
   lesson,
   inWord,
   showStroke,
+  showWay = false,
   onShown,
   takesInk,
   drawing,
@@ -81,8 +83,8 @@ export function LessonCanvas({
       <View style={styles.layer} pointerEvents="none">
         <Canvas style={styles.fill}>
           <Group transform={fit} opacity={pointers}>
-            {takesInk && guides.arrow && <Arrow stroke={current} />}
-            {takesInk && guides.dot && (
+            {takesInk && (guides.arrow || showWay) && <Arrow stroke={current} />}
+            {takesInk && (guides.dot || showWay) && (
               <StartDot stroke={current} number={stroke + 1} font={font} />
             )}
           </Group>

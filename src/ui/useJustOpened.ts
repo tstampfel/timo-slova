@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-const SETTLE_MS = 500;
+/** How long a screen that has just opened ignores touches. */
+export const SETTLE_MS = 500;
 
 /**
  * Tells whether the screen opened less than half a second ago. The second tap of a double tap on

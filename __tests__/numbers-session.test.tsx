@@ -259,6 +259,16 @@ test('6, 7, 8, 9, 0 and 10 open one after the other', async () => {
   }
 });
 
+test('for the sound of a digit the bubble shows "Jedan!" and the voice line stays', async () => {
+  await openMap([]);
+  await press('Broj 1');
+  await write();
+  jest.mocked(sayAll).mockImplementation(async (ids, onLine) => onLine?.(ids[0]));
+  await press('Poslušaj glas');
+  expect(said().at(-1)).toEqual(['number-1']);
+  expect(text(root.container)).toContain('Jedan!');
+});
+
 test('0 is counted without cogs', async () => {
   await openMap([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   await press('Broj 0');
