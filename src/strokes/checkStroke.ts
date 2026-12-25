@@ -24,6 +24,7 @@ const START_SHAPE = 0.5; // of its length: how far the corner may be off
 const SHORT_END = 40;
 const LONG_LINE = 50;
 const LEAST_HOOK = 4; // units to the side. Kind rather than strict: a small round hook must pass
+const STEM_PARTS = [0.5, 0.8]; // of the way down: where to look for the direction of the stem
 
 // Two long sides with a curve between them are a U. A V has about 25 % of its width left at 75 % of
 // its depth, and a little shaky up to 43 %; a narrow or round U has 52 % or more.
@@ -180,14 +181,20 @@ function endMistake(drawn: Point[], path: Point[]): 'coverage' | null {
   if (bend === 0 || bend === path.length - 1) return null;
   if (lineLength(path.slice(bend)) >= SHORT_END) return null;
 
-  // The first half of the drawn line shows where the stem goes, so a slanted line has no hook.
+  // The first part of the drawn line shows where the stem goes, so a slanted line has no hook. Seen
+  // from halfway a stem bowed to the left points too far left, so a look from lower down counts too.
   // Only where the line ends counts, not the shape of the hook.
   const [from, to] = [path[bend - 1], path[bend]];
   const [start, end] = [drawn[0], drawn[drawn.length - 1]];
   const along = (p: Point) => (p.x - start.x) * (to.x - from.x) + (p.y - start.y) * (to.y - from.y);
-  const half = drawn.find((p) => along(p) >= along(end) / 2) ?? end;
+  // A closed line, such as a B in one go, can end where it began: then there is no stem to look at.
+  if (along(end) <= 0) return null;
   const side = Math.sign(aside(path[path.length - 1], from, to));
-  return aside(end, start, half) * side < LEAST_HOOK ? 'coverage' : null;
+  const hasHook = STEM_PARTS.some((part) => {
+    const stem = drawn.find((p) => along(p) >= along(end) * part) ?? end;
+    return aside(end, start, stem) * side >= LEAST_HOOK;
+  });
+  return hasHook ? null : 'coverage';
 }
 
 /** Finds a V in place of a U, which the tolerance alone lets through. */

@@ -187,6 +187,19 @@ describe('the first stroke', () => {
     expect(first('J', pathToPoints('M62 0 V65 C62 93 58 115 54 115'))).toEqual({ ok: true });
   });
 
+  test('a J may bow to the left, at any place, but not without its hook', () => {
+    const bowed = pathToPoints('M62 0 Q50 48 62 96 Q62 112 50 112');
+    const straight = [p(62, 0), p(62, 112)];
+    for (const change of [
+      (line: Point[]) => line,
+      (line: Point[]) => move(grow(line, 0.7), -30, 20),
+      (line: Point[]) => [...move(line, 25, 0)].reverse(),
+    ]) {
+      expect(first('J', change(bowed))).toEqual({ ok: true });
+      expect(first('J', change(straight)).ok).toBe(false);
+    }
+  });
+
   test('says what to do better', () => {
     expect(first('I', grow(pointsOf('I'), 0.5))).toEqual({ ok: false, why: 'coverage' });
     expect(first('I', grow(pointsOf('I'), 1.5))).toEqual({ ok: false, why: 'shape' });
@@ -322,6 +335,23 @@ describe('strokes in one go', () => {
         });
       }
     }
+  });
+
+  // It then ends where it began, so it has no end that could need the hook of a J.
+  test.each([
+    [
+      'down the stem',
+      'M24 17 V100 H46 C64 100 76 89 76 72 C76 55 64 45 46 45 H24 H44 C60 45 70 36 70 22 C70 9 60 0 44 0 H24 V17',
+    ],
+    [
+      'along the top',
+      'M40 0 H24 V100 H46 C64 100 76 89 76 72 C76 55 64 45 46 45 H24 H44 C60 45 70 36 70 22 C70 9 60 0 44 0 H40',
+    ],
+  ])('a B may begin beside its corner, %s', (_name, path) => {
+    expect(check(pathToPoints(path), strokesOf('B'))).toMatchObject({
+      result: { ok: true },
+      covered: 3,
+    });
   });
 
   test('only a part of them, also after the first line', () => {
