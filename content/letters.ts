@@ -319,4 +319,41 @@ export const letters: Glyph[] = [
     ],
     words: ['ĐAK'],
   },
+  {
+    id: 'LJ',
+    kind: 'letter',
+    sound: 'sound-lj',
+    // Placeholder: order and direction have no source yet.
+    strokes: [
+      { path: 'M14 0 V100 H62' }, // L: down, then right without lifting
+      { path: 'M86 0 V96 C86 109 78 115 64 115' }, // J: down below the bottom line, then to the left
+    ],
+    words: ['LJULJAČKA'],
+  },
+  {
+    id: 'NJ',
+    kind: 'letter',
+    sound: 'sound-nj',
+    // Placeholder: order and direction have no source yet.
+    strokes: [
+      { path: 'M-8 0 V100' }, // N: the left side, down
+      { path: 'M-8 0 L52 100' }, // from the same start, down to the right
+      { path: 'M52 0 V100' }, // then the right side, down
+      { path: 'M106 0 V96 C106 109 98 115 84 115' }, // J: down below the bottom line, then to the left
+    ],
+    words: ['NJUŠKA'],
+  },
+  {
+    id: 'DŽ',
+    kind: 'letter',
+    sound: 'sound-dzh',
+    // Placeholder: order and direction have no source yet.
+    strokes: [
+      { path: 'M-24 0 V100' }, // D: the stem, down
+      { path: 'M-24 0 H0 C28 0 44 20 44 50 C44 80 28 100 0 100 H-24' }, // from the same start, the bowl
+      { path: 'M66 0 H121 L64 100 H122' }, // Ž: the top bar, slanted down to the left, the bottom bar
+      { path: 'M80 -17 L94 -4 L108 -17' }, // then the mark, down and up again
+    ],
+    words: ['DŽEP'],
+  },
 ];

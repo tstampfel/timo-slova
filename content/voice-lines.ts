@@ -71,6 +71,9 @@ export const voiceLines: Record<string, VoiceLine> = {
   'sound-sh': { text: 'Ššš', recordedOnly: true },
   'sound-zh': { text: 'Žžž', recordedOnly: true },
   'sound-dj': { text: 'Đđđ', recordedOnly: true },
+  'sound-lj': { text: 'Ljljlj', recordedOnly: true },
+  'sound-nj': { text: 'Njnjnj', recordedOnly: true },
+  'sound-dzh': { text: 'Dždždž', recordedOnly: true },
 
   // A finished letter turns into a word
   'word-iglu': { text: 'I kao IGLU!', spoken: 'I kao iglu!' },
@@ -100,6 +103,9 @@ export const voiceLines: Record<string, VoiceLine> = {
   'word-sesir': { text: 'Š kao ŠEŠIR!', spoken: 'Šešir!' },
   'word-zaba': { text: 'Ž kao ŽABA!', spoken: 'Žaba!' },
   'word-djak': { text: 'Đ kao ĐAK!', spoken: 'Đak!' },
+  'word-ljuljacka': { text: 'LJ kao LJULJAČKA!', spoken: 'Ljuljačka!' },
+  'word-njuska': { text: 'NJ kao NJUŠKA!', spoken: 'Njuška!' },
+  'word-dzep': { text: 'DŽ kao DŽEP!', spoken: 'Džep!' },
 
   // Numbers
   'number-0': { text: 'nula' },
