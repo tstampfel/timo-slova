@@ -131,12 +131,15 @@ describe.each(letters)('letter $id', ({ id, sound, strokes, words }) => {
     if (!isVowel) expect(voiceLines[sound].recordedOnly).toBe(true);
   });
 
-  test('has a line for its word, and the tablet voice says only the word for a consonant', () => {
+  test('has a line for its word, and a consonant is said by its recording', () => {
     const [first, ...others] = words[0];
     const rest = others.join('').toLowerCase();
+    const kao = `kao ${first.toLowerCase()}${rest}!`;
     expect(Object.values(voiceLines)).toContainEqual({
       text: `${id} kao ${words[0]}!`,
-      spoken: isVowel ? `${id} kao ${first.toLowerCase()}${rest}!` : `${first}${rest}!`,
+      ...(isVowel
+        ? { spoken: `${id} ${kao}` }
+        : { spoken: `${first}${rest}!`, withSound: { sound, spoken: kao } }),
     });
   });
 });
