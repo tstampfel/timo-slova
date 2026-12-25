@@ -1,4 +1,5 @@
 import { letters } from '../../content/letters';
+import { checkedGlyphs } from '../../content/stroke-order';
 import { LETTER_ORDER } from '../engine/session';
 import type { Progress, Word } from '../types';
 import { lettersMap, WORLDS } from './lettersMap';
@@ -82,27 +83,44 @@ describe('with the real letters', () => {
   const all = letters.map(({ id }) => id);
   const UP_TO_K = ['I', 'T', 'A', 'M', 'O', 'E', 'U', 'S', 'L', 'N', 'V', 'K'];
 
-  test('new letters come in this order, C after K, and then none', () => {
+  /** The new letters, one after the other, until there is none. */
+  function offered() {
     const done: string[] = [];
     for (let next = lettersMap(progress([]), all).yellow; next;) {
       done.push(next);
       next = lettersMap(progress(done), all).yellow;
     }
-    expect(done).toEqual([...UP_TO_K, 'C']);
+    return done;
+  }
+
+  test('all are offered in the letter order, so J comes after K', () => {
+    expect(offered()).toEqual(LETTER_ORDER);
+    expect(lettersMap(progress(UP_TO_K), all).yellow).toBe('J');
   });
 
-  test('after C the finished letters still make a session', () => {
-    const map = lettersMap(progress([...UP_TO_K, 'C']), all);
-    expect(map.yellow).toBeUndefined();
-    expect(map.session).toEqual(['I', 'T']);
-  });
+  describe('of which only some are checked', () => {
+    const reallyChecked = [...checkedGlyphs];
+    const onlyChecked = (ids: string[]) => checkedGlyphs.splice(0, checkedGlyphs.length, ...ids);
+    beforeEach(() => onlyChecked([...UP_TO_K, 'C']));
+    afterEach(() => onlyChecked(reallyChecked));
 
-  test('a finished J stays finished and comes back for practice, a started one does not', () => {
-    const saved = progress([...UP_TO_K, 'J']);
-    saved.glyphs.J.missesPerStroke = [4];
-    expect(lettersMap(saved, all).session).toEqual(['J', 'C']);
-    expect(lettersMap(saved, all).done).toContain('J');
-    expect(lettersMap(progress(UP_TO_K, ['J']), all).session).toEqual(['C', 'I']);
+    test('the others are passed over, so C comes after K, and then none', () => {
+      expect(offered()).toEqual([...UP_TO_K, 'C']);
+    });
+
+    test('after the last checked one the finished letters still make a session', () => {
+      const map = lettersMap(progress([...UP_TO_K, 'C']), all);
+      expect(map.yellow).toBeUndefined();
+      expect(map.session).toEqual(['I', 'T']);
+    });
+
+    test('a finished J stays finished and comes back for practice, a started one does not', () => {
+      const saved = progress([...UP_TO_K, 'J']);
+      saved.glyphs.J.missesPerStroke = [4];
+      expect(lettersMap(saved, all).session).toEqual(['J', 'C']);
+      expect(lettersMap(saved, all).done).toContain('J');
+      expect(lettersMap(progress(UP_TO_K, ['J']), all).session).toEqual(['C', 'I']);
+    });
   });
 });
 

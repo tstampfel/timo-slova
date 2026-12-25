@@ -1,3 +1,4 @@
+import { checkedGlyphs } from '../../content/stroke-order';
 import type { Progress } from '../types';
 import { numbersMap, ROWS } from './numbersMap';
 
@@ -70,26 +71,39 @@ test('when all are done, no number is next, also when one is hard', () => {
   expect(numbersMap(oneHard).session[0]).toBe(7);
 });
 
-test('after 3 no number is next, and the finished ones still make a session', () => {
-  const saved = progress([1, 2, 3]);
-  expect(withStatus(saved, 'next')).toEqual([]);
-  expect(withStatus(saved, 'later')).toEqual(ALL.slice(3));
-  expect(numbersMap(saved).session).toEqual([1, 2]);
+test('all numbers are offered, one after the other, so 4 comes after 3', () => {
+  for (const [i, value] of ALL.entries()) {
+    expect(withStatus(progress(ALL.slice(0, i)), 'next')).toEqual([value]);
+  }
 });
 
-test.each([[[]], [[1]], [[1, 2, 3]], [[1, 2, 3, 4]], [[1, 2, 3, 5]], [[1, 2, 3, 6]]])(
-  '4 and 5 are never new when %j are done',
-  (done) => {
-    const isNew = numbersMap(progress(done)).session.filter((value) => !done.includes(value));
-    expect(isNew).not.toContain(4);
-    expect(isNew).not.toContain(5);
-  },
-);
+describe('when 4 and 5 are not checked', () => {
+  const reallyChecked = [...checkedGlyphs];
+  const onlyChecked = (ids: string[]) => checkedGlyphs.splice(0, checkedGlyphs.length, ...ids);
+  beforeEach(() => onlyChecked(reallyChecked.filter((id) => id !== '4' && id !== '5')));
+  afterEach(() => onlyChecked(reallyChecked));
 
-test('a finished 4 stays finished and comes back for practice', () => {
-  const saved = progress([1, 2, 3, 4], ['4']);
-  expect(withStatus(saved, 'done')).toEqual([1, 2, 3, 4]);
-  expect(numbersMap(saved).session).toEqual([4, 1]);
+  test('after 3 no number is next, and the finished ones still make a session', () => {
+    const saved = progress([1, 2, 3]);
+    expect(withStatus(saved, 'next')).toEqual([]);
+    expect(withStatus(saved, 'later')).toEqual(ALL.slice(3));
+    expect(numbersMap(saved).session).toEqual([1, 2]);
+  });
+
+  test.each([[[]], [[1]], [[1, 2, 3]], [[1, 2, 3, 4]], [[1, 2, 3, 5]], [[1, 2, 3, 6]]])(
+    '4 and 5 are never new when %j are done',
+    (done) => {
+      const isNew = numbersMap(progress(done)).session.filter((value) => !done.includes(value));
+      expect(isNew).not.toContain(4);
+      expect(isNew).not.toContain(5);
+    },
+  );
+
+  test('a finished 4 stays finished and comes back for practice', () => {
+    const saved = progress([1, 2, 3, 4], ['4']);
+    expect(withStatus(saved, 'done')).toEqual([1, 2, 3, 4]);
+    expect(numbersMap(saved).session).toEqual([4, 1]);
+  });
 });
 
 test('the game "Koliko ih je?" is there when 1-5 are done, and stays', () => {

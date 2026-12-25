@@ -223,8 +223,12 @@ Lines avoid forms that only fit a boy or a girl.
 
 Stroke order and direction must follow the Croatian school standard (Bežen, Reberski, 2014). The app offers a new letter or number only when its stroke order is confirmed by a school source or is a written design decision. The list, with the source of each, is `content/stroke-order.ts`. To confirm one, add it there; nothing else changes.
 
-- Letters: an unchecked one is passed over, so C comes after K for now.
-- Numbers: new ones stop before the first unchecked one, now 4. 10 needs both 1 and 0.
+All 30 letters and 10 digits are in the list now. Where the source shows only the direction of each line, the order is a design decision: the stem first, small bars and marks last. 4 is the slanted line with the bar, then the upright line; 5 is down and the belly, then the roof. The right side of N goes down, in N and in NJ, as in the Alfa workbook; "Nina i Tino 1" has it going up.
+
+The rule stays, for a letter or number that is not in the list:
+
+- Letters: an unchecked one is passed over.
+- Numbers: new ones stop before the first unchecked one. 10 needs both 1 and 0.
 - Anything already finished stays finished and comes back for practice, also when it is not checked.
 - On the map an unchecked one looks like any other that is not open yet.
 

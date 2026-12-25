@@ -146,9 +146,9 @@ async function count(value: number) {
   await act(async () => jest.advanceTimersByTime(1000));
 }
 
-/** As if these were confirmed in content/stroke-order.ts, for one test. */
-const confirm = (...ids: string[]) => checkedGlyphs.push(...ids);
-const checkedNow = [...checkedGlyphs];
+/** As if only these were in content/stroke-order.ts, for one test. */
+const onlyChecked = (ids: string[]) => checkedGlyphs.splice(0, checkedGlyphs.length, ...ids);
+const reallyChecked = [...checkedGlyphs];
 
 const said = () => jest.mocked(sayAll).mock.calls.map(([ids]) => ids);
 
@@ -160,13 +160,14 @@ beforeEach(async () => {
   mockBoard = undefined;
 });
 afterEach(async () => {
-  checkedGlyphs.splice(0, checkedGlyphs.length, ...checkedNow);
+  onlyChecked(reallyChecked);
   await act(async () => root.unmount());
   jest.mocked(sayAll).mockImplementation(async () => {});
   jest.useRealTimers();
 });
 
-test('after 3 the map offers no new number, and the finished ones can still be played', async () => {
+test('with 4 unchecked the map offers no new number after 3, and the finished ones can still be played', async () => {
+  onlyChecked(['1', '2', '3', '6']);
   await openMap([1, 2, 3]);
   expect(find('Broj 4')).toHaveLength(0);
   expect(find('Broj 6')).toHaveLength(0);
@@ -180,6 +181,7 @@ test('after 3 the map offers no new number, and the finished ones can still be p
 });
 
 test('with nothing new left a tap on Timo starts two finished numbers, then the map', async () => {
+  onlyChecked(['1', '2', '3']);
   await openMap([2, 1, 3]); // 2 was seen longest ago
   await press('Timo', 2); // a double tap opens it once
   for (const value of [2, 1]) {
@@ -198,6 +200,7 @@ test('with nothing new left a tap on Timo starts two finished numbers, then the 
 });
 
 test('Timo starts with a hard number, also when another was seen longer ago', async () => {
+  onlyChecked(['1', '2', '3']);
   await openMap([1, 2, 3], ['3']);
   await press('Timo');
   expect(mockCanvas.glyph.id).toBe('3');
@@ -223,7 +226,6 @@ test('Timo ignores a tap when the map has only just come back', async () => {
 });
 
 test.each([1, 2, 3, 4, 5])('%i goes from the map to saved progress', async (value) => {
-  confirm('4', '5');
   await openMap(Array.from({ length: value - 1 }, (_, i) => i + 1));
   await press(`Broj ${value}`);
   expect(mockCanvas.glyph.id).toBe(String(value));
