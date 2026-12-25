@@ -187,6 +187,19 @@ describe('the first stroke', () => {
     expect(first('J', pathToPoints('M62 0 V65 C62 93 58 115 54 115'))).toEqual({ ok: true });
   });
 
+  test('a J may bow to the left, at any place, but not without its hook', () => {
+    const bowed = pathToPoints('M62 0 Q50 48 62 96 Q62 112 50 112');
+    const straight = [p(62, 0), p(62, 112)];
+    for (const change of [
+      (line: Point[]) => line,
+      (line: Point[]) => move(grow(line, 0.7), -30, 20),
+      (line: Point[]) => [...move(line, 25, 0)].reverse(),
+    ]) {
+      expect(first('J', change(bowed))).toEqual({ ok: true });
+      expect(first('J', change(straight)).ok).toBe(false);
+    }
+  });
+
   test('says what to do better', () => {
     expect(first('I', grow(pointsOf('I'), 0.5))).toEqual({ ok: false, why: 'coverage' });
     expect(first('I', grow(pointsOf('I'), 1.5))).toEqual({ ok: false, why: 'shape' });

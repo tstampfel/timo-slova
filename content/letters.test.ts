@@ -339,6 +339,46 @@ describe.each([
   ])('may be gently rounded: %s', (path) => {
     expect(check(pathToPoints(path).map(({ x, y }) => [x, y]))).toEqual({ ok: true });
   });
+
+  /** A J whose stem bows to the left, with a round hook. Without a hook it is only the stem. */
+  const bowed = (bow: number, hook: number, wobble: number, turn = 0) => {
+    const stem = `M62 0 Q${62 - 2 * bow} 48 62 96`;
+    const path = hook ? `${stem} Q62 112 ${62 - hook} 112` : stem;
+    return resample(pathToPoints(path)).map(({ x, y }, i): [number, number] => [
+      x + wobble * Math.sin(i + turn),
+      y + wobble * Math.cos(i + turn),
+    ]);
+  };
+  const BOWS = [2, 3, 4, 5, 6];
+
+  test.each(BOWS)('may be on a stem bowed to the left by %d', (bow) => {
+    for (const hook of [12, 14, 16, 20]) {
+      for (const [wobble, turn] of [0, 1, 2, 3, 4, 5, 6].map((n) => [n ? 1.5 : 0, n])) {
+        expect([hook, turn, check(bowed(bow, hook, wobble, turn))]).toEqual([
+          hook,
+          turn,
+          { ok: true },
+        ]);
+      }
+    }
+  });
+
+  test('may be the one of the issue', () => {
+    expect(
+      check([
+        [72, 0],
+        [60, 50],
+        [62, 95],
+        [56, 108],
+        [46, 112],
+      ]),
+    ).toEqual({ ok: true });
+  });
+
+  test.each([0, ...BOWS])('is missed in a line bowed to the left by %d', (bow) => {
+    const longer = bowed(bow, 0, 0).map(([x, y]): [number, number] => [x, y * 1.15]);
+    expect(check(longer)).toEqual({ ok: false, why: 'coverage' });
+  });
 });
 
 // U is one line, and a V in one go is almost as near to it as a narrow U.

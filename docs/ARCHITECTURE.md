@@ -302,6 +302,7 @@ The misses are counted for each line, and a good line sets them back to 0. A tou
 
 **Known and accepted**
 
+- J, LJ and NJ, in all steps: a hook that curls back until it ends less than 4 units left of the stem is a miss, because only the end of the line counts. A line without a hook passes if it bows to the right by about 2 units or more, or sometimes if it is shaky. Being stricter would refuse good letters.
 - A slanted I passes, up to about 20 degrees. A J passes for an I too, because its box is thinner than that of a slanted I.
 - A D in one go passes for an O, and a 5 in one go for an S. The corners are checked only where strokes are joined.
 - A P in one go is also the first two lines of a B or an R: then the other lines are still missing. The first three lines of an M can pass for an N.
