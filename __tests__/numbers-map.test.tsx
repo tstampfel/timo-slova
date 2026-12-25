@@ -102,7 +102,7 @@ test('coming back shows what was counted in the meantime', async () => {
 
 test("the card of Timo's machine is there only after 10, and a tap opens the machine", async () => {
   expect(labelled('Timov stroj')).toHaveLength(0);
-  await act(async () => labelled('Broj 3')[0].props.onClick());
+  await act(async () => labelled('Broj 2')[0].props.onClick());
   mockProgress.numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 10];
   await act(async () => mockOpened?.onHome());
   await act(async () => jest.advanceTimersByTime(500));
