@@ -13,6 +13,9 @@ export type VoiceLine = {
   text: string; // as shown on screen
   spoken?: string; // for the tablet voice, when it should not read `text`
   rate?: number; // own speed, only for the single vowels; without it RATE
+  // When this sound line has a recording: the recording first, then `spoken` by the tablet voice,
+  // heard as one sentence. Without the recording the line is said as if this was not here.
+  withSound?: { sound: string; spoken: string };
   recordedOnly?: true; // the tablet voice never says it, so it is silent until recorded
 };
 
@@ -75,37 +78,138 @@ export const voiceLines: Record<string, VoiceLine> = {
   'sound-nj': { text: 'Nj', recordedOnly: true },
   'sound-dzh': { text: 'Dž', recordedOnly: true },
 
-  // A finished letter turns into a word
+  // A finished letter turns into a word. A consonant is its recorded sound and then "kao torta!",
+  // or only "Torta!" while the sound is not recorded.
   'word-iglu': { text: 'I kao IGLU!', spoken: 'I kao iglu!' },
-  'word-torta': { text: 'T kao TORTA!', spoken: 'Torta!' },
+  'word-torta': {
+    text: 'T kao TORTA!',
+    spoken: 'Torta!',
+    withSound: { sound: 'sound-t', spoken: 'kao torta!' },
+  },
   'word-oko': { text: 'O kao OKO!', spoken: 'O kao oko!' },
   'word-auto': { text: 'A kao AUTO!', spoken: 'A kao auto!' },
-  'word-macka': { text: 'M kao MAČKA!', spoken: 'Mačka!' },
+  'word-macka': {
+    text: 'M kao MAČKA!',
+    spoken: 'Mačka!',
+    withSound: { sound: 'sound-m', spoken: 'kao mačka!' },
+  },
   'word-ekran': { text: 'E kao EKRAN!', spoken: 'E kao ekran!' },
   'word-uho': { text: 'U kao UHO!', spoken: 'U kao uho!' },
-  'word-sunce': { text: 'S kao SUNCE!', spoken: 'Sunce!' },
-  'word-lopta': { text: 'L kao LOPTA!', spoken: 'Lopta!' },
-  'word-nos': { text: 'N kao NOS!', spoken: 'Nos!' },
-  'word-vlak': { text: 'V kao VLAK!', spoken: 'Vlak!' },
-  'word-kuca': { text: 'K kao KUĆA!', spoken: 'Kuća!' },
-  'word-jabuka': { text: 'J kao JABUKA!', spoken: 'Jabuka!' },
-  'word-raketa': { text: 'R kao RAKETA!', spoken: 'Raketa!' },
-  'word-pas': { text: 'P kao PAS!', spoken: 'Pas!' },
-  'word-drvo': { text: 'D kao DRVO!', spoken: 'Drvo!' },
-  'word-brod': { text: 'B kao BROD!', spoken: 'Brod!' },
-  'word-zmaj': { text: 'Z kao ZMAJ!', spoken: 'Zmaj!' },
-  'word-gljiva': { text: 'G kao GLJIVA!', spoken: 'Gljiva!' },
-  'word-cvijet': { text: 'C kao CVIJET!', spoken: 'Cvijet!' },
-  'word-hobotnica': { text: 'H kao HOBOTNICA!', spoken: 'Hobotnica!' },
-  'word-foka': { text: 'F kao FOKA!', spoken: 'Foka!' },
-  'word-carapa': { text: 'Č kao ČARAPA!', spoken: 'Čarapa!' },
-  'word-cevapi': { text: 'Ć kao ĆEVAPI!', spoken: 'Ćevapi!' },
-  'word-sesir': { text: 'Š kao ŠEŠIR!', spoken: 'Šešir!' },
-  'word-zaba': { text: 'Ž kao ŽABA!', spoken: 'Žaba!' },
-  'word-dak': { text: 'Đ kao ĐAK!', spoken: 'Đak!' },
-  'word-ljuljacka': { text: 'LJ kao LJULJAČKA!', spoken: 'Ljuljačka!' },
-  'word-njuska': { text: 'NJ kao NJUŠKA!', spoken: 'Njuška!' },
-  'word-dzep': { text: 'DŽ kao DŽEP!', spoken: 'Džep!' },
+  'word-sunce': {
+    text: 'S kao SUNCE!',
+    spoken: 'Sunce!',
+    withSound: { sound: 'sound-s', spoken: 'kao sunce!' },
+  },
+  'word-lopta': {
+    text: 'L kao LOPTA!',
+    spoken: 'Lopta!',
+    withSound: { sound: 'sound-l', spoken: 'kao lopta!' },
+  },
+  'word-nos': {
+    text: 'N kao NOS!',
+    spoken: 'Nos!',
+    withSound: { sound: 'sound-n', spoken: 'kao nos!' },
+  },
+  'word-vlak': {
+    text: 'V kao VLAK!',
+    spoken: 'Vlak!',
+    withSound: { sound: 'sound-v', spoken: 'kao vlak!' },
+  },
+  'word-kuca': {
+    text: 'K kao KUĆA!',
+    spoken: 'Kuća!',
+    withSound: { sound: 'sound-k', spoken: 'kao kuća!' },
+  },
+  'word-jabuka': {
+    text: 'J kao JABUKA!',
+    spoken: 'Jabuka!',
+    withSound: { sound: 'sound-j', spoken: 'kao jabuka!' },
+  },
+  'word-raketa': {
+    text: 'R kao RAKETA!',
+    spoken: 'Raketa!',
+    withSound: { sound: 'sound-r', spoken: 'kao raketa!' },
+  },
+  'word-pas': {
+    text: 'P kao PAS!',
+    spoken: 'Pas!',
+    withSound: { sound: 'sound-p', spoken: 'kao pas!' },
+  },
+  'word-drvo': {
+    text: 'D kao DRVO!',
+    spoken: 'Drvo!',
+    withSound: { sound: 'sound-d', spoken: 'kao drvo!' },
+  },
+  'word-brod': {
+    text: 'B kao BROD!',
+    spoken: 'Brod!',
+    withSound: { sound: 'sound-b', spoken: 'kao brod!' },
+  },
+  'word-zmaj': {
+    text: 'Z kao ZMAJ!',
+    spoken: 'Zmaj!',
+    withSound: { sound: 'sound-z', spoken: 'kao zmaj!' },
+  },
+  'word-gljiva': {
+    text: 'G kao GLJIVA!',
+    spoken: 'Gljiva!',
+    withSound: { sound: 'sound-g', spoken: 'kao gljiva!' },
+  },
+  'word-cvijet': {
+    text: 'C kao CVIJET!',
+    spoken: 'Cvijet!',
+    withSound: { sound: 'sound-c', spoken: 'kao cvijet!' },
+  },
+  'word-hobotnica': {
+    text: 'H kao HOBOTNICA!',
+    spoken: 'Hobotnica!',
+    withSound: { sound: 'sound-h', spoken: 'kao hobotnica!' },
+  },
+  'word-foka': {
+    text: 'F kao FOKA!',
+    spoken: 'Foka!',
+    withSound: { sound: 'sound-f', spoken: 'kao foka!' },
+  },
+  'word-carapa': {
+    text: 'Č kao ČARAPA!',
+    spoken: 'Čarapa!',
+    withSound: { sound: 'sound-ch', spoken: 'kao čarapa!' },
+  },
+  'word-cevapi': {
+    text: 'Ć kao ĆEVAPI!',
+    spoken: 'Ćevapi!',
+    withSound: { sound: 'sound-cj', spoken: 'kao ćevapi!' },
+  },
+  'word-sesir': {
+    text: 'Š kao ŠEŠIR!',
+    spoken: 'Šešir!',
+    withSound: { sound: 'sound-sh', spoken: 'kao šešir!' },
+  },
+  'word-zaba': {
+    text: 'Ž kao ŽABA!',
+    spoken: 'Žaba!',
+    withSound: { sound: 'sound-zh', spoken: 'kao žaba!' },
+  },
+  'word-dak': {
+    text: 'Đ kao ĐAK!',
+    spoken: 'Đak!',
+    withSound: { sound: 'sound-dj', spoken: 'kao đak!' },
+  },
+  'word-ljuljacka': {
+    text: 'LJ kao LJULJAČKA!',
+    spoken: 'Ljuljačka!',
+    withSound: { sound: 'sound-lj', spoken: 'kao ljuljačka!' },
+  },
+  'word-njuska': {
+    text: 'NJ kao NJUŠKA!',
+    spoken: 'Njuška!',
+    withSound: { sound: 'sound-nj', spoken: 'kao njuška!' },
+  },
+  'word-dzep': {
+    text: 'DŽ kao DŽEP!',
+    spoken: 'Džep!',
+    withSound: { sound: 'sound-dzh', spoken: 'kao džep!' },
+  },
 
   // Numbers
   'number-0': { text: 'nula' },
