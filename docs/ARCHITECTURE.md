@@ -57,6 +57,17 @@ Numbers follow the same rules, separately from letters and without a word. A num
 - A word left halfway starts again.
 - One private word can come from `content/private-word.json`, which git ignores. It comes after ATOM in the word list and has a general scene. Its ID is always `private`, also in the saved progress, so a changed word counts as made if the old one was. `metro.config.js` checks the file before every build; no message shows the word.
 
+### Slušaj i napiši
+
+- The card is on the letters map, beside the title, when 5 letters are finished and Timo can say at least three of them. Before that there is no card and no gap.
+- Timo can say a vowel with the tablet voice, and a consonant only with a recording. A letter he cannot say is not asked.
+- Three rounds with three different finished letters, hard ones first, then back to the map.
+- Timo says "Slušaj i napiši!" and the sound. The bubble shows only the sentence, never the letter or its sound. A tap on Timo plays the sound again; while he speaks it does nothing.
+- The card takes ink only when the sentence and the sound are over, or after 3 seconds without speech, so nobody can miss a letter that was not heard. After that it stays open, also while the sound is said again.
+- The child writes on an empty card, without the dot and arrow. The start and the size are free, and the help after a miss is where the child wrote: see Writing alone. Right: the sentence of the letter, "O kao OKO!", and Dalje.
+- After any miss the dot and arrow appear and stay until the letter is written. After 2 misses on one line Timo also draws it once. After 4 they draw it together, and it counts as written.
+- No confetti and no reward screen. Only that it was played is saved, as in the number games: see Numbers. They share the screen, `src/count/GameScreen.tsx`.
+
 ## Letter order
 
 | World | Letters | Example words |
@@ -127,7 +138,7 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, number, how-many, which-missing, machine
+app/            screens: start, letters map, numbers map, lesson, word, number, how-many, which-missing, machine, listen-write
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
@@ -204,7 +215,7 @@ export type Progress = {
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
-  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine'
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write'
   hand: 'left' | 'right';
 };
 ```

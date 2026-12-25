@@ -1,7 +1,11 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-/** Opens a game from the numbers map. */
-export function GameCard({ name, onOpen }: { name: string; onOpen: () => void }) {
+import { Icon } from '../ui/Icon';
+
+type Props = { name: string; icon?: string[]; onOpen: () => void };
+
+/** Opens a game from a map. `icon` are the paths of a picture before the name. */
+export function GameCard({ name, icon, onOpen }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -9,6 +13,7 @@ export function GameCard({ name, onOpen }: { name: string; onOpen: () => void })
       onPress={onOpen}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
+      {icon && <Icon paths={icon} size={40} color="#F0563F" />}
       <Text style={styles.name}>{name}</Text>
     </Pressable>
   );
@@ -19,7 +24,9 @@ const styles = StyleSheet.create({
     height: 80,
     paddingHorizontal: 28,
     borderRadius: 40,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
     backgroundColor: '#FFFFFF',
   },
   pressed: { transform: [{ scale: 0.96 }] },

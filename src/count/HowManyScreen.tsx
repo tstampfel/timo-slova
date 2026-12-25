@@ -4,7 +4,7 @@ import { pegCount } from '../engine/counting';
 import { GameScreen } from './GameScreen';
 import { Pegboard } from './Pegboard';
 import type { Round } from './round';
-import { howManyTask } from './tasks';
+import { howManyTask, type Task, valueOf } from './tasks';
 
 type Props = Pick<ComponentProps<typeof GameScreen>, 'onDone' | 'onNext' | 'onHome'> & {
   rounds: number[]; // all different
@@ -12,18 +12,16 @@ type Props = Pick<ComponentProps<typeof GameScreen>, 'onDone' | 'onNext' | 'onHo
 
 /** The rounds of "Koliko ih je?": cogs on the board. */
 export function HowManyScreen({ rounds, ...rest }: Props) {
-  return (
-    <GameScreen tasks={rounds.map(howManyTask)} boardHeight={boardHeight} board={board} {...rest} />
-  );
+  return <GameScreen tasks={rounds.map(howManyTask)} board={board} {...rest} />;
 }
 
-const boardHeight = (value: number) => (pegCount(value) > 5 ? 244 : 164);
+const height = (task: Task) => (pegCount(valueOf(task)) > 5 ? 244 : 164);
 
-const board = ({ value, phase, lit }: Round) => (
+const pegboard = ({ task, phase, lit }: Round) => (
   <Pegboard
-    value={value}
-    height={boardHeight(value)}
-    cogs={PEGS.slice(0, value)}
+    value={valueOf(task)}
+    height={height(task)}
+    cogs={PEGS.slice(0, valueOf(task))}
     lit={phase === 'count' ? lit : undefined}
     onTap={ignoreTap}
   />
@@ -31,3 +29,5 @@ const board = ({ value, phase, lit }: Round) => (
 
 const PEGS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 const ignoreTap = () => {}; // the cogs are only there to be counted
+
+const board = { height, draw: pegboard };

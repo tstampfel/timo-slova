@@ -10,7 +10,7 @@ import { BOARD, ROW, rowCentres } from './layout';
 import { MovingDigit, type Square } from './MovingDigit';
 import { NumberRow } from './NumberRow';
 import type { Round } from './round';
-import { whichMissingTask } from './tasks';
+import { valueOf, whichMissingTask } from './tasks';
 import { MOVE_MS } from './useRound';
 
 type Props = Pick<ComponentProps<typeof GameScreen>, 'onDone' | 'onNext' | 'onHome'> & {
@@ -20,33 +20,27 @@ type Props = Pick<ComponentProps<typeof GameScreen>, 'onDone' | 'onNext' | 'onHo
 /** The rounds of "Koji nedostaje?": a row of numbers, and the written digit moves into its gap. */
 export function WhichMissingScreen({ rows, ...rest }: Props) {
   const window = useWindowDimensions();
-  const digit = ({ value, task, inRow, lines }: Round, cardTop: number) =>
+  const digit = ({ task, inRow, lines }: Round, cardTop: number) =>
     inRow && (
       <MovingDigit
         lines={lines}
         from={onCard(cardTop, window.height)}
-        to={inGap(task.row!.indexOf(value), lines)}
+        to={inGap(task.row!.indexOf(valueOf(task)), lines)}
         ms={MOVE_MS}
       />
     );
-  return (
-    <GameScreen
-      tasks={rows.map(whichMissingTask)}
-      boardHeight={() => ROW.height}
-      board={numberRow}
-      over={digit}
-      {...rest}
-    />
-  );
+  return <GameScreen tasks={rows.map(whichMissingTask)} board={board} over={digit} {...rest} />;
 }
 
-const numberRow = ({ value, task, phase, lit }: Round) => (
+const numberRow = ({ task, phase, lit }: Round) => (
   <NumberRow
     row={task.row!}
-    missing={value}
+    missing={valueOf(task)}
     lit={phase === 'count' ? lit : phase === 'done' ? task.row!.length : 0}
   />
 );
+
+const board = { height: () => ROW.height, draw: numberRow };
 
 const DIGIT_SIDE = 74; // larger than the numbers beside it, so it looks like the writing of the child
 const DIGIT_REACH = 62; // units from the middle of the gap, so that the ink stays inside its border

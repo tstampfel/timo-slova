@@ -25,6 +25,7 @@ jest.mock('../src/voice', () => ({
   stop: () => {},
   isSpeaking: async () => true,
 }));
+jest.mock('../src/voice/recordings', () => ({ recordings: new Map() }));
 jest.mock('@shopify/react-native-skia', () => ({
   Canvas: () => null,
   Group: () => null,

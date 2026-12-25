@@ -20,30 +20,39 @@ import { useRound } from './useRound';
 
 export const CARD_BOTTOM = 72; // from the bottom of the screen
 const CARD_MIDDLE = { x: 836, y: 480 };
+const CARD_ALONE = { top: 108, middle: { x: 836, y: 418 } }; // without a board, as in a lesson
 const GAP = 20;
 
 type Props = {
-  tasks: Task[]; // one for each round, each with another digit
-  boardHeight: (value: number) => number;
-  board: (round: Round) => ReactNode;
+  tasks: Task[]; // one for each round, each with another glyph
+  board?: { height: (task: Task) => number; draw: (round: Round) => ReactNode };
   over?: (round: Round, cardTop: number) => ReactNode; // above the board and the card
-  onDone: () => void; // the last digit is written; keep it stable
+  homeLabel?: string;
+  onDone: () => void; // the last glyph is written; keep it stable
   onNext: () => void; // after the last round
   onHome: () => void;
 };
 
 /**
- * The rounds of a game in which the child looks at a board and writes a digit. The writing card
- * stays mounted for all of them, because it remembers that a pen is in use: a hand that rests on it
- * after "Dalje" must not draw.
+ * The rounds of a game in which the child looks at a board, or listens, and writes a digit or a
+ * letter. The writing card stays mounted for all of them, because it remembers that a pen is in
+ * use: a hand that rests on it after "Dalje" must not draw.
  */
-export function GameScreen({ tasks, boardHeight, board, over, onDone, onNext, onHome }: Props) {
-  const { round, dispatch, onShown, allSaid, takesInk } = useRound(tasks[0]);
-  const { value, phase, glyph, shown, lines, inRow, helped } = round;
+export function GameScreen({
+  tasks,
+  board,
+  over,
+  homeLabel = 'Natrag na brojeve',
+  onDone,
+  onNext,
+  onHome,
+}: Props) {
+  const { round, dispatch, onShown, allSaid, mayRepeat, takesInk } = useRound(tasks[0]);
+  const { task, phase, glyph, shown, lines, inRow, helped } = round;
   const drawing = useSharedValue(false);
   const penAt = useSharedValue<Point | null>(null);
   const done = phase === 'done';
-  const next = tasks.at(tasks.findIndex((task) => task.value === value) + 1);
+  const next = tasks.at(tasks.findIndex((one) => one.glyph === glyph) + 1);
   const played = done && next === undefined;
   useEffect(() => {
     if (played) onDone();
@@ -51,13 +60,13 @@ export function GameScreen({ tasks, boardHeight, board, over, onDone, onNext, on
   const goOn = () => (next === undefined ? onNext() : dispatch({ type: 'start', task: next }));
 
   const bubble = bubbleText(round);
-  const cardTop = BOARD.top + boardHeight(value) + GAP;
+  const cardTop = board ? BOARD.top + board.height(task) + GAP : CARD_ALONE.top;
   return (
     <View style={styles.screen}>
       <View style={styles.floor} />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Natrag na brojeve"
+        accessibilityLabel={homeLabel}
         onPress={onHome}
         style={styles.home}
       >
@@ -69,12 +78,19 @@ export function GameScreen({ tasks, boardHeight, board, over, onDone, onNext, on
           {bubble}
         </Text>
       </View>
-      <View style={styles.timo}>
+      <Pressable
+        disabled={!task.sound}
+        accessible={!!task.sound}
+        accessibilityRole={task.sound ? 'button' : undefined}
+        accessibilityLabel={task.sound && 'Poslušaj glas'}
+        onPress={() => mayRepeat && dispatch({ type: 'again' })}
+        style={styles.timo}
+      >
         {/* Not the number on his chest: that is the answer. */}
         <Timo mood={moodOf(round)} letter="?" lookAt={penAt} />
-      </View>
+      </Pressable>
 
-      <View style={styles.board}>{board(round)}</View>
+      {board && <View style={styles.board}>{board.draw(round)}</View>}
       <LessonCanvas
         glyph={glyph}
         lesson={shown}
@@ -90,7 +106,7 @@ export function GameScreen({ tasks, boardHeight, board, over, onDone, onNext, on
         style={[styles.card, { top: cardTop }]}
       />
       {over?.(round, cardTop)}
-      {done && <SparkBurst from={CARD_MIDDLE} />}
+      {done && <SparkBurst from={board ? CARD_MIDDLE : CARD_ALONE.middle} />}
       {done && allSaid && <NextButton onPress={goOn} style={styles.next} />}
     </View>
   );
@@ -98,10 +114,11 @@ export function GameScreen({ tasks, boardHeight, board, over, onDone, onNext, on
 
 const NO_LINES: Point[][] = [];
 
-/** While Timo draws after counting, the counted words stay. */
+/** While Timo draws after counting, the counted words stay. A sound is only heard, never shown. */
 function bubbleText({ task, phase, counted, lit, say }: Round): string {
-  if (phase === 'count' || phase === 'replay') return readWords(counted.slice(0, lit));
-  return voiceLines[phase === 'move' ? task.ask : say[0]].text;
+  const counts = phase === 'count' || phase === 'replay';
+  if (counts && counted.length > 0) return readWords(counted.slice(0, lit));
+  return voiceLines[say.find((id) => id !== task.sound) ?? task.ask].text;
 }
 
 function moodOf({ phase, helped }: Round): Mood {
