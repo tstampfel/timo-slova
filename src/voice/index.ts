@@ -168,8 +168,9 @@ async function speak(words: string, rate = RATE, end: () => void) {
 async function endWhenQuiet(end: () => void) {
   let heard = false;
   let quiet = 0;
-  while (endLine === end) {
+  while (true) {
     await new Promise((resolve) => setTimeout(resolve, QUIET_CHECK_MS));
+    if (endLine !== end) return; // the part ended during the wait
     if (await Speech.isSpeakingAsync()) {
       heard = true;
       quiet = 0;

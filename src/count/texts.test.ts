@@ -1,5 +1,5 @@
 import { voiceLines } from '../../content/voice-lines';
-import { bubbleText, countedWords, countLines, sideText, titleText } from './texts';
+import { bubbleText, countLines, readWords, sideText, titleText } from './texts';
 
 test.each([
   [1, 'Stavi 1 kotačić!'],
@@ -22,8 +22,10 @@ test('the bubble counts along and praises at the end', () => {
   );
 });
 
-test('the counted words grow with each cog', () => {
-  expect([1, 3].map(countedWords)).toEqual(['Jedan', 'Jedan, dva, tri']);
+test('numbers are read one after the other, also from 0', () => {
+  expect(readWords([1])).toBe('Jedan');
+  expect(readWords([0, 1, 2])).toBe('Nula, jedan, dva');
+  expect(readWords([3, 4])).toBe('Tri, četiri');
 });
 
 test('each number of the game has its own full line of praise', () => {
