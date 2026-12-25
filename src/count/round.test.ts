@@ -27,13 +27,13 @@ const count = (round: Round) =>
 const miss = (round: Round) => count(play(round, wrong));
 
 test('a round asks how many there are, without help', () => {
-  expect(startRound(3)).toMatchObject({ phase: 'write', helped: false, say: ['how-many'] });
+  expect(startRound(3)).toMatchObject({ phase: 'write', say: ['how-many'] });
 });
 
 test.each([1, 2, 3, 4, 5, 6, 7, 8, 9])('%i written right is praised with its own line', (value) => {
   const lines = digit(value).strokes.map((_, stroke) => right(value, stroke));
   const round = play(startRound(value), ...lines);
-  expect(round).toMatchObject({ phase: 'done', helped: false, say: [`how-many-${value}`] });
+  expect(round).toMatchObject({ phase: 'done', say: [`how-many-${value}`] });
   expect(round.lines).toHaveLength(lines.length);
 });
 
@@ -41,16 +41,21 @@ test('after the first line of 4 there is one more', () => {
   expect(play(startRound(4), right(4))).toMatchObject({ phase: 'write', say: ['one-more'] });
 });
 
-test('after a miss one cog lights up per number, then the help appears', () => {
+test('after a miss one cog lights up per number, then the child tries again without help', () => {
   let round = play(startRound(3), wrong);
   const lit = [];
   while (round.phase === 'count') {
     lit.push(round.lit);
-    expect(round.helped).toBe(false);
     round = play(round, { type: 'counted' });
   }
   expect(lit).toEqual([1, 2, 3]);
-  expect(round).toMatchObject({ phase: 'write', helped: true, say: ['help-start'], lines: [] });
+  expect(round).toMatchObject({ phase: 'write', shown: { misses: 1 }, say: ['help-shape'] });
+  expect(round.lines).toEqual([]);
+});
+
+test('after the second miss the dot is there, and Timo says so', () => {
+  const round = miss(miss(startRound(3)));
+  expect(round).toMatchObject({ phase: 'write', shown: { misses: 2 }, say: ['help-start'] });
 });
 
 test('no line counts while Timo counts, and nothing is counted while the child writes', () => {
@@ -61,20 +66,15 @@ test('no line counts while Timo counts, and nothing is counted while the child w
   expect(play(writing, { type: 'counted' }, { type: 'shown' })).toBe(writing);
 });
 
-test('after the second miss Timo also draws the line, then the child tries again', () => {
-  const round = miss(miss(startRound(3)));
+test('after the third miss Timo also draws the line, then the child tries again', () => {
+  const round = miss(miss(miss(startRound(3))));
   expect(round.phase).toBe('replay');
   const again = play(round, { type: 'shown' });
-  expect(again).toMatchObject({ phase: 'write', helped: true, say: ['help-start'], lines: [] });
+  expect(again).toMatchObject({ phase: 'write', say: ['help-start'], lines: [] });
   expect(play(again, right(3)).phase).toBe('done');
 });
 
-test('after the third miss Timo counts and the child tries again', () => {
-  const second = play(miss(miss(startRound(3))), { type: 'shown' });
-  expect(miss(second)).toMatchObject({ phase: 'write', helped: true });
-});
-
-const fourMisses = (round: Round) => miss(miss(play(miss(miss(round)), { type: 'shown' })));
+const fourMisses = (round: Round) => miss(play(miss(miss(miss(round))), { type: 'shown' }));
 
 test('after the fourth miss they draw it together, with the same end as any other', () => {
   const together = fourMisses(startRound(3));
@@ -85,16 +85,16 @@ test('after the fourth miss they draw it together, with the same end as any othe
   expect(done.lines).toHaveLength(1);
 });
 
-test('a line drawn together is followed by the next line, still with help', () => {
+test('a line drawn together is followed by the next line, without help again', () => {
   const next = play(fourMisses(startRound(4)), { type: 'shown' });
-  expect(next).toMatchObject({ phase: 'write', helped: true, say: ['one-more'] });
-  expect(next.shown.stroke).toBe(1);
+  expect(next).toMatchObject({ phase: 'write', say: ['one-more'] });
+  expect(next.shown).toMatchObject({ stroke: 1, misses: 0 });
   expect(play(next, right(4, 1))).toMatchObject({ phase: 'done', say: ['how-many-4'] });
 });
 
 test('a miss on the second line keeps the first one, and the misses start again there', () => {
   const round = miss(play(miss(startRound(4)), right(4)));
-  expect(round).toMatchObject({ phase: 'write', helped: true });
+  expect(round.phase).toBe('write');
   expect(round.lines).toHaveLength(1);
   expect(round.shown).toMatchObject({ stroke: 1, misses: 1 });
 });
@@ -131,15 +131,15 @@ describe('with a row of numbers', () => {
 
   test('a round asks which one is missing, without help', () => {
     const round = startTask(task);
-    expect(round).toMatchObject({ phase: 'write', helped: false, inRow: false });
+    expect(round).toMatchObject({ phase: 'write', inRow: false });
     expect(round.glyph.id).toBe('5');
     expect(round.say).toEqual(['which-missing']);
   });
 
-  test('after a miss Timo reads the row up to the gap, then the help appears', () => {
+  test('after a miss Timo reads the row up to the gap, then the child tries again', () => {
     const reading = play(startTask(task), wrong);
     expect(reading).toMatchObject({ phase: 'count', counted: [3, 4], lit: 1, inRow: false });
-    expect(count(reading)).toMatchObject({ phase: 'write', helped: true, say: ['help-start'] });
+    expect(count(reading)).toMatchObject({ phase: 'write', say: ['help-shape'] });
   });
 
   test('the written digit moves into the row, Timo reads all of it, then praises', () => {
@@ -178,18 +178,18 @@ describe('with a letter that Timo says', () => {
 
   test('a round asks to write and plays the sound, without help', () => {
     const round = start('O');
-    expect(round).toMatchObject({ phase: 'write', helped: false });
+    expect(round.phase).toBe('write');
     expect(round.say).toEqual(['listen-write', 'sound-o']);
   });
 
   test('the sound can be played again, each time as a new list', () => {
     const again = play(start('O'), { type: 'again' });
-    expect(again).toMatchObject({ phase: 'write', helped: false, say: ['sound-o'] });
+    expect(again).toMatchObject({ phase: 'write', say: ['sound-o'] });
     expect(play(again, { type: 'again' }).say).not.toBe(again.say);
   });
 
   test('it is not played again while Timo draws or when the letter is written', () => {
-    const replay = play(start('O'), wrong, wrong);
+    const replay = play(start('O'), wrong, wrong, wrong);
     expect(replay.phase).toBe('replay');
     expect(play(replay, { type: 'again' })).toBe(replay);
     const done = play(start('O'), line('O'));
@@ -203,7 +203,7 @@ describe('with a letter that Timo says', () => {
 
   test('a letter written right gets its sentence', () => {
     const done = play(start('O'), line('O'));
-    expect(done).toMatchObject({ phase: 'done', helped: false, say: ['word-oko'] });
+    expect(done).toMatchObject({ phase: 'done', say: ['word-oko'] });
   });
 
   test('an O may be started at the top', () => {
@@ -211,8 +211,8 @@ describe('with a letter that Timo says', () => {
     const top = loop.findIndex(({ y }) => y === Math.min(...loop.map((point) => point.y)));
     const fromTop = [...loop.slice(top), ...loop.slice(0, top + 1)];
     expect(play(start('O'), { type: 'line', line: fromTop }).phase).toBe('done');
-    // The direction still counts.
-    expect(play(start('O'), { type: 'line', line: fromTop.reverse() }).helped).toBe(true);
+    // And in the other direction.
+    expect(play(start('O'), { type: 'line', line: fromTop.reverse() }).phase).toBe('done');
   });
 
   describe('written smaller and to the side', () => {
@@ -228,39 +228,75 @@ describe('with a letter that Timo says', () => {
     test.each(['O', 'S', 'T', 'A'])('%s is accepted', (id) => {
       const lines = letter(id).strokes.map((_, stroke) => small(id, stroke));
       const done = play(start(id), ...lines);
-      expect(done).toMatchObject({ phase: 'done', helped: false });
+      expect(done).toMatchObject({ phase: 'done' });
       expect(done.lines).toHaveLength(lines.length);
     });
 
     test('after a miss the help is where the child wrote', () => {
-      const missed = play(start('A'), small('A', 0), wrong);
-      expect(missed).toMatchObject({ phase: 'write', helped: true });
-      expect(missed.shown.stroke).toBe(1);
+      const missed = play(start('A'), small('A', 0), wrong, wrong);
+      expect(missed.phase).toBe('write');
+      expect(missed.shown).toMatchObject({ stroke: 1, misses: 2 });
       expect(missed.places[0].scale).toBeCloseTo(PLACE.scale);
       expect(missed.places[0].x).toBeCloseTo(PLACE.x);
       expect(missed.places[0].y).toBeCloseTo(PLACE.y);
     });
   });
 
-  test('after a miss the help appears at once, because there is nothing to count', () => {
-    expect(play(start('O'), wrong)).toMatchObject({
-      ...{ phase: 'write', helped: true, say: ['help-start'], lines: [] },
-    });
+  test('after a miss the child tries again at once, because there is nothing to count', () => {
+    const first = play(start('O'), wrong);
+    expect(first).toMatchObject({ phase: 'write', say: ['help-shape'], lines: [] });
+    expect(play(first, wrong)).toMatchObject({ phase: 'write', say: ['help-start'], lines: [] });
   });
 
-  test('Timo draws after two misses, and after four they draw together', () => {
-    const second = play(start('O'), wrong, wrong);
-    expect(second).toMatchObject({ phase: 'replay', say: [] });
-    const together = play(second, { type: 'shown' }, wrong, wrong);
+  test('Timo draws after three misses, and after four they draw together', () => {
+    const third = play(start('O'), wrong, wrong, wrong);
+    expect(third).toMatchObject({ phase: 'replay', say: [] });
+    const together = play(third, { type: 'shown' }, wrong);
     expect(together).toMatchObject({ phase: 'together', say: ['help-together'] });
     const done = play(together, { type: 'shown' });
     expect(done).toMatchObject({ phase: 'done', say: ['word-oko'] });
   });
 
   test('"one more line" is said only before the last one', () => {
-    const together = play(start('E'), wrong, wrong, { type: 'shown' }, wrong, wrong);
+    const together = play(start('E'), wrong, wrong, wrong, { type: 'shown' }, wrong);
     const second = play(together, { type: 'shown' }); // E has four lines
     expect(second).toMatchObject({ phase: 'write', say: ['your-turn'] });
     expect(play(second, line('E', 1), line('E', 2)).say).toEqual(['one-more']);
+  });
+});
+
+describe('a line that is no miss', () => {
+  const shifted = (value: number, dx: number): RoundEvent => ({
+    type: 'line',
+    line: pathToPoints(digit(value).strokes[0].path).map(({ x, y }) => ({ x: x + dx, y })),
+  });
+
+  test('a touch changes nothing', () => {
+    const start = startRound(4);
+    const touch = [
+      { x: 50, y: 50 },
+      { x: 53, y: 53 },
+    ];
+    expect(play(start, { type: 'line', line: touch })).toBe(start);
+  });
+
+  test('a digit that would leave the card is tried again, without counting', () => {
+    const again = play(startRound(4), shifted(4, 75));
+    expect(again).toEqual({ ...startRound(4), offCard: true, say: ['help-shape'] });
+  });
+
+  test('from the second in a row on it is a miss, so the dot comes in the end', () => {
+    const off = shifted(4, 75);
+    const second = count(play(startRound(4), off, off));
+    expect(second).toMatchObject({ phase: 'write', shown: { misses: 1 }, say: ['help-shape'] });
+    const third = count(play(second, off));
+    expect(third).toMatchObject({ phase: 'write', shown: { misses: 2 }, say: ['help-start'] });
+  });
+
+  test('a 4 in one go is done, with one line of ink for each stroke', () => {
+    const [bent, down] = digit(4).strokes.map(({ path }) => pathToPoints(path));
+    const line = [...bent.reverse(), ...down];
+    const done = play(startRound(4), { type: 'line', line });
+    expect(done).toMatchObject({ phase: 'done', say: ['how-many-4'], lines: [line, []] });
   });
 });

@@ -88,8 +88,10 @@ test('misses bring help as in the lesson, and a stroke drawn together counts', (
   let state = after(startWord(TATA, letters), bad);
   expect(state.scene.lesson.misses).toBe(1);
   state = after(state, bad);
+  expect(state.scene).toMatchObject({ busy: null, shown: { misses: 2 }, say: ['help-start'] });
+  state = after(state, bad);
   expect(state.scene.busy).toBe('replay');
-  state = after(state, shown, bad, bad);
+  state = after(state, shown, bad);
   expect(state.scene.busy).toBe('together');
   state = after(state, shown);
   expect(state.scene).toMatchObject({ busy: null, lesson: { stroke: 1 } });
@@ -97,7 +99,7 @@ test('misses bring help as in the lesson, and a stroke drawn together counts', (
 });
 
 test('a letter is finished only when Timo has drawn its last stroke with the child', () => {
-  let state = after(stroke(startWord(TATA, letters)), bad, bad, shown, bad, bad);
+  let state = after(stroke(startWord(TATA, letters)), bad, bad, bad, shown, bad);
   expect(state.scene).toMatchObject({ busy: 'together', lesson: { done: true } });
   expect(state.written).toEqual([]);
   state = after(state, shown);
@@ -115,8 +117,8 @@ test('the speaker says the word to write again, and changes nothing else', () =>
 
 test('the speaker does nothing while the card takes no ink', () => {
   const start = startWord(TATA, letters);
-  const replay = after(start, bad, bad);
-  const together = after(replay, shown, bad, bad);
+  const replay = after(start, bad, bad, bad);
+  const together = after(replay, shown, bad);
   const finished = writeLetter(start);
   const over = after(writeLetter(writeLetters(start, 3)), pauseOver);
   expect([replay, together, finished].map(({ scene }) => scene.busy)).toEqual([
@@ -159,4 +161,46 @@ test.each(words)('$id can be written with each letter at its own place and size'
     state = after(state, pauseOver);
   });
   expect(isOver(state)).toBe(true);
+});
+
+// Only the free check lets this pass: far away, small, and each line from its end to its start.
+test.each(words)('$id can be written far to the side, with every line backwards', (word) => {
+  let state = startWord(word, letters);
+  word.glyphs.forEach((_, i) => {
+    const drawn = state.scene.glyph.strokes.map(({ path }) =>
+      pathToPoints(path)
+        .map(({ x, y }) => ({ x: (i % 2 ? -30 : 60) + x * 0.7, y: 30 + y * 0.7 }))
+        .reverse(),
+    );
+    state = drawn.reduce((now, line) => after(now, { type: 'line', line }), state);
+    expect(state.written[i]).toEqual(drawn);
+    state = after(state, pauseOver);
+  });
+  expect(isOver(state)).toBe(true);
+});
+
+test.each(words)('in $id each letter gets the help of writing alone', (word) => {
+  let state = startWord(word, letters);
+  word.glyphs.forEach(() => {
+    state = after(state, bad);
+    expect(state.scene).toMatchObject({ busy: null, shown: { misses: 1 }, say: ['help-shape'] });
+    state = after(state, bad);
+    expect(state.scene).toMatchObject({ busy: null, shown: { misses: 2 }, say: ['help-start'] });
+    state = after(state, bad);
+    expect(state.scene).toMatchObject({ busy: 'replay', shown: { misses: 3 } });
+    state = after(state, shown, bad);
+    expect(state.scene.busy).toBe('together');
+    state = after(writeLetter(after(state, shown)), pauseOver);
+  });
+  expect(isOver(state)).toBe(true);
+});
+
+test('a letter in one go is written, and the next one begins', () => {
+  const krava = words.find(({ id }) => id === 'KRAVA')!;
+  const state = writeLetters(startWord(krava, letters), 3);
+  const [down, up] = state.scene.glyph.strokes.map(({ path }) => pathToPoints(path));
+  const line = [...down, ...up.reverse()];
+  const next = after(state, { type: 'line', line });
+  expect(next.written[3]).toEqual([line, []]);
+  expect(after(next, pauseOver).scene.glyph.id).toBe('A');
 });

@@ -5,6 +5,7 @@ import { createRoot, type Root, type TestInstance } from 'test-renderer'; // com
 
 import LettersScreen from '../app/letters';
 import ListenWriteRoute from '../app/listen-write';
+import { guidesFor } from '../src/canvas/guides';
 import type { LessonCanvas } from '../src/canvas/LessonCanvas';
 import type * as CurrentProgress from '../src/storage/currentProgress';
 import { freshProgress, loadProgress, saveProgress } from '../src/storage/progress';
@@ -190,7 +191,7 @@ test('three rounds with three different letters, then the map, and only the game
     const { id, sound, words } = mockCanvas.glyph;
     played.push(id);
     expect(said().at(-1)).toEqual(['listen-write', sound]);
-    expect(mockCanvas).toMatchObject({ takesInk: true, showWay: false, showStroke: false });
+    expect(mockCanvas).toMatchObject({ takesInk: true, showStroke: false });
     expect(mockCanvas.lesson).toMatchObject({ step: 'alone', misses: 0 });
     // Nothing else is on the screen, so nothing gives the letter away.
     expect(shown().endsWith('Slušaj i napiši!chest:?')).toBe(true);
@@ -238,7 +239,7 @@ test('a line during the question is no miss and does not cut off the sound, in e
     await miss();
     expect(said().at(-1)).toEqual(asked);
     expect(stop).not.toHaveBeenCalled();
-    expect(mockCanvas).toMatchObject({ takesInk: false, showWay: false, lesson: { misses: 0 } });
+    expect(mockCanvas).toMatchObject({ takesInk: false, lesson: { misses: 0 } });
     await act(async () => over());
     expect(mockCanvas.takesInk).toBe(true);
     await write();
@@ -276,25 +277,28 @@ test('after a very short recording Timo can be tapped again at once', async () =
   expect(said().slice(soFar)).toEqual([[sound], [sound]]);
 });
 
-test('after a miss the dot and the arrow come at once, and the sound can still be heard', async () => {
+test('after a miss the child tries again at once, and the sound can still be heard', async () => {
   await openGame();
   await miss();
-  expect(said().at(-1)).toEqual(['help-start']);
-  expect(mockCanvas).toMatchObject({ takesInk: true, showWay: true });
+  expect(said().at(-1)).toEqual(['help-shape']);
+  await miss();
+  expect(said().at(-1)).toEqual(['help-start']); // the dot and the arrow are there
+  expect(mockCanvas).toMatchObject({ takesInk: true, lesson: { misses: 2 } });
   await wait(500);
   await press(TIMO);
   expect(said().at(-1)).toEqual([mockCanvas.glyph.sound]);
-  expect(mockCanvas.showWay).toBe(true);
+  expect(mockCanvas.lesson.misses).toBe(2);
 });
 
-test('after the second miss Timo draws the line, and the bubble still asks', async () => {
+test('after the third miss Timo draws the line, and the bubble still asks', async () => {
   await openGame();
+  await miss();
   await miss();
   await miss();
   expect(mockCanvas).toMatchObject({ takesInk: false, showStroke: true });
   expect(shown()).toContain('Slušaj i napiši!');
   await act(async () => mockCanvas.onShown());
-  expect(mockCanvas).toMatchObject({ takesInk: true, showStroke: false, showWay: true });
+  expect(mockCanvas).toMatchObject({ takesInk: true, showStroke: false });
 });
 
 test('a letter may be smaller and to the side, but only after the sound, and is not shown before', async () => {
@@ -304,7 +308,7 @@ test('a letter may be smaller and to the side, but only after the sound, and is 
   await openGame();
   for (let round = 1; round <= 3; round++) {
     const hidden = () => {
-      expect(mockCanvas).toMatchObject({ lines: [], showWay: false, showStroke: false });
+      expect(mockCanvas).toMatchObject({ lines: [], showStroke: false });
       expect(mockCanvas.lesson).toMatchObject({ step: 'alone', stroke: 0, misses: 0 });
       expect(shown().endsWith('Slušaj i napiši!chest:?')).toBe(true);
     };
@@ -332,11 +336,50 @@ test('after a miss the card gets the place where the child wrote', async () => {
   }
   await draw(at({ x: 30, y: 5, scale: 0.75 }, mockCanvas.glyph.strokes[0].path));
   await miss();
-  expect(mockCanvas).toMatchObject({ showWay: true, lesson: { stroke: 1, misses: 1 } });
+  expect(mockCanvas).toMatchObject({ lesson: { stroke: 1, misses: 1 } });
   expect(mockCanvas.place!.scale).toBeCloseTo(0.75);
   expect(mockCanvas.place!.x).toBeCloseTo(30);
   expect(mockCanvas.place!.y).toBeCloseTo(5);
   jest.mocked(Math.random).mockRestore();
+});
+
+/** Opens the game and writes until the A is on the card. */
+async function openA() {
+  jest.spyOn(Math, 'random').mockReturnValue(0);
+  await openGame();
+  while (mockCanvas.glyph.id !== 'A') {
+    await write();
+    await press('Dalje');
+    await wait(500);
+  }
+  jest.mocked(Math.random).mockRestore();
+}
+
+test('a letter may be far to the side, backwards and partly in one go', async () => {
+  await openA();
+  const place = { x: 60, y: 30, scale: 0.7 };
+  const [left, right, bar] = mockCanvas.glyph.strokes.map(({ path }) => at(place, path));
+  const legs = [...left.reverse(), ...right];
+  await draw(legs);
+  expect(mockCanvas).toMatchObject({ lesson: { stroke: 2, misses: 0 }, lines: [legs, []] });
+  await draw(bar.reverse());
+  expect(mockCanvas.lines).toEqual([legs, [], bar]);
+  expect(shown()).toContain('A kao ');
+});
+
+test('the dot comes with the second miss, and a line that does not fit on the card is none', async () => {
+  await openA();
+  const help = () => guidesFor(mockCanvas.lesson.step, mockCanvas.lesson.misses);
+  await draw(at({ x: 100, y: 0, scale: 1 }, mockCanvas.glyph.strokes[0].path));
+  expect(said().at(-1)).toEqual(['help-shape']);
+  expect(mockCanvas).toMatchObject({ takesInk: true, lesson: { misses: 0 }, lines: [] });
+  await miss();
+  expect(help()).toMatchObject({ dot: false, arrow: false });
+  await miss();
+  expect(help()).toMatchObject({ dot: true, arrow: true });
+  await draw(at({ x: 0, y: 0, scale: 1 }, mockCanvas.glyph.strokes[0].path));
+  expect(mockCanvas.lesson).toMatchObject({ stroke: 1, misses: 0 });
+  expect(help()).toMatchObject({ dot: false, arrow: false }); // counted for each line
 });
 
 test('leaving halfway stops Timo, goes to the letters map and saves nothing', async () => {

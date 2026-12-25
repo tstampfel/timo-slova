@@ -23,7 +23,7 @@ export function reactionFor(moment: Moment, state: LessonState): Reaction {
         return { mood: 'cheer', say: [GLYPH_SOUND, `step-${state.step}`], effect: 'sparks' };
       return { mood: 'show', say: [praise(state)], effect: 'sparks' };
     case 'miss': {
-      const say = [`help-${moment.why}`];
+      const say = [state.step === 'alone' ? aloneHelp(state) : `help-${moment.why}`];
       return moment.replay ? { mood: 'show', say, replayStroke: true } : { mood: 'encourage', say };
     }
     case 'drawTogether': {
@@ -35,6 +35,11 @@ export function reactionFor(moment: Moment, state: LessonState): Reaction {
     case 'ignored':
       return { mood: state.done ? 'cheer' : 'show' };
   }
+}
+
+/** Writing alone: "try again" after the first miss, then the dot is there to start from. */
+function aloneHelp({ misses }: LessonState): string {
+  return misses === 1 ? 'help-shape' : 'help-start';
 }
 
 function praise({ stroke, missesPerStroke }: LessonState): string {

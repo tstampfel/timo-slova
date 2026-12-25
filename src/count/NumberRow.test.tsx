@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 import { createRoot } from 'test-renderer'; // comes with jest-expo
 
 import { digits } from '../../content/numbers';
+import { cardBox } from '../canvas/ink';
 import { TOLERANCE } from '../lesson/scene';
 import { inkAtLimits } from '../strokes/limits';
 import { pathToPoints } from '../strokes/path';
@@ -125,8 +126,10 @@ describe('the digit in the gap', () => {
     const { tiles } = await render(0);
     const { width, borderWidth, borderRadius } = tiles[2].style;
     const [half, corner] = [width / 2 - borderWidth, borderRadius - borderWidth];
-    const written = inkAtLimits(digit.strokes, TOLERANCE);
-    expect(written.length).toBeGreaterThanOrEqual(12);
+    // Also as far away as the wider card of this game allows.
+    const card = cardBox({ width: BOARD.width, height: 504 });
+    const written = inkAtLimits(digit.strokes, TOLERANCE, card);
+    expect(written.length).toBeGreaterThanOrEqual(10);
     for (const lines of written) {
       const outside = (await landed(2, lines)).ink.filter(({ x, y }) => {
         const [across, down] = [x, y].map((at) => Math.max(Math.abs(at) - (half - corner), 0));

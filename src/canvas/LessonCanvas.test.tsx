@@ -105,12 +105,12 @@ test.each(['T', '4'])('%s: accepted ink does not hide the arrow of stroke 2', as
   expect(around.filter((i) => inked[i] === INK)).toEqual([]);
 });
 
-test('the dot and the arrow can be shown in the last step too, but not while the card takes no ink', async () => {
+test('the dot and the arrow come after the second miss alone, but not while the card takes no ink', async () => {
   const three = digits.find(({ id }) => id === '3')!;
-  const lesson = { step: 'alone', stroke: 0, misses: 0 } as const;
-  const without = await drawTrace(three, 0, false, { lesson });
-  const shown = await drawTrace(three, 0, false, { lesson, showWay: true });
-  const waiting = await drawTrace(three, 0, false, { lesson, showWay: true, takesInk: false });
+  const after = (misses: number) => ({ step: 'alone', stroke: 0, misses }) as const;
+  const without = await drawTrace(three, 0, false, { lesson: after(1) });
+  const shown = await drawTrace(three, 0, false, { lesson: after(2) });
+  const waiting = await drawTrace(three, 0, false, { lesson: after(2), takesInk: false });
   for (const colour of [DOT, ARROW]) {
     expect(shown).toContain(colour);
     expect(without).not.toContain(colour);
@@ -120,7 +120,7 @@ test('the dot and the arrow can be shown in the last step too, but not while the
 
 test('the dot and the arrow are where the child writes the letter', async () => {
   const t = letters.find(({ id }) => id === 'T')!;
-  const lesson = { step: 'alone', stroke: 1, misses: 1 } as const;
+  const lesson = { step: 'alone', stroke: 1, misses: 2 } as const;
   const place = { x: 30, y: 20, scale: 0.5 };
   // The middle of a colour, in units of the writing box.
   const middle = (pixels: string[], colour: string) => {
@@ -133,8 +133,8 @@ test('the dot and the arrow are where the child writes the letter', async () => 
   const dot = middle(await drawTrace(t, 1, false, { lesson, place }), DOT);
   expect(dot.x).toBeCloseTo(35, 0); // the bar of T begins at 10, 0
   expect(dot.y).toBeCloseTo(20, 0);
-  const home = middle(await drawTrace(t, 1, false, { lesson, inWord: true }), ARROW);
-  const arrow = middle(await drawTrace(t, 1, false, { lesson, inWord: true, place }), ARROW);
+  const home = middle(await drawTrace(t, 1, false, { lesson }), ARROW);
+  const arrow = middle(await drawTrace(t, 1, false, { lesson, place }), ARROW);
   expect(arrow.y - home.y).toBeCloseTo(20, 0);
   expect(arrow.x).toBeGreaterThan(35);
 });

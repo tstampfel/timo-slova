@@ -4,6 +4,7 @@ import { useSharedValue } from 'react-native-reanimated';
 
 import { voiceLines } from '../../content/voice-lines';
 import { LessonCanvas } from '../canvas/LessonCanvas';
+import { placeOfHelp } from '../lesson/scene';
 import { SparkBurst } from '../reward/SparkBurst';
 import { Timo } from '../timo/Timo';
 import type { Mood, Point } from '../types';
@@ -48,7 +49,7 @@ export function GameScreen({
   onHome,
 }: Props) {
   const { round, dispatch, onShown, allSaid, mayRepeat, takesInk } = useRound(tasks[0]);
-  const { task, phase, glyph, shown, lines, inRow, helped } = round;
+  const { task, phase, glyph, shown, lines, inRow } = round;
   const drawing = useSharedValue(false);
   const penAt = useSharedValue<Point | null>(null);
   const done = phase === 'done';
@@ -94,12 +95,11 @@ export function GameScreen({
       <LessonCanvas
         glyph={glyph}
         lesson={shown}
-        place={round.places[0]}
+        place={placeOfHelp(round)}
         lines={inRow ? NO_LINES : lines}
-        onLine={(line) => dispatch({ type: 'line', line })}
+        onLine={(line, card) => dispatch({ type: 'line', line, card })}
         takesInk={takesInk}
         showStroke={phase === 'replay' || phase === 'together'}
-        showWay={helped}
         onShown={onShown}
         drawing={drawing}
         penAt={penAt}
@@ -121,10 +121,10 @@ function bubbleText({ task, phase, counted, lit, say }: Round): string {
   return voiceLines[say.find((id) => id !== task.sound) ?? task.ask].text;
 }
 
-function moodOf({ phase, helped }: Round): Mood {
+function moodOf({ phase, shown }: Round): Mood {
   if (phase === 'done') return 'cheer';
   if (phase !== 'write') return 'show';
-  return helped ? 'encourage' : 'think';
+  return shown.misses > 0 ? 'encourage' : 'think';
 }
 
 const text = { fontFamily: 'Baloo2_700Bold', color: '#12304A' };

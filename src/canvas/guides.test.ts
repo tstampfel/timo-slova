@@ -24,15 +24,11 @@ describe('guidesFor', () => {
     expect(guidesFor('help', 3)).toEqual(guidesFor('help', 0));
   });
 
-  test('alone is empty until the first miss, then shows the dot', () => {
+  test('alone is empty, also after the first miss, and shows the dot and the arrow after the second', () => {
     expect(guidesFor('alone', 0)).toEqual({ letter: null, arrow: false, dot: false });
-    expect(guidesFor('alone', 1)).toEqual({ letter: null, arrow: false, dot: true });
-    expect(guidesFor('alone', 3)).toEqual(guidesFor('alone', 1));
-  });
-
-  test('in a word the first miss brings the arrow too', () => {
-    expect(guidesFor('alone', 0, true)).toEqual({ letter: null, arrow: false, dot: false });
-    expect(guidesFor('alone', 1, true)).toEqual({ letter: null, arrow: true, dot: true });
+    expect(guidesFor('alone', 1)).toEqual(guidesFor('alone', 0));
+    expect(guidesFor('alone', 2)).toEqual({ letter: null, arrow: true, dot: true });
+    expect(guidesFor('alone', 3)).toEqual(guidesFor('alone', 2));
   });
 });
 

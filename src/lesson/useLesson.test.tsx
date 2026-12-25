@@ -30,6 +30,7 @@ jest.mock('../voice', () => ({
 const I = letters.find(({ id }) => id === 'I')!;
 const good = pathToPoints(I.strokes[0].path);
 const bad = [...good].reverse();
+const flat = good.map(({ x, y }) => ({ x: y, y: x })); // also wrong when it is written alone
 
 let root: Root;
 let lesson: ReturnType<typeof useLesson>;
@@ -51,9 +52,9 @@ async function show() {
   await endDrawing();
   await endVoice();
 }
-async function miss(times: number) {
+async function miss(times: number, line = bad) {
   for (let i = 0; i < times; i++) {
-    await draw(bad);
+    await draw(line);
     if (lesson.scene.busy === 'replay') await show();
   }
 }
@@ -120,19 +121,23 @@ test('leaving stops the voice, and nothing is said or saved after it', async () 
   expect(finishGlyph).not.toHaveBeenCalled();
 });
 
-test('a finished letter is saved once, with its misses', async () => {
+test.each([
+  [1, 0],
+  [2, 1],
+  [3, 2],
+])('after %i misses alone a finished letter is saved once, with %i', async (misses, saved) => {
   await toAlone();
-  await miss(1);
+  await miss(misses, flat);
   expect(finishGlyph).not.toHaveBeenCalled();
   await draw(good);
   await endVoice();
   await act(async () => lesson.dispatch({ type: 'listen' }));
-  expect(jest.mocked(finishGlyph).mock.calls).toEqual([['I', [1], expect.any(Date)]]);
+  expect(jest.mocked(finishGlyph).mock.calls).toEqual([['I', [saved], expect.any(Date)]]);
 });
 
 test('with the last stroke drawn together, it is saved when Timo has drawn it', async () => {
   await toAlone();
-  await miss(4);
+  await miss(4, flat);
   expect(lesson.scene.busy).toBe('together');
   expect(finishGlyph).not.toHaveBeenCalled();
   await show();

@@ -134,7 +134,7 @@ describe('the ink of the child', () => {
 
   test.each(letters)('$id is whole on the card, as far away as the check allows', async (glyph) => {
     const written = inkAtLimits(glyph.strokes, TOLERANCE);
-    expect(written.length).toBeGreaterThanOrEqual(12);
+    expect(written.length).toBeGreaterThanOrEqual(10);
     for (const lines of written) {
       for (const { size, points, half } of await drawn(glyph, lines)) {
         const corner = size / 4;

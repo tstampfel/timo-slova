@@ -10,12 +10,13 @@ import { LessonCanvas } from '../canvas/LessonCanvas';
 import { useConfetti } from '../confetti/useConfetti';
 import { RewardScreen } from '../reward/RewardScreen';
 import { Timo } from '../timo/Timo';
+import { rightOf } from '../strokes/free';
 import type { Glyph, Point, Step } from '../types';
 import { HOUSE, Icon } from '../ui/Icon';
 import { ListenButton } from '../ui/ListenButton';
 import { NextButton } from '../ui/NextButton';
 import { bubbleLine, bubbleText } from './bubble';
-import { hasReward } from './scene';
+import { hasReward, placeOfHelp } from './scene';
 import { type LessonOptions, useLesson } from './useLesson';
 
 // Sizes and colours from docs/design/Main.dc.html, on its 1280 x 800 screen.
@@ -29,7 +30,7 @@ const STEPS: [Step, string][] = [
 
 type LessonScreenProps = LessonOptions & {
   glyph: Glyph;
-  before?: Point[][]; // ink that stays on the card beside the glyph, in writing box units
+  before?: Point[][]; // ink that stays on the card to the left of the glyph, in writing box units
   // Goes on after the lesson, with the ink of the child; without it, "Dalje" goes back.
   onNext?: (ink: Point[][]) => void;
 };
@@ -96,9 +97,11 @@ export function LessonScreen({ glyph, before, onNext, ...options }: LessonScreen
       <LessonCanvas
         glyph={glyph}
         lesson={shown}
-        place={scene.places[0]}
+        place={placeOfHelp(scene)}
         lines={kept}
-        onLine={(drawn) => dispatch({ type: 'line', line: drawn })}
+        onLine={(drawn, card) =>
+          dispatch({ type: 'line', line: drawn, card: before ? rightOf(before, card) : card })
+        }
         takesInk={takesInk}
         showStroke={busy === 'replay' || busy === 'together'}
         onShown={onShown}
