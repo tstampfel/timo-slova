@@ -6,7 +6,15 @@ import { type SharedValue, useDerivedValue } from 'react-native-reanimated';
 import { bringHome, wayHome } from '../strokes/home';
 import type { Point, Stroke } from '../types';
 import type { Move } from './moves';
-import { LETTER_WIDTH, type Part, type Picture, PICTURE, type Place, type Shape } from './pictures';
+import {
+  LETTER_WIDTH,
+  type Part,
+  type Picture,
+  PICTURE,
+  type Place,
+  type Shape,
+  SPILL,
+} from './pictures';
 
 const LETTER_COLOR = '#1F8A6D'; // like accepted ink on the writing card
 
@@ -16,12 +24,6 @@ export const HOME_MS = 400;
 /** The child sees the letter alone first, then the picture grows around it. */
 const GROW_AFTER_MS = 400;
 const GROW_MS = 500;
-
-/**
- * How far the canvas goes past the space for the picture: to every edge of the 1280 x 800 screen or a
- * little further, because ink that was written far to the side starts there.
- */
-export const SPILL = { left: 480, right: 88, top: 88, bottom: 208 };
 
 /** Puts the box of PICTURE in the middle of its space on a canvas of this size. */
 export function pictureFit({ width, height }: SkSize) {

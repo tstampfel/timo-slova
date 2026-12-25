@@ -13,7 +13,6 @@ jest.mock('./RewardDrawings', () => ({
   Backdrop: () => null,
   HOME_MS: 400,
   RewardPicture: () => mockDrawn('picture'),
-  SPILL: {},
 }));
 let mockHidden: boolean;
 const mockOpened = jest.fn();

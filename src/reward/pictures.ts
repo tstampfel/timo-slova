@@ -34,6 +34,12 @@ import {
 export const PICTURE = { width: 360, height: 330 };
 export const LETTER_WIDTH = 28;
 
+/**
+ * How far the canvas goes past the space for the picture: to every edge of the 1280 x 800 screen or a
+ * little further, because ink that was written far to the side starts there.
+ */
+export const SPILL = { left: 480, right: 88, top: 88, bottom: 208 };
+
 export type Shape = {
   path: string;
   fill?: string;

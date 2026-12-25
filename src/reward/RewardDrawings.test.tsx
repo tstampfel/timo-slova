@@ -10,16 +10,8 @@ import { bringHome } from '../strokes/home';
 import { inkAtLimits } from '../strokes/limits';
 import type { Point } from '../types';
 import type { Move } from './moves';
-import { LETTER_WIDTH, type Part, PICTURE, pictures } from './pictures';
-import {
-  HOME_MS,
-  inkPath,
-  pictureFit,
-  placeOf,
-  RewardPicture,
-  Sparks,
-  SPILL,
-} from './RewardDrawings';
+import { LETTER_WIDTH, type Part, PICTURE, pictures, SPILL } from './pictures';
+import { HOME_MS, inkPath, pictureFit, placeOf, RewardPicture, Sparks } from './RewardDrawings';
 
 // Draws the real pictures with Skia's web build, as in src/timo/timo.test.tsx.
 jest.mock('@shopify/react-native-skia', () =>
