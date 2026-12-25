@@ -211,15 +211,15 @@ export const voiceLines: Record<string, VoiceLine> = {
     withSound: { sound: 'sound-dzh', spoken: 'kao džep!' },
   },
 
-  // A magic word, before the child writes it and when it is done
+  // A magic word, before the child writes it, and after its letters have been sounded out
   'magic-tata-start': { text: 'Napiši riječ TATA!', spoken: 'Napiši riječ: tata!' },
-  'magic-tata': { text: 'Tata! Bravo!' },
+  'magic-tata': { text: 'Tata!' },
   'magic-mama-start': { text: 'Napiši riječ MAMA!', spoken: 'Napiši riječ: mama!' },
-  'magic-mama': { text: 'Mama! Bravo!' },
+  'magic-mama': { text: 'Mama!' },
   'magic-timo-start': { text: 'Napiši riječ TIMO!', spoken: 'Napiši riječ: timo!' },
-  'magic-timo': { text: 'Timo! Bravo!' },
+  'magic-timo': { text: 'Timo!' },
   'magic-atom-start': { text: 'Napiši riječ ATOM!', spoken: 'Napiši riječ: atom!' },
-  'magic-atom': { text: 'Atom! Bravo!' },
+  'magic-atom': { text: 'Atom!' },
 
   // Numbers
   'number-0': { text: 'nula' },

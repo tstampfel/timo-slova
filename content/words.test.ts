@@ -18,5 +18,5 @@ test.each(words)('$id has a line before and after it, both spoken in lowercase',
     text: `Napiši riječ ${word.id}!`,
     spoken: `Napiši riječ: ${name}!`,
   });
-  expect(voiceLines[word.sound]).toEqual({ text: `${word.id[0]}${name.slice(1)}! Bravo!` });
+  expect(voiceLines[word.sound]).toEqual({ text: `${word.id[0]}${name.slice(1)}!` });
 });

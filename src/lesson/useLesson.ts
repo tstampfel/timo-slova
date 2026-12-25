@@ -77,6 +77,7 @@ export function usePlay(scene: Scene, dispatch: (event: SceneEvent) => void, sou
   }, [busy, dispatch]);
 
   return {
+    spoken,
     onShown,
     line,
     allSaid: heard === say, // or there is no voice: see afterSpeech

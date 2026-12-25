@@ -61,12 +61,12 @@ test('then the next letter begins empty, and nothing new is said over the sound'
   expect(takesInk(next.scene)).toBe(true);
 });
 
-test('the word is over after its last letter, with the word said after the sound', () => {
+test('the word is over after its last letter, which is cheered like the others', () => {
   const third = writeLetters(startWord(TATA, letters), 3);
   expect(allWritten(third)).toBe(false);
   const last = writeLetter(third);
   expect(last.written).toHaveLength(4);
-  expect(last.scene.say).toEqual(['sound-a', 'magic-tata']);
+  expect(last.scene.say).toEqual(['sound-a']);
   expect([allWritten(last), isOver(last)]).toEqual([true, false]);
   const over = after(last, pauseOver);
   expect(isOver(over)).toBe(true);

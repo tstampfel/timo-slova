@@ -5,7 +5,6 @@ import { nextScene, type Scene, type SceneEvent } from '../lesson/scene';
 import type { Glyph, Point, Word } from '../types';
 
 export type WordState = {
-  word: Word;
   glyphs: Glyph[]; // one for each letter of the word
   written: Point[][][]; // the ink of every finished letter
   scene: Scene; // the letter on the card
@@ -13,7 +12,7 @@ export type WordState = {
 
 export function startWord(word: Word, letters: Glyph[]): WordState {
   const glyphs = word.glyphs.map((id) => letters.find((letter) => letter.id === id)!);
-  return { word, glyphs, written: [], scene: startLetter(glyphs[0], [`${word.sound}-start`]) };
+  return { glyphs, written: [], scene: startLetter(glyphs[0], [`${word.sound}-start`]) };
 }
 
 export function allWritten({ glyphs, written }: WordState): boolean {
@@ -26,7 +25,7 @@ export function isOver(state: WordState): boolean {
 }
 
 export function nextWordState(state: WordState, event: SceneEvent): WordState {
-  const { word, glyphs, written } = state;
+  const { glyphs, written } = state;
   if (event.type === 'pauseOver' && state.scene.busy === 'finished' && !allWritten(state)) {
     // The same `say`, so the sound of the last letter is not cut off or said again.
     return { ...state, scene: startLetter(glyphs[written.length], state.scene.say) };
@@ -38,8 +37,7 @@ export function nextWordState(state: WordState, event: SceneEvent): WordState {
 
   const now = { ...state, written: [...written, scene.lines] };
   const { sound } = glyphs[written.length];
-  const say = allWritten(now) ? [sound, word.sound] : [sound];
-  return { ...now, scene: { ...scene, busy: 'finished', say } };
+  return { ...now, scene: { ...scene, busy: 'finished', say: [sound] } };
 }
 
 function startLetter(glyph: Glyph, say: string[]): Scene {
