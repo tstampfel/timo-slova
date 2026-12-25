@@ -49,6 +49,7 @@ Numbers follow the same rules, separately from letters and without a word. A num
 ### A magic word
 
 - The child writes the whole word, letter by letter, with the same card and checker as in Sam. The dot and the arrow come only after a miss. Misses do not change the progress of the letters.
+- The speaker says the word to write again. It does nothing while Timo speaks, and changes nothing on the card.
 - Until the word is finished its scene is pale and still. After each letter Timo says its sound and its small card pops.
 - Then the word is sounded out on large cards: each letter with its sound (its card pops and turns yellow), then the whole word with all cards. The cards follow the sounds; a missing sound still lights its card for 0.6 seconds. See `src/word/useSounding.ts`.
 - Then the scene comes alive, in colour and moving, and Timo says "Bravo!".

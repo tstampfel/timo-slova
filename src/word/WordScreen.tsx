@@ -1,18 +1,21 @@
+import { Canvas, Path } from '@shopify/react-native-skia';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 
+import { voiceLines } from '../../content/voice-lines';
 import { LessonCanvas } from '../canvas/LessonCanvas';
 import { Hills, WatchingTimo } from '../lesson/LessonScreen';
 import type { Point, Word } from '../types';
 import { HOUSE, Icon } from '../ui/Icon';
+import { ListenButton } from '../ui/ListenButton';
 import { LetterCard } from './LetterCard';
 import { useWord } from './useWord';
 import { WordDone } from './WordDone';
 import { WordScene } from './WordScene';
 
-// The places of the lesson screen: see src/lesson/LessonScreen.tsx. The scene is where the lesson
-// has its speech bubble, and the letters of the word are where it has its steps.
+// The places of the lesson screen: see src/lesson/LessonScreen.tsx. The letters of the word are
+// where the lesson has its steps. The scene is above the bubble, so the bubble and Timo are smaller.
 
 type Props = { word: Word; onLeave: () => void };
 
@@ -26,7 +29,7 @@ export function WordScreen({ word, onLeave }: Props) {
 type WritingProps = Props & { onWritten: (ink: Point[][][]) => void };
 
 function WordWriting({ word, onWritten, onLeave }: WritingProps) {
-  const { state, dispatch, onShown, takesInk } = useWord(word, onWritten);
+  const { state, dispatch, onShown, onListen, line, takesInk } = useWord(word, onWritten);
   const { glyphs, written } = state;
   const { glyph, busy, shown, lines, mood } = state.scene;
   const drawing = useSharedValue(false);
@@ -56,8 +59,17 @@ function WordWriting({ word, onWritten, onLeave }: WritingProps) {
           />
         ))}
       </View>
+      <View style={styles.listen}>
+        <ListenButton onPress={onListen} />
+      </View>
       <View style={styles.scene}>
         <WordScene word={word.id} finished={false} />
+      </View>
+      <View style={styles.bubble}>
+        <Text style={styles.bubbleText}>{voiceLines[line]?.text}</Text>
+        <Canvas style={styles.bubbleTail}>
+          <Path path="M0 0H36L16 23Z" color="#FFFFFF" />
+        </Canvas>
       </View>
       <View style={styles.timo}>
         <WatchingTimo mood={mood} letter={glyph.id} drawing={drawing} lookAt={penAt} />
@@ -68,7 +80,7 @@ function WordWriting({ word, onWritten, onLeave }: WritingProps) {
         lesson={shown}
         inWord
         lines={lines}
-        onLine={(line) => dispatch({ type: 'line', line })}
+        onLine={(drawn) => dispatch({ type: 'line', line: drawn })}
         takesInk={takesInk}
         showStroke={busy === 'replay' || busy === 'together'}
         onShown={onShown}
@@ -104,15 +116,35 @@ const styles = StyleSheet.create({
   },
   scene: {
     position: 'absolute',
-    left: 32,
-    top: 112,
-    width: 376,
+    left: 60,
+    top: 108,
+    width: 320,
     borderRadius: 32,
     overflow: 'hidden',
     backgroundColor: '#FFFFFF',
   },
+  listen: { position: 'absolute', right: 32, top: 24 },
+  bubble: {
+    position: 'absolute',
+    left: 32,
+    top: 303,
+    width: 376,
+    height: 92, // two lines, the most that a line of the writing screen needs
+    justifyContent: 'center',
+    paddingHorizontal: 22,
+    borderRadius: 28,
+    backgroundColor: '#FFFFFF',
+  },
+  bubbleText: {
+    fontFamily: 'Baloo2_700Bold',
+    fontSize: 28,
+    lineHeight: 34,
+    color: '#12304A',
+    textAlign: 'center',
+  },
+  bubbleTail: { position: 'absolute', left: 170, bottom: -22, width: 36, height: 23 },
   // His raised claws reach past this box, so nothing here may clip.
-  timo: { position: 'absolute', left: 64, top: 336, width: 312 },
+  timo: { position: 'absolute', left: 97, top: 418, width: 246 },
   card: {
     position: 'absolute',
     left: 440,

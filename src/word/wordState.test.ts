@@ -8,6 +8,7 @@ import { allWritten, isOver, nextWordState, startWord, type WordState } from './
 const TATA = words.find(({ id }) => id === 'TATA')!;
 const TIMO = words.find(({ id }) => id === 'TIMO')!;
 const shown: SceneEvent = { type: 'shown' };
+const listen: SceneEvent = { type: 'listen' };
 const pauseOver: SceneEvent = { type: 'pauseOver' };
 const bad: SceneEvent = {
   type: 'line',
@@ -102,4 +103,26 @@ test('a letter is finished only when Timo has drawn its last stroke with the chi
   state = after(state, shown);
   expect(state.written[0]).toHaveLength(2);
   expect(state.scene).toMatchObject({ busy: 'finished', say: ['sound-t'] });
+});
+
+test('the speaker says the word to write again, and changes nothing else', () => {
+  const missed = after(stroke(startWord(TATA, letters)), bad);
+  const heard = after(missed, listen);
+  expect(heard.scene.say).toEqual(['magic-tata-start']);
+  expect(heard).toEqual({ ...missed, scene: { ...missed.scene, say: heard.scene.say } });
+  expect(after(heard, listen).scene.say).not.toBe(heard.scene.say); // a new list is said again
+});
+
+test('the speaker does nothing while the card takes no ink', () => {
+  const start = startWord(TATA, letters);
+  const replay = after(start, bad, bad);
+  const together = after(replay, shown, bad, bad);
+  const finished = writeLetter(start);
+  const over = after(writeLetter(writeLetters(start, 3)), pauseOver);
+  expect([replay, together, finished].map(({ scene }) => scene.busy)).toEqual([
+    'replay',
+    'together',
+    'finished',
+  ]);
+  for (const state of [replay, together, finished, over]) expect(after(state, listen)).toBe(state);
 });

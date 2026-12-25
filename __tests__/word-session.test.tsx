@@ -34,9 +34,10 @@ jest.mock('../src/reward/RewardDrawings', () => ({
   Sparks: () => null,
   inkPath: () => 'ink',
 }));
+const mockSayAll = async (ids: string[], onLine: (id: string) => void) => ids.forEach(onLine);
 jest.mock('../src/voice', () => ({
   say: jest.fn(async () => {}),
-  sayAll: jest.fn(async () => {}),
+  sayAll: jest.fn((...args: Parameters<typeof mockSayAll>) => mockSayAll(...args)),
   stop: jest.fn(),
   isSpeaking: async () => true,
 }));
@@ -53,7 +54,7 @@ jest.mock('react-native-reanimated', () => ({
   useAnimatedReaction: jest.fn(),
   useAnimatedStyle: jest.fn(),
   useDerivedValue: jest.fn(),
-  useFrameCallback: jest.fn(),
+  useFrameCallback: () => ({ setActive: jest.fn() }),
   useReducedMotion: () => false,
   useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),
   withRepeat: jest.fn(),
@@ -213,7 +214,7 @@ test('the word is sounded out only after the sound of its last letter', async ()
   await act(async () => jest.advanceTimersByTimeAsync(2000));
   expect(saidAtTheEnd()).toEqual([]);
   expect(find('Dalje')).toHaveLength(0);
-  jest.mocked(sayAll).mockImplementation(async () => {});
+  jest.mocked(sayAll).mockImplementation(mockSayAll);
   await act(async () => end());
   await listen();
   expect(saidAtTheEnd().at(-1)).toBe('bravo');
@@ -270,4 +271,53 @@ test('the star ignores a tap that lands just after the map has come back', async
   await settle();
   await press(STAR);
   expect(isMap()).toBe(false);
+});
+
+const SPEAKER = 'Poslušaj glas';
+const START = ['magic-tata-start'];
+const bad = [
+  { x: 0, y: 200 },
+  { x: 100, y: 200 },
+];
+
+test('the bubble shows what Timo says while the child writes', async () => {
+  await openMap(['I', 'T', 'A']);
+  await press(STAR);
+  expect(text(root.container)).toContain('Napiši riječ TATA!');
+  await act(async () => mockCanvas.onLine(bad));
+  expect(text(root.container)).not.toContain('Napiši riječ TATA!');
+  expect(text(root.container)).toContain('Kreni');
+});
+
+test('the speaker says the word again, without a miss and without clearing the card', async () => {
+  await openMap(['I', 'T', 'A']);
+  await press(STAR);
+  await act(async () => mockCanvas.onLine(pathToPoints(mockCanvas.glyph.strokes[0].path)));
+  await act(async () => mockCanvas.onLine(bad));
+  await settle();
+  const { lesson, lines } = mockCanvas;
+  expect(lines).toHaveLength(1);
+  await press(SPEAKER);
+  expect(said().at(-1)).toEqual(START);
+  expect(text(root.container)).toContain('Napiši riječ TATA!');
+  expect(mockCanvas).toMatchObject({ lesson, takesInk: true });
+  expect(mockCanvas.lines).toBe(lines);
+  await settle();
+  const before = said().length;
+  await press(SPEAKER);
+  expect(said()).toHaveLength(before + 1);
+});
+
+test('the speaker does nothing while Timo is speaking', async () => {
+  let end = () => {};
+  await openMap(['I', 'T', 'A']);
+  jest.mocked(sayAll).mockImplementation(() => new Promise((resolve) => (end = resolve)));
+  await press(STAR);
+  await settle();
+  await press(SPEAKER);
+  expect(said()).toEqual([START]);
+  await act(async () => end());
+  await press(SPEAKER);
+  expect(said()).toEqual([START, START]);
+  jest.mocked(sayAll).mockImplementation(mockSayAll);
 });
