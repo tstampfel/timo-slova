@@ -18,24 +18,29 @@ const FADE_MS = 400;
 type Props = {
   size: ConfettiSize;
   around: Point; // the middle of the picture, on the 1280 x 800 screen of the designs
+  // Where the still stars are, on the same screen, if they would be hidden beside the picture.
+  // Keep it stable: new places start the drawing again.
+  stars?: Point[];
 };
 
 /**
  * Plays once over the whole screen when it is mounted, and takes its canvas away at the end. Put it
  * before everything that it must not cover, and unmount it to end it early.
  */
-export function Confetti({ size, around }: Props) {
+export function Confetti({ size, around, stars }: Props) {
   const kind = useReducedMotion() ? 'still' : size;
   const [over, setOver] = useState(false);
   useEffect(() => {
     const end = setTimeout(() => setOver(true), CONFETTI_MS[kind]);
     return () => clearTimeout(end);
   }, [kind]);
-  return over ? null : <Pieces kind={kind} around={around} />;
+  return over ? null : <Pieces kind={kind} around={around} stars={stars} />;
 }
 
-function Pieces({ kind, around: { x, y } }: { kind: ConfettiSize | 'still'; around: Point }) {
-  const all = useMemo(() => pieces(kind, { x, y }), [kind, x, y]);
+type PiecesProps = Omit<Props, 'size'> & { kind: ConfettiSize | 'still' };
+
+function Pieces({ kind, around: { x, y }, stars }: PiecesProps) {
+  const all = useMemo(() => pieces(kind, { x, y }, stars), [kind, x, y, stars]);
   const cells = useMemo(() => all.map(cellOf), [all]);
   const image = useTexture(<Sheet />, SHEET);
 

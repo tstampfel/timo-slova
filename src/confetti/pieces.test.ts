@@ -44,3 +44,13 @@ test('without motion there are a few stars around the picture, not under it', ()
     expect(Math.abs(place.x - around.x)).toBeGreaterThan(250);
   }
 });
+
+test('a screen can choose the places of the still stars', () => {
+  const places = [
+    { x: 416, y: 90 },
+    { x: 1000, y: 706 },
+  ];
+  const stars = pieces('still', around, places);
+  expect(stars.map(({ shape }) => shape)).toEqual(['star', 'star']);
+  expect(at(stars, 0)).toMatchObject(places);
+});
