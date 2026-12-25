@@ -140,12 +140,14 @@ function checkAt(
   const at = (place: Place) => checkLine(toModel(line, place), expected, tolerance);
   const fits = [places[0], ...help, ...places.slice(1)].find((place) => at(place).ok);
   if (!fits) return { result: at(places[0]), places };
-  return { result: { ok: true }, places: [fits, ...places.filter((place) => place !== fits)] };
+  // Where the help is near the letter the line fits both, and the next line may go on from either.
+  const followed = help.filter((place) => at(place).ok);
+  return { result: { ok: true }, places: [...new Set([fits, ...followed, ...places])] };
 }
 
 /**
  * Moves and scales the first line back to the model, box to box. A good line without a place is one
- * where the line or the whole letter would not be on the card.
+ * where the line, or the strokes that are still missing, would not be on the card.
  */
 function findPlaces(
   line: Point[],
@@ -184,16 +186,17 @@ function findPlaces(
   const right = check(HOME).ok ? [...free.places, HOME] : free.places;
   if (right.length === 0) return free;
   const reach = grown(card, OVERHANG);
-  const isOnCard = (place: Place) => isWithin(reach, boxAt(place, strokes));
+  const missing = strokes.slice(expected.covered);
+  const hasRoom = (place: Place) => missing.length === 0 || isWithin(reach, boxAt(place, missing));
   return {
     result: { ok: true },
-    places: isWithin(reach, boxOf(line)) ? right.filter(isOnCard) : [],
+    places: isWithin(reach, boxOf(line)) ? right.filter(hasRoom) : [],
   };
 }
 
 /** The part of the card to the right of ink that is already there. */
 export function rightOf(ink: Point[][], card: Box = CARD): Box {
-  return { ...card, left: boxOf(ink.flat()).right + OVERHANG }; // no line may stick out over the ink
+  return { ...card, left: boxOf(ink.flat()).right + OVERHANG }; // no line may reach this ink
 }
 
 /** The box of these strokes at a place. */

@@ -566,7 +566,7 @@ describe('a 0 beside the finished 1', () => {
     [0, 1, true],
     [-23, 1, true],
     [45, 1.2, true],
-    [-25, 1, false], // the 0 would touch the 1
+    [-25, 1, false], // the 0 would reach the middle of the line of the 1
     [-40, 1, false],
     [-60, 1, false], // the 1 would be inside
     [-75, 0.65, false],
@@ -574,6 +574,20 @@ describe('a 0 beside the finished 1', () => {
     const { result, ignored } = zero(dx, size);
     expect(result.ok).toBe(passes);
     expect(ignored).toBe(passes ? undefined : 'offCard');
+  });
+
+  // The 1 ends at -12.
+  test.each([
+    [50, 100],
+    [45, 90],
+    [40, 80],
+  ])('what the child drew counts, not the model: a 0 of %d x %d', (width, height) => {
+    const from = (left: number) =>
+      pointsOf('0').map(({ x, y }) => p(left + ((x - 12) / 76) * width, 5 + (y / 100) * height));
+    const at = (left: number) =>
+      checkFree(from(left), strokesOf('0'), 0, [HOME], TOLERANCE, rightOf(one));
+    for (const left of [-11, -3, 10, 60]) expect(at(left).result.ok).toBe(true);
+    for (const left of [-13, -35]) expect(at(left).ignored).toBe('offCard');
   });
 
   test('without the 1 there is room on the left', () => {
@@ -592,9 +606,22 @@ test('the place of the help counts only while the help is on the card', () => {
     checkFree(line, strokes, 2, places, TOLERANCE, LESSON_CARD, helped);
   expect(bar(atHelp, false).result.ok).toBe(false);
   expect(bar(atLetter, false).result.ok).toBe(true);
-  expect(bar(atLetter, true)).toMatchObject({ result: { ok: true }, places });
+  expect(bar(atLetter, true).places[0]).toBe(places[0]);
   // From then on it is a place of the letter, also without the help.
   const followed = bar(atHelp, true);
   expect(followed.places).toEqual([help, ...places]);
   expect(checkFree(atHelp, strokes, 2, followed.places, TOLERANCE).result.ok).toBe(true);
+});
+
+test('a line that follows a help near the letter keeps both places', () => {
+  const strokes = strokesOf('A');
+  const { places } = check(move(pointsOf('A'), 60, 0), strokes);
+  const help = helpPlace(places[0], strokes);
+  const [right, bar] = [1, 2].map((i) => pathToPoints(placeStroke(strokes[i], help).path));
+  const followed = checkFree(right, strokes, 1, places, TOLERANCE, LESSON_CARD, true);
+  expect(followed.places).toEqual([places[0], help, ...places.slice(1)]); // it fits the letter too
+  // The dot is gone, and the bar goes on from the line at the help.
+  const next = (now: Place[]) => checkFree(move(bar, -13, 0), strokes, 2, now, TOLERANCE).result.ok;
+  expect(next(places)).toBe(false);
+  expect(next(followed.places)).toBe(true);
 });
