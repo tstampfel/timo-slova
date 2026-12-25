@@ -1,0 +1,56 @@
+// A word is written letter by letter. Each letter is the last step of a lesson, with the same
+// checker and the same help. Pure functions, used as a React reducer.
+import { startLesson } from '../engine/lesson';
+import { nextScene, type Scene, type SceneEvent } from '../lesson/scene';
+import type { Glyph, Point, Word } from '../types';
+
+export type WordState = {
+  word: Word;
+  glyphs: Glyph[]; // one for each letter of the word
+  written: Point[][][]; // the ink of every finished letter
+  scene: Scene; // the letter on the card
+};
+
+export function startWord(word: Word, letters: Glyph[]): WordState {
+  const glyphs = word.glyphs.map((id) => letters.find((letter) => letter.id === id)!);
+  return { word, glyphs, written: [], scene: startLetter(glyphs[0], [`${word.sound}-start`]) };
+}
+
+export function allWritten({ glyphs, written }: WordState): boolean {
+  return written.length === glyphs.length;
+}
+
+/** All is written, and the last letter has been seen on the card. */
+export function isOver(state: WordState): boolean {
+  return allWritten(state) && state.scene.busy === null;
+}
+
+export function nextWordState(state: WordState, event: SceneEvent): WordState {
+  const { word, glyphs, written } = state;
+  if (event.type === 'pauseOver' && state.scene.busy === 'finished' && !allWritten(state)) {
+    // The same `say`, so the sound of the last letter is not cut off or said again.
+    return { ...state, scene: startLetter(glyphs[written.length], state.scene.say) };
+  }
+
+  const scene = nextScene(state.scene, event);
+  const finished = scene.lesson.done && scene.busy === null;
+  if (!finished || isOver(state) || state.scene.busy === 'finished') return { ...state, scene };
+
+  const now = { ...state, written: [...written, scene.lines] };
+  const { sound } = glyphs[written.length];
+  const say = allWritten(now) ? [sound, word.sound] : [sound];
+  return { ...now, scene: { ...scene, busy: 'finished', say } };
+}
+
+function startLetter(glyph: Glyph, say: string[]): Scene {
+  const lesson = { ...startLesson(glyph), step: 'alone' as const };
+  return {
+    glyph: { ...glyph, words: [] }, // in a word a letter does not turn into its own picture
+    lesson,
+    shown: lesson,
+    lines: [],
+    busy: null,
+    mood: 'show',
+    say,
+  };
+}
