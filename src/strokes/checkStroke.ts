@@ -24,7 +24,7 @@ const START_SHAPE = 0.5; // of its length: how far the corner may be off
 // the hook of J.
 const SHORT_END = 40;
 const LONG_LINE = 50;
-const END_AREA = 1.5; // times the size of the hook: how much of the end is looked at
+const END_AREA = 40; // how much of the end is looked at
 const LEAST_HOOK = 0.5; // of the depth of the hook: a flatter end is not a hook
 
 /**
@@ -179,19 +179,24 @@ function endMistake(drawn: Point[], path: Point[]): 'coverage' | null {
   if (bend === 0 || bend === path.length - 1) return null;
   if (lineLength(path.slice(bend)) >= SHORT_END) return null;
 
-  // Only the area around the end is compared, so a slanted or bowed line does not look like a hook.
-  const area = distance(path[bend], path[path.length - 1]) * END_AREA;
-  const [sides, right] = [drawn, resampleFinely(path)].map((line) => sidesOf(endOf(line, area)));
+  // Only the last part is compared, so a slanted or bowed line does not look like a hook. It is
+  // measured along the long line, not around the end: a wide hook alone would fill that area.
+  const [from, to] = [path[bend - 1], path[bend]];
+  const [sides, right] = [drawn, resampleFinely(path)].map((line) =>
+    sidesOf(endOf(line, from, to)),
+  );
   const side = Math.max(...right) > -Math.min(...right) ? 1 : -1;
   const [depth, rightDepth] = [sides, right].map((all) => Math.max(...all.map((n) => n * side)));
   return depth < rightDepth * LEAST_HOOK ? 'coverage' : null;
 }
 
-/** The last part of the line, from where it comes this close to its end for good. */
-function endOf(line: Point[], area: number): Point[] {
-  let from = line.length - 1;
-  while (from > 0 && distance(line[from], line[line.length - 1]) <= area) from--;
-  return line.slice(from);
+/** The last part of the line: from where it is END_AREA before its end, in the direction given. */
+function endOf(line: Point[], from: Point, to: Point): Point[] {
+  const along = (p: Point) => (p.x * (to.x - from.x) + p.y * (to.y - from.y)) / distance(from, to);
+  const start = along(line[line.length - 1]) - END_AREA;
+  let i = line.length - 1;
+  while (i > 0 && along(line[i]) >= start) i--;
+  return line.slice(i);
 }
 
 /** True if the line turns by more than 45 degrees at this point. A curve turns far less. */

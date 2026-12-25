@@ -262,6 +262,24 @@ describe.each([
       ],
     ],
     [
+      'very wide and flat',
+      [
+        [66, 0],
+        [66, 115],
+        [22, 118],
+      ],
+    ],
+    [
+      'very wide and round',
+      [
+        [70, 0],
+        [70, 105],
+        [66, 113],
+        [60, 115],
+        [23, 115],
+      ],
+    ],
+    [
       'ending a little too high',
       [
         [62, 0],
