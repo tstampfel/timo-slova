@@ -9,6 +9,7 @@ const glyph = (id: string): Glyph => [...letters, ...digits].find((one) => one.i
 const shown: SceneEvent = { type: 'shown' };
 const pauseOver: SceneEvent = { type: 'pauseOver' };
 const listen: SceneEvent = { type: 'listen' };
+const sayWord: SceneEvent = { type: 'sayWord' };
 
 const after = (scene: Scene, ...events: SceneEvent[]) => events.reduce(nextScene, scene);
 
@@ -169,6 +170,18 @@ test('a late tap on the speaker does not cut off the word of the reward', () => 
   let digit = at('4', 'alone');
   while (!digit.lesson.done) digit = write(digit);
   expect(after(digit, listen).say).toEqual(['glyph-sound']); // its card keeps the speaker
+});
+
+test('the word of the reward can be said again, but nothing else changes', () => {
+  const finished = write(at('I', 'alone'));
+  expect(after(finished, sayWord)).toBe(finished); // the reward is not open yet
+  const reward = after(finished, pauseOver);
+  expect(after(reward, sayWord)).toEqual({ ...reward, say: ['word-iglu'] });
+  // Every tap is a new list, so it is said every time.
+  expect(after(reward, sayWord, sayWord).say).not.toBe(after(reward, sayWord).say);
+
+  const trace = at('I', 'trace');
+  expect(after(trace, sayWord)).toBe(trace);
 });
 
 test('events that come too late change nothing', () => {
