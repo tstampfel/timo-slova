@@ -53,6 +53,7 @@ Numbers follow the same rules, separately from letters and without a word. A num
 - Until the word is finished its scene is pale and still. After each letter Timo says its sound and its small card pops.
 - Then the word is sounded out on large cards: each letter with its sound (its card pops and turns yellow), then the whole word with all cards. The cards follow the sounds; a missing sound still lights its card for 0.6 seconds. See `src/word/useSounding.ts`.
 - Then the scene comes alive, in colour and moving, with the big confetti, and Timo says "Bravo!".
+- A tap on the finished word sounds it out again, letters and whole word, without the confetti and "Bravo!". Taps while Timo speaks do nothing; Dalje comes back afterwards.
 - A word left halfway starts again.
 
 ## Letter order
@@ -213,7 +214,7 @@ Lines without a recording are spoken by the tablet (`expo-speech`):
 - The sentence of a letter has two short pauses, the same for vowels and consonants: "O ... kao ... oko!". The parts are said one by one, as one line. `PAUSES` in `src/voice/index.ts` sets their length for all letters, or switches to commas in the text. The screen shows the sentence without them.
 - Bare consonants are silent until there is a recording in `assets/voice/`; until then the child hears only the word ("Torta!"). With the recording the child hears it and then "kao torta!" by the tablet voice, as one sentence. If the recording fails, only the word is said. On the tablet every spelling the owner tried came out as a letter name ("te", "el"), and a wrong sound is worse than none.
 
-A button that goes on after Timo's words comes when he has said them, or after 3 seconds without speech, so a missing voice never stops the child. See `src/voice/afterSpeech.ts`.
+A button that goes on after Timo's words comes when he has said them, or after 3 seconds without speech, so a missing voice never stops the child. See `src/voice/afterSpeech.ts`. If the tablet voice does not report its end, a line, or a part of it, ends when the voice has gone quiet.
 
 Lines avoid forms that only fit a boy or a girl.
 
