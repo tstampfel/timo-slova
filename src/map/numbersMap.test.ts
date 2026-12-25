@@ -112,6 +112,12 @@ test('the game "Koliko ih je?" is there when 1-5 are done, and stays', () => {
   expect(numbersMap(progress(ALL)).howMany).toBe(true);
 });
 
+test('the game "Koji nedostaje?" is there when 0 is done too, and stays', () => {
+  expect(numbersMap(progress(ALL.slice(0, 9))).whichMissing).toBe(false);
+  expect(numbersMap(progress(ALL.slice(0, 10))).whichMissing).toBe(true);
+  expect(numbersMap(progress(ALL)).whichMissing).toBe(true);
+});
+
 test("Timo's machine is open only after 10, and stays when 10 is hard again", () => {
   expect(numbersMap(progress(ALL.slice(0, 10))).machine).toBe(false);
   expect(numbersMap(progress(ALL)).machine).toBe(true);
