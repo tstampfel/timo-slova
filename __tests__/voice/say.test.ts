@@ -4,6 +4,7 @@ import * as Speech from 'expo-speech';
 import { VOWEL_RATE } from '../../content/voice-lines';
 import type * as LinesModule from '../../content/voice-lines';
 import type * as VoiceModule from '../../src/voice';
+import type * as AfterSpeechModule from '../../src/voice/afterSpeech';
 
 const mockCalls: string[] = [];
 const mockRecordings = new Map<string, number[]>();
@@ -14,6 +15,7 @@ jest.mock('../../src/voice/recordings', () => ({ recordings: mockRecordings }));
 let mockLinesEnd = true;
 let mockPauseFails = false;
 let mockPlaying = false;
+let mockSpeaking = async () => true; // what the tablet voice answers
 let mockPlayerStatus: (status: { didJustFinish: boolean; error?: string | null }) => void;
 let mockSpeech: Speech.SpeechOptions;
 jest.mock('expo-audio', () => ({
@@ -46,13 +48,14 @@ jest.mock('expo-speech', () => ({
   stop: jest.fn(async () => {
     mockCalls.push('stop speech');
   }),
-  isSpeakingAsync: jest.fn(async () => true),
+  isSpeakingAsync: jest.fn(() => mockSpeaking()),
 }));
 
 const croatian = { identifier: 'hr-hr-x-hra-local', language: 'hr-HR' };
 const english = { identifier: 'en-us-x-iol-local', language: 'en-US' };
 
 let voice: typeof VoiceModule;
+let afterSpeech: typeof AfterSpeechModule.afterSpeech;
 let voiceLines: typeof LinesModule.voiceLines; // the ones this test's voice module reads
 
 beforeEach(() => {
@@ -62,10 +65,12 @@ beforeEach(() => {
   mockLinesEnd = true;
   mockPauseFails = false;
   mockPlaying = false;
+  mockSpeaking = async () => true;
   mockVoices = async () => [english, croatian];
   // A fresh module per test: it remembers the player, the voice and the last recording.
   jest.isolateModules(() => {
     voice = jest.requireActual('../../src/voice');
+    ({ afterSpeech } = jest.requireActual('../../src/voice/afterSpeech'));
     ({ voiceLines } = jest.requireActual('../../content/voice-lines'));
   });
 });
@@ -619,5 +624,92 @@ describe('a recorded sound and then its word', () => {
     voice.say('word-cvijet', 'commas');
     await wait(GAP);
     expect(heard()).toEqual(['speak O, kao, oko!', 'load 7', 'speak kao, cvijet!']);
+  });
+});
+
+describe('a tablet voice that never reports its end', () => {
+  const PART = 600; // how long each part sounds
+  let startsAfter: number;
+  let spokenAt: number[];
+  const speak = jest.mocked(Speech.speak);
+  const normalSpeak = speak.getMockImplementation()!;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockLinesEnd = false;
+    startsAfter = 0;
+    spokenAt = [];
+    speak.mockImplementation((text) => {
+      mockCalls.push(`speak ${text}`);
+      spokenAt.push(Date.now());
+    });
+    mockSpeaking = async () => {
+      const time = Date.now() - spokenAt.at(-1)!;
+      return time >= startsAfter && time < startsAfter + PART;
+    };
+  });
+  afterEach(() => {
+    voice.stop();
+    speak.mockImplementation(normalSpeak);
+    jest.useRealTimers();
+  });
+
+  const wait = (ms: number) => jest.advanceTimersByTimeAsync(ms);
+  const heard = () => mockCalls.filter((call) => /^(speak|load)/.test(call));
+
+  test.each([
+    ['word-oko', ['speak O', 'speak kao', 'speak oko!']],
+    ['word-cvijet', ['load 7', 'speak kao', 'speak cvijet!']],
+  ])('%s comes without long gaps, and Dalje only after it', async (id, sentence) => {
+    mockRecordings.set('sound-c', [7]);
+    const next = jest.fn();
+    afterSpeech(voice.say(id), next);
+    if (id === 'word-cvijet') mockPlayerStatus({ didJustFinish: true });
+    for (let ms = 0; ms < 3000 && heard().length < 3; ms += 50) await wait(50);
+    expect(next).not.toHaveBeenCalled();
+    expect(heard()).toEqual(sentence);
+    spokenAt.slice(1).forEach((time, i) => expect(time - spokenAt[i]).toBeLessThan(PART + 400));
+    await wait(PART - 50);
+    expect(next).not.toHaveBeenCalled(); // still saying the word
+    await wait(400);
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  test('a slow start is not taken for the end', async () => {
+    startsAfter = 2000;
+    voice.say('word-oko');
+    await wait(startsAfter + PART - 50);
+    expect(heard()).toEqual(['speak O']);
+    await wait(450);
+    expect(heard()).toEqual(['speak O', 'speak kao']);
+  });
+
+  test('one quiet moment is not taken for the end', async () => {
+    let checks = 0;
+    mockSpeaking = async () => ++checks % 2 === 1;
+    voice.say('word-oko');
+    await wait(3000);
+    expect(checks).toBeGreaterThan(4);
+    expect(heard()).toEqual(['speak O']);
+  });
+
+  test('without an answer the time limit still ends the part', async () => {
+    mockSpeaking = () => Promise.reject(new Error('no engine'));
+    voice.say('word-oko');
+    await wait(5900);
+    expect(heard()).toEqual(['speak O']);
+    await wait(300);
+    expect(heard()).toEqual(['speak O', 'speak kao']);
+  });
+
+  test('stop also ends the checks', async () => {
+    voice.say('word-oko');
+    await wait(300);
+    voice.stop();
+    await wait(200);
+    jest.mocked(Speech.isSpeakingAsync).mockClear();
+    await wait(10_000);
+    expect(Speech.isSpeakingAsync).not.toHaveBeenCalled();
+    expect(heard()).toEqual(['speak O']);
   });
 });
