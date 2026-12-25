@@ -1,7 +1,7 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import * as Speech from 'expo-speech';
 
-import { RATE, type VoiceLine, voiceLines } from '../../content/voice-lines';
+import { RATE, voiceLines } from '../../content/voice-lines';
 import { pickNext } from './pick';
 import { recordings } from './recordings';
 import { chooseVoice, PITCH } from './tabletVoice';
@@ -11,9 +11,14 @@ import { chooseVoice, PITCH } from './tabletVoice';
 const LINE_LIMIT_MS = 6000;
 const STILL_PLAYING_MS = 250;
 
-// The silence between a recorded sound and its word: "C" ... "kao cvijet!". The tablet voice needs
-// a moment to start as well, so what is heard is a little longer. To be judged by ear.
-const SOUND_GAP_MS = 50;
+// The two pauses in the sentence of a letter: "O" ... "kao" ... "oko!". Either the silence between
+// separate parts, in milliseconds, or 'commas': the tablet voice reads "O, kao, oko!" in one go. It
+// needs a moment to start each part, so what is heard is longer than the number here.
+export type Pauses = number | 'commas';
+export const SHORT_PAUSE = 50;
+export const LONG_PAUSE = 200;
+// The one place that decides for all letters. To be judged by ear on the try-out screen.
+const PAUSES: Pauses = SHORT_PAUSE;
 
 let player: AudioPlayer | undefined; // one per recording, so a late end belongs to its own line
 let current = 0; // goes up with every say() and stop(), so an older line knows it was replaced
@@ -41,29 +46,50 @@ function stopRecording() {
 
 /**
  * Says a line and stops the one before it. Resolves when the line is over: said, stopped, or not
- * possible to say. Never rejects.
+ * possible to say. Never rejects. Only the try-out screen passes its own pauses.
  */
-export async function say(id: string): Promise<void> {
+export async function say(id: string, pauses: Pauses = PAUSES): Promise<void> {
   stop();
-  const text = voiceLines[id];
-  const withSound = text?.withSound;
-  const sound = withSound && recordings.get(withSound.sound);
-  if (!sound || recordings.has(id)) return part(id, (end) => begin(id, end));
-
   const line = current;
-  let heard = false; // to its end; "kao torta!" makes no sense after a broken sound
-  await part(withSound.sound, async (end) =>
-    play(withSound.sound, sound, (failed) => {
-      heard = !failed;
-      end();
-    }),
-  );
-  if (line !== current) return;
-  await part(id, async (end) => void setTimeout(end, SOUND_GAP_MS));
-  if (line !== current) return;
-  stopRecording(); // from here isSpeaking() asks the tablet voice
-  const words = heard ? { ...text, spoken: withSound.spoken } : text;
-  return part(id, (end) => speak(words, end));
+  const own = recordings.get(id);
+  if (own) return part(id, async (end) => play(id, own, end));
+  const text = voiceLines[id];
+  if (!text) return console.warn(`Unknown voice line: ${id}`);
+  if (text.recordedOnly) return;
+
+  const gap = pauses === 'commas' ? SHORT_PAUSE : pauses;
+  const pause = () => part(id, async (end) => void setTimeout(end, gap));
+  let words = text.spoken ?? text.text;
+
+  const { withSound } = text;
+  const sound = withSound && recordings.get(withSound.sound);
+  if (sound) {
+    await part(withSound.sound, async (end) =>
+      play(withSound.sound, sound, (failed) => {
+        // Only after the whole sound: "kao torta!" makes no sense after a broken one.
+        if (!failed) words = withSound.spoken;
+        end();
+      }),
+    );
+    if (line !== current) return;
+    await pause();
+    if (line !== current) return;
+    stopRecording(); // from here isSpeaking() asks the tablet voice
+  }
+
+  const parts = splitAtKao(words);
+  const spoken = pauses === 'commas' ? [parts.join(', ')] : parts;
+  for (const [i, next] of spoken.entries()) {
+    if (i > 0) await pause();
+    if (line !== current) return;
+    await part(id, (end) => speak(next, text.rate, end));
+    if (line !== current) return;
+  }
+}
+
+/** "O kao oko!" is "O", "kao" and "oko!". Only the sentences of the letters have a "kao". */
+function splitAtKao(words: string): string[] {
+  return words.split(/\s*\b(kao)\s+/).filter(Boolean);
 }
 
 /** Starts something and waits until it calls `end`, is stopped, fails or takes too long. */
@@ -101,15 +127,6 @@ export async function isSpeaking(): Promise<boolean> {
   return player ? player.playing : Speech.isSpeakingAsync();
 }
 
-async function begin(id: string, end: () => void) {
-  const sources = recordings.get(id);
-  const line = voiceLines[id];
-  if (sources) return play(id, sources, end);
-  if (line && !line.recordedOnly) return speak(line, end);
-  if (!line) console.warn(`Unknown voice line: ${id}`);
-  end();
-}
-
 function play(id: string, sources: number[], end: (failed: boolean) => void) {
   const next = pickNext(sources.length, lastPlayed.get(id));
   lastPlayed.set(id, next);
@@ -120,7 +137,7 @@ function play(id: string, sources: number[], end: (failed: boolean) => void) {
   player.play();
 }
 
-async function speak({ text, spoken, rate = RATE }: VoiceLine, end: () => void) {
+async function speak(words: string, rate = RATE, end: () => void) {
   const line = current;
   const voices = await Speech.getAvailableVoicesAsync();
   // Without a Croatian voice Android would read the text with the device's own language.
@@ -128,7 +145,7 @@ async function speak({ text, spoken, rate = RATE }: VoiceLine, end: () => void) 
   if (line !== current) return;
   if (!voice) return end();
   // 'hr', not 'hr-HR': expo-speech rejects a region here and uses the device language.
-  Speech.speak(spoken ?? text, {
+  Speech.speak(words, {
     language: 'hr',
     voice,
     // On every call, because Android keeps the last values.

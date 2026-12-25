@@ -157,7 +157,8 @@ test('"T kao TORTA!" is the recorded sound and then "kao torta!"', async () => {
   await voice.say('word-torta');
   expect(mockCalls.filter((call) => /^(speak|load)/.test(call))).toEqual([
     'load 7',
-    'speak kao torta!',
+    'speak kao',
+    'speak torta!',
   ]);
 });
 
@@ -168,15 +169,25 @@ test('"T kao TORTA!" plays its own recording', async () => {
   expect(Speech.speak).not.toHaveBeenCalled();
 });
 
-test('vowel words are read in full, in normal spelling, also when the sound is recorded', async () => {
+test('vowel words are read in three parts, in normal spelling, also when the sound is recorded', async () => {
   mockRecordings.set('sound-i', [7]).set('sound-o', [8]);
   await voice.say('word-iglu');
   await voice.say('word-oko');
   expect(mockCalls.filter((call) => call.startsWith('speak'))).toEqual([
-    'speak I kao iglu!',
-    'speak O kao oko!',
+    'speak I',
+    'speak kao',
+    'speak iglu!',
+    'speak O',
+    'speak kao',
+    'speak oko!',
   ]);
   expect(createAudioPlayer).not.toHaveBeenCalled();
+});
+
+test('only the sentences of the letters have pauses', () => {
+  for (const [id, { text, spoken = text }] of Object.entries(voiceLines)) {
+    if (!id.startsWith('word-')) expect(spoken).not.toMatch(/\bkao\b/);
+  }
 });
 
 test.each([
@@ -397,6 +408,7 @@ describe('the end of a line', () => {
 
 describe('a recorded sound and then its word', () => {
   const GAP = 300; // longer than the real one, which the owner tunes by ear
+  const endSpeech = () => (mockSpeech.onDone as () => void)();
 
   beforeEach(() => {
     jest.useFakeTimers();
@@ -423,21 +435,28 @@ describe('a recorded sound and then its word', () => {
     expect(heard()).toEqual(['load 7']);
     mockPlayerStatus({ didJustFinish: true });
     await wait(GAP);
-    expect(heard()).toEqual(['load 7', 'speak kao cvijet!']);
+    expect(heard()).toEqual(['load 7', 'speak kao']);
+    await wait(1000); // still saying "kao"
+    expect(heard()).toHaveLength(2);
+    endSpeech();
+    await wait(GAP);
+    expect(heard()).toEqual(['load 7', 'speak kao', 'speak cvijet!']);
     expect(line.ended).toBe(false);
-    (mockSpeech.onDone as () => void)();
+    endSpeech();
     await wait(0);
     expect(line.ended).toBe(true);
   });
 
-  test('a list tells about it once, so the screen shows the same text for both parts', async () => {
+  test('a list tells about it once, so the screen shows the same text for all parts', async () => {
     const lines: string[] = [];
     const list = follow(voice.sayAll(['word-cvijet', 'super'], (id) => lines.push(id)));
     mockPlayerStatus({ didJustFinish: true });
     await wait(GAP);
-    expect(heard().at(-1)).toBe('speak kao cvijet!');
+    endSpeech();
+    await wait(GAP);
+    expect(heard().at(-1)).toBe('speak cvijet!');
     expect(lines).toEqual(['word-cvijet']);
-    (mockSpeech.onDone as () => void)();
+    endSpeech();
     await wait(0);
     expect(lines).toEqual(['word-cvijet', 'super']);
     expect(list.ended).toBe(false);
@@ -454,10 +473,11 @@ describe('a recorded sound and then its word', () => {
     mockLinesEnd = true;
     for (let i = 0; i < 2; i++) {
       const line = follow(voice.say('word-cvijet'));
-      await wait(GAP);
+      await wait(2 * GAP);
       expect(line.ended).toBe(true);
     }
-    expect(heard()).toEqual(['load 7', 'speak kao cvijet!', 'load 7', 'speak kao cvijet!']);
+    const sentence = ['load 7', 'speak kao', 'speak cvijet!'];
+    expect(heard()).toEqual([...sentence, ...sentence]);
   });
 
   test.each([
@@ -478,7 +498,7 @@ describe('a recorded sound and then its word', () => {
   test.each([
     ['during the sound', () => {}],
     ['in the gap', () => mockPlayerStatus({ didJustFinish: true })],
-  ])('a new line %s replaces both parts', async (_, before) => {
+  ])('a new line %s replaces all parts', async (_, before) => {
     voice.say('word-cvijet');
     before();
     await wait(0);
@@ -527,5 +547,77 @@ describe('a recorded sound and then its word', () => {
     await wait(6000 + GAP);
     expect(heard()).toEqual(['load 7', 'speak Cvijet!']);
     expect(mockCalls.indexOf('release')).toBeLessThan(mockCalls.indexOf('speak Cvijet!'));
+  });
+
+  test('a vowel is three parts of the tablet voice with the same pauses', async () => {
+    const lines: string[] = [];
+    const list = follow(voice.sayAll(['word-oko'], (id) => lines.push(id)));
+    await wait(1000);
+    expect(heard()).toEqual(['speak O']);
+    endSpeech();
+    await wait(GAP);
+    expect(heard()).toEqual(['speak O', 'speak kao']);
+    endSpeech();
+    await wait(GAP);
+    expect(heard()).toEqual(['speak O', 'speak kao', 'speak oko!']);
+    expect(list.ended).toBe(false);
+    endSpeech();
+    await wait(0);
+    expect(list.ended).toBe(true);
+    expect(lines).toEqual(['word-oko']);
+    expect(voiceLines['word-oko'].text).toBe('O kao OKO!');
+  });
+
+  test.each(['word-oko', 'word-cvijet'])('both pauses of %s are as long as asked', async (id) => {
+    voice.say(id, 700);
+    await wait(0);
+    if (id === 'word-oko') endSpeech();
+    else mockPlayerStatus({ didJustFinish: true });
+    for (const next of ['speak kao', id === 'word-oko' ? 'speak oko!' : 'speak cvijet!']) {
+      await wait(690);
+      expect(heard().at(-1)).not.toBe(next);
+      await wait(20);
+      expect(heard().at(-1)).toBe(next);
+      endSpeech();
+    }
+  });
+
+  test.each([
+    ['the first', 1],
+    ['the second', 2],
+  ])('stop in %s pause ends the line, and the rest is never said', async (_, parts) => {
+    const line = follow(voice.say('word-oko', 700));
+    await wait(0);
+    for (let i = 1; i < parts; i++) {
+      endSpeech();
+      await wait(700);
+    }
+    endSpeech();
+    await wait(100);
+    expect(line.ended).toBe(false);
+    voice.stop();
+    await wait(0);
+    expect(line.ended).toBe(true);
+    await wait(10_000);
+    expect(heard()).toHaveLength(parts);
+  });
+
+  test('a new line in a pause replaces the rest of the sentence', async () => {
+    voice.say('word-oko', 700);
+    await wait(0);
+    endSpeech();
+    await wait(100);
+    voice.say('super');
+    await wait(10_000);
+    expect(heard()).toEqual(['speak O', 'speak Super!']);
+  });
+
+  test('with commas the tablet voice says its part in one go', async () => {
+    mockLinesEnd = true;
+    voice.say('word-oko', 'commas');
+    await wait(GAP);
+    voice.say('word-cvijet', 'commas');
+    await wait(GAP);
+    expect(heard()).toEqual(['speak O, kao, oko!', 'load 7', 'speak kao, cvijet!']);
   });
 });
