@@ -77,6 +77,15 @@ export const hopTwice: Move = {
   },
 };
 
+/** One hop, then a break. A smaller `delay` hops earlier; parts can hop one after another. */
+export const hop = (height: number, delay: number): Move => ({
+  at: (ms) => {
+    'worklet';
+    // It starts at `delay`, so nothing is in the air at 0 ms.
+    return { transform: [{ translateY: -height * pulse(ms + 2350 - delay, 2800, 450) }] };
+  },
+});
+
 /** Two quick flashes, then a break. */
 export const flash: Move = {
   at: (ms) => {
@@ -100,6 +109,23 @@ export const lookDown: Move = {
   at: (ms) => {
     'worklet';
     return { transform: [{ translateY: -7 * pulse(ms + 600, 1700, 1100) }] };
+  },
+};
+
+/** Down to what is under it and up again, with `nod` in the middle. */
+export const lookAtLetter: Move = {
+  at: (ms) => {
+    'worklet';
+    return { transform: [{ translateY: 4 * Math.min(1.6 * pulse(ms, 3200, 1800), 1) }] };
+  },
+};
+
+/** Two nods, then a break. */
+export const nod: Move = {
+  at: (ms) => {
+    'worklet';
+    const down = pulse(ms + 900, 3200, 500) + pulse(ms + 400, 3200, 500);
+    return { transform: [{ translateY: 6 * down }] };
   },
 };
 
@@ -196,6 +222,16 @@ export const liftOff: Move = {
     };
   },
 };
+
+/** A hat that is lifted, tilted a little and put down again. */
+export const greet = (x: number, y: number): Move => ({
+  origin: { x, y },
+  at: (ms) => {
+    'worklet';
+    const up = pulse(ms, 3400, 1400) ** 2;
+    return { transform: [{ translateY: -26 * up }, { rotate: 0.07 * up }] };
+  },
+});
 
 /** Swings out by `angle` and back, never to the other side: an ear or a flipper. */
 export const flap = (x: number, y: number, angle: number, slowness: number): Move => ({

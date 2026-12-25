@@ -8,11 +8,15 @@ import {
   flap,
   flash,
   flicker,
+  greet,
+  hop,
   hopTwice,
   liftOff,
   lookAround,
+  lookAtLetter,
   lookDown,
   type Move,
+  nod,
   puff,
   rock,
   swell,
@@ -23,7 +27,7 @@ import {
   wave,
 } from './moves';
 
-// What each letter turns into. The owner approved the shapes: see issues #11, #53, #54 and #78.
+// What each letter turns into. The owner approved the shapes: see issues #11, #53, #54, #78 and #79.
 // A letter without a picture here still gets its reward, with the word alone.
 
 /** All pictures are drawn in a box of this size. */
@@ -36,8 +40,15 @@ export type Shape = {
   stroke?: string;
   width?: number;
   cap?: 'butt' | 'round'; // round without it
+  dash?: number[]; // lengths of the dashes and the gaps
 };
-export type Part = Shape | { move: Move; parts: Part[] };
+export type Part =
+  | Shape
+  | { move: Move; parts: Part[] }
+  | { place: { x: number; y: number; scale: number }; parts: Part[] }; // drawn around 0, 0
+
+/** The writing box, 0-100, is stretched over this. */
+export type Place = { x: number; y: number; width: number; height: number };
 
 export type Picture = {
   /**
@@ -45,12 +56,11 @@ export type Picture = {
    * drawn here, so there is no letter among the parts. With `move` it moves like the part it is on.
    * `edge` is a wider line under the ink. `fill` is the colour inside the lines of the ink. Both
    * follow the ink, because a fixed shape would show as a second letter when the ink strays.
+   * `ownPlace` is for strokes that are further from the rest of the letter than on the card, by
+   * their number in content/letters.ts: a mark, or the second letter of two.
    */
-  letter: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
+  letter: Place & {
+    ownPlace?: Record<number, Place>;
     move?: Move;
     edge?: { color: string; width: number };
     fill?: string;
@@ -816,6 +826,283 @@ const foka: Picture = {
   ],
 };
 
+const TOE_SEAM = { x: 252, y: 268 };
+const carapa: Picture = {
+  // On the leg, which stays still.
+  letter: {
+    x: 108.6,
+    y: 124,
+    width: 118.3,
+    height: 108,
+    ownPlace: { 1: { x: 75.4, y: 92.2, width: 171.4, height: 153.8 } }, // the mark
+  },
+  behind: [
+    // The approved sock goes on under the toe. Here it ends there, or it would show as a second
+    // toe when the red one wiggles.
+    {
+      path: 'M92 14 H234 V178 Q236 204 262 218 L274 225 Q256 270 268 318 H152 Q92 312 92 240 Z',
+      fill: '#FFD65C',
+      stroke: OUTLINE,
+      width: 6,
+    },
+    { path: 'M92 14 H234 V46 H92 Z', fill: '#E5533D', stroke: OUTLINE, width: 6 },
+    {
+      move: rock(TOE_SEAM.x, TOE_SEAM.y, 0.06, 300),
+      parts: [
+        {
+          path: 'M262 218 L312 246 Q340 266 326 296 Q314 318 278 318 H252 Q230 262 262 218 Z',
+          fill: '#E5533D',
+          stroke: OUTLINE,
+          width: 6,
+        },
+      ],
+    },
+  ],
+};
+
+const cevapi = [
+  { path: 'M70 118 V196', grill: 'M62 134 L78 126 M62 160 L78 152 M62 186 L78 178' },
+  { path: 'M118 268 H168' },
+  { path: 'M196 268 H246' },
+  { path: 'M290 118 V196', grill: 'M282 134 L298 126 M282 160 L298 152 M282 186 L298 178' },
+].map((one, i) => ({ ...one, move: hop(10, 1000 + i * 450) }));
+const cevapiPlate: Picture = {
+  // In the middle of the plate.
+  letter: {
+    x: 119.5,
+    y: 108,
+    width: 126.8,
+    height: 116,
+    ownPlace: { 1: { x: 86.7, y: 78.2, width: 183.3, height: 153.8 } }, // the mark
+  },
+  behind: [
+    { path: oval(180, 176, 170, 144), fill: '#FFFFFF', stroke: OUTLINE, width: 6 },
+    { path: oval(180, 172, 136, 112), fill: '#EAF6FB' },
+    // All outlines are under all colours, because two of them touch.
+    ...cevapi.map(({ move, path }) => ({ move, parts: [{ path, stroke: OUTLINE, width: 40 }] })),
+    ...cevapi.map(({ move, path, grill }) => ({
+      move,
+      parts: [
+        { path, stroke: '#A8703A', width: 29 },
+        ...(grill ? [{ path: grill, stroke: '#6E4520', width: 5 }] : []),
+      ],
+    })),
+  ],
+};
+
+const hatGreets = greet(180, 284);
+const sesir: Picture = {
+  // On the hat.
+  letter: {
+    x: 103,
+    y: 90,
+    width: 152,
+    height: 126,
+    move: hatGreets,
+    ownPlace: { 1: { x: 94.6, y: 56.8, width: 171.4, height: 146.2 } }, // the mark
+  },
+  behind: [
+    {
+      move: hatGreets,
+      parts: [
+        {
+          path: 'M84 256 V60 Q84 14 180 14 Q276 14 276 60 V256 Z',
+          fill: '#F4A259',
+          stroke: OUTLINE,
+          width: 6,
+        },
+        { path: 'M84 222 H276 V262 H84 Z', fill: '#E5533D', stroke: OUTLINE, width: 6 },
+        {
+          path: 'M180 252 Q344 252 346 284 Q344 316 180 316 Q16 316 14 284 Q16 252 180 252 Z',
+          fill: '#F4A259',
+          stroke: OUTLINE,
+          width: 6,
+        },
+      ],
+    },
+  ],
+};
+
+const frogHop = hop(18, 1600);
+const zaba: Picture = {
+  // On the belly, with the mark between the eyes.
+  letter: {
+    x: 99,
+    y: 124,
+    width: 160,
+    height: 104,
+    move: frogHop,
+    ownPlace: { 1: { x: 92.6, y: 86.2, width: 171.4, height: 153.8 } }, // the mark
+  },
+  behind: [
+    {
+      move: frogHop,
+      parts: [
+        { path: oval(88, 66, 50), fill: '#B7DF8C', stroke: OUTLINE, width: 6 },
+        { path: oval(272, 66, 50), fill: '#B7DF8C', stroke: OUTLINE, width: 6 },
+        {
+          path: 'M180 66 C290 60 342 128 338 206 C334 284 270 314 180 314 C90 314 26 284 22 206 C18 128 70 60 180 66 Z',
+          fill: '#B7DF8C',
+          stroke: OUTLINE,
+          width: 6,
+        },
+        {
+          move: blink(180, 66),
+          parts: [
+            { path: oval(88, 66, 28), fill: '#FFFFFF', stroke: OUTLINE, width: 4 },
+            { path: oval(272, 66, 28), fill: '#FFFFFF', stroke: OUTLINE, width: 4 },
+            { path: oval(94, 68, 14), fill: '#12304A' },
+            { path: oval(266, 68, 14), fill: '#12304A' },
+          ],
+        },
+        { path: 'M74 238 Q180 322 286 238', stroke: '#12304A', width: 8 },
+        { path: oval(66, 206, 16), fill: '#F7A8B8' },
+        { path: oval(294, 206, 16), fill: '#F7A8B8' },
+      ],
+    },
+  ],
+};
+
+const COG =
+  'M13.6 -3.5 L18.8 -2.7 L18.8 2.7 L13.6 3.5 L12.1 7.1 L15.2 11.4 L11.4 15.2 L7.1 12.1 L3.5 13.6 L2.7 18.8 L-2.7 18.8 L-3.5 13.6 L-7.1 12.1 L-11.4 15.2 L-15.2 11.4 L-12.1 7.1 L-13.6 3.5 L-18.8 2.7 L-18.8 -2.7 L-13.6 -3.5 L-12.1 -7.1 L-15.2 -11.4 L-11.4 -15.2 L-7.1 -12.1 L-3.5 -13.6 L-2.7 -18.8 L2.7 -18.8 L3.5 -13.6 L7.1 -12.1 L11.4 -15.2 L15.2 -11.4 L12.1 -7.1 Z';
+const cog: Shape = { path: COG, fill: '#E0A22E', stroke: OUTLINE, width: 4 };
+const TIN = { fill: '#C3D0D8', stroke: OUTLINE, width: 4 };
+const robotBody: Part[] = [
+  { path: 'M-18 96 V118 M18 96 V118', stroke: OUTLINE, width: 15 },
+  { path: box(-38, 44, 76, 58, 13), ...TIN },
+];
+const robotHead: Part[] = [
+  { place: { x: -55, y: 4, scale: 1 }, parts: [cog] },
+  { place: { x: 55, y: 4, scale: 1 }, parts: [cog] },
+  { path: 'M0 -36 V-50', stroke: OUTLINE, width: 4 },
+  { path: oval(0, -56, 8), fill: '#FFC533', stroke: OUTLINE, width: 4 },
+  { path: box(-54, -36, 108, 78, 16), ...TIN },
+  { path: oval(-22, 0, 15), fill: '#FFFFFF', stroke: '#E0A22E', width: 5 },
+  { path: oval(22, 0, 15), fill: '#FFFFFF', stroke: '#E0A22E', width: 5 },
+  { path: 'M-16 25 Q0 36 16 25', stroke: '#12304A', width: 6 },
+];
+const robotPupils: Part[] = [
+  { path: oval(-20, 1, 7), fill: '#12304A' },
+  { path: oval(20, 1, 7), fill: '#12304A' },
+];
+
+const dak: Picture = {
+  letter: { x: 115.6, y: 172, width: 129, height: 114 }, // on the book, which stays still
+  behind: [
+    { path: 'M96 150 Q48 178 64 232 M264 150 Q312 178 296 232', stroke: OUTLINE, width: 15 },
+    {
+      place: { x: 180, y: 86, scale: 1.25 },
+      parts: [
+        ...robotBody,
+        { move: nod, parts: [...robotHead, { move: lookAtLetter, parts: robotPupils }] },
+      ],
+    },
+    {
+      path: 'M180 160 Q124 132 60 146 V304 Q124 290 180 318 Q236 290 300 304 V146 Q236 132 180 160 Z',
+      fill: '#FFF1C4',
+      stroke: OUTLINE,
+      width: 6,
+    },
+    { path: 'M72 164 V286 M288 164 V286', stroke: '#E0A22E', width: 6 },
+  ],
+};
+
+const swing = rock(180, 30, 0.08, 650);
+const ljuljacka: Picture = {
+  // The ropes. Each letter has a place of its own, so that both hang from the bar to the seat.
+  letter: {
+    x: 94.5,
+    y: 46,
+    width: 125,
+    height: 206,
+    move: swing,
+    ownPlace: { 1: { x: 124.9, y: 46, width: 145.5, height: 180.9 } }, // the J
+  },
+  behind: [
+    { path: 'M34 318 L84 30 M326 318 L276 30', stroke: '#8A5A12', width: 16 },
+    { path: 'M52 30 H308', stroke: '#A8703A', width: 22 },
+    {
+      move: swing,
+      parts: [
+        { path: box(92, 272, 176, 24, 10), fill: '#E5533D', stroke: OUTLINE, width: 5 },
+        {
+          place: { x: 181, y: 132, scale: 0.72 },
+          parts: [...robotBody, ...robotHead, ...robotPupils],
+        },
+      ],
+    },
+  ],
+};
+
+const snoutWiggle = rock(180, 196, 0.045, 280);
+const njuska: Picture = {
+  letter: { x: 129.4, y: 156, width: 99.2, height: 80.4, move: snoutWiggle }, // in the snout
+  behind: [
+    {
+      move: flap(99, 90, -0.14, 330),
+      parts: [{ path: 'M66 116 L52 24 L132 64 Z', fill: '#F29BAE', stroke: OUTLINE, width: 6 }],
+    },
+    {
+      move: flap(261, 90, 0.14, 330),
+      parts: [{ path: 'M294 116 L308 24 L228 64 Z', fill: '#F29BAE', stroke: OUTLINE, width: 6 }],
+    },
+    { path: oval(180, 180, 154, 138), fill: '#F9C3CF', stroke: OUTLINE, width: 6 },
+    { path: oval(120, 96, 16, 20), fill: '#FFFFFF', stroke: OUTLINE, width: 4 },
+    { path: oval(240, 96, 16, 20), fill: '#FFFFFF', stroke: OUTLINE, width: 4 },
+    { path: oval(122, 101, 9), fill: '#12304A' },
+    { path: oval(238, 101, 9), fill: '#12304A' },
+    {
+      move: snoutWiggle,
+      parts: [
+        { path: oval(180, 196, 132, 74), fill: '#F29BAE', stroke: OUTLINE, width: 6 },
+        { path: oval(78, 196, 11, 19), fill: '#B4566C' },
+        { path: oval(282, 196, 11, 19), fill: '#B4566C' },
+      ],
+    },
+    { path: 'M136 288 Q180 312 224 288', stroke: '#12304A', width: 7 },
+  ],
+};
+
+const dzep: Picture = {
+  // On the pocket, which stays still.
+  letter: {
+    x: 110.6,
+    y: 162,
+    width: 94.1,
+    height: 86,
+    ownPlace: {
+      2: { x: 114.4, y: 176, width: 123.6, height: 74 }, // the Z
+      3: { x: 95.7, y: 136.2, width: 142.9, height: 130.8 }, // and its mark
+    },
+  },
+  behind: [
+    { path: 'M226 92 L262 12 L286 22 L262 104 Z', fill: '#FFC533', stroke: OUTLINE, width: 5 },
+    { path: 'M262 12 L286 22 L284 2 Z', fill: '#E5533D', stroke: OUTLINE, width: 5 },
+    {
+      move: dropAndReturn(82),
+      parts: [
+        {
+          place: { x: 112, y: 60, scale: 0.72 },
+          parts: [...robotBody, ...robotHead, ...robotPupils],
+        },
+      ],
+    },
+    {
+      path: 'M34 90 H326 V236 Q320 270 180 322 Q40 270 34 236 Z',
+      fill: '#BCD6F2',
+      stroke: OUTLINE,
+      width: 6,
+    },
+    { path: 'M34 90 H326 V124 H34 Z', fill: '#8FB6E0', stroke: OUTLINE, width: 6 },
+    {
+      path: 'M52 142 V228 Q60 254 180 300 Q300 254 308 228 V142',
+      stroke: '#E0A22E',
+      width: 5,
+      dash: [14, 10],
+    },
+  ],
+};
+
 /** By letter. The picture shows the first of the letter's words in content/letters.ts. */
 export const pictures: Record<string, Picture> = {
   I: iglu,
@@ -840,4 +1127,12 @@ export const pictures: Record<string, Picture> = {
   C: cvijet,
   H: hobotnica,
   F: foka,
+  Č: carapa,
+  Ć: cevapiPlate,
+  Š: sesir,
+  Ž: zaba,
+  Đ: dak,
+  LJ: ljuljacka,
+  NJ: njuska,
+  DŽ: dzep,
 };

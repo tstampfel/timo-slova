@@ -9,7 +9,7 @@ import { TOLERANCE } from '../lesson/scene';
 import type { Point } from '../types';
 import type { Move } from './moves';
 import { LETTER_WIDTH, type Part, PICTURE, pictures } from './pictures';
-import { inkPath, pictureFit, RewardPicture, Sparks, SPILL } from './RewardDrawings';
+import { inkPath, pictureFit, placeOf, RewardPicture, Sparks, SPILL } from './RewardDrawings';
 
 // Draws the real pictures with Skia's web build, as in src/timo/timo.test.tsx.
 jest.mock('@shopify/react-native-skia', () =>
@@ -31,8 +31,8 @@ type Headless = typeof import('@shopify/react-native-skia/lib/typescript/src/hea
 
 const INK = [31, 138, 109, 255];
 
-// The letter of each picture as the owner approved it in issues #11, #53, #54 and #78, stroke by stroke
-// in writing order, with the stroke of the writing box that has to land on it.
+// The letter of each picture as the owner approved it in issues #11, #53, #54, #78 and #79, stroke by
+// stroke in writing order, with the stroke of the writing box that has to land on it.
 const APPROVED: Record<string, [stroke: string, inPicture: string][]> = {
   I: [['M50 0 V100', 'M180 34 V184']],
   T: [
@@ -147,6 +147,58 @@ const APPROVED: Record<string, [stroke: string, inPicture: string][]> = {
     ['M28 0 H74', 'M152 168 H214'],
     ['M28 46 H70', 'M152 226 H206'],
   ],
+  Č: [
+    [
+      'M82 15 C74 5 64 0 54 0 C30 0 13 22 13 50 C13 78 30 100 54 100 C66 100 76 95 84 85',
+      'M206 142 C196 130 184 124 170 124 C142 124 124 146 124 178 C124 210 142 232 170 232 C186 232 198 226 208 214',
+    ],
+    ['M40 -17 L54 -4 L68 -17', 'M144 66 L168 86 L192 66'],
+  ],
+  Ć: [
+    [
+      'M82 15 C74 5 64 0 54 0 C30 0 13 22 13 50 C13 78 30 100 54 100 C66 100 76 95 84 85',
+      'M224 126 C213 114 200 108 184 108 C156 108 136 132 136 166 C136 200 156 224 184 224 C202 224 216 217 226 205',
+    ],
+    ['M64 -17 L52 -4', 'M204 52 L182 72'],
+  ],
+  Š: [
+    [
+      'M73 10 C67 3 59 0 51 0 C36 0 27 10 27 24 C27 38 38 44 51 50 C65 56 77 62 77 77 C77 91 66 100 50 100 C39 100 29 95 22 86',
+      'M218 104 C208 94 196 90 182 90 C158 90 144 102 144 120 C144 138 162 144 182 150 C204 157 220 164 220 184 C220 204 204 216 180 216 C162 216 148 210 138 198',
+    ],
+    ['M37 -17 L51 -4 L65 -17', 'M158 32 L182 51 L206 32'],
+  ],
+  Ž: [
+    ['M23 0 H78 L21 100 H79', 'M136 124 H224 L134 228 H228'],
+    ['M37 -17 L51 -4 L65 -17', 'M156 60 L180 80 L204 60'],
+  ],
+  Đ: [
+    ['M22 0 V100', 'M144 172 V286'],
+    [
+      'M22 0 H46 C74 0 90 20 90 50 C90 80 74 100 46 100 H22',
+      'M144 172 H170 C210 172 232 194 232 229 C232 264 210 286 170 286 H144',
+    ],
+    ['M8 46 H46', 'M116 226 H180'],
+  ],
+  LJ: [
+    ['M14 0 V100 H62', 'M112 46 V252 H172'],
+    ['M86 0 V96 C86 109 78 115 64 115', 'M250 46 V228 C250 246 240 254 218 254'],
+  ],
+  NJ: [
+    ['M-8 0 V100', 'M122 156 V236'],
+    ['M-8 0 L52 100', 'M122 156 L180 236'],
+    ['M52 0 V100', 'M180 156 V236'],
+    ['M106 0 V96 C106 109 98 115 84 115', 'M236 156 V230 C236 242 228 248 212 248'],
+  ],
+  DŽ: [
+    ['M-24 0 V100', 'M88 162 V248'],
+    [
+      'M-24 0 H0 C28 0 44 20 44 50 C44 80 28 100 0 100 H-24',
+      'M88 162 H106 C136 162 152 180 152 205 C152 230 136 248 106 248 H88',
+    ],
+    ['M66 0 H121 L64 100 H122', 'M196 176 H264 L194 250 H266'],
+    ['M80 -17 L94 -4 L108 -17', 'M210 114 L230 131 L250 114'],
+  ],
 };
 const ids = Object.keys(pictures);
 const ink = (id: string) => APPROVED[id].map(([stroke]) => pathToPoints(stroke));
@@ -168,7 +220,10 @@ const drawPicture = (id: string, ms: number, still = false) =>
   draw(<RewardPicture picture={pictures[id]} ink={ink(id)} ms={time(ms)} still={still} />);
 
 const movesOf = (parts: Part[]): Move[] =>
-  parts.flatMap((part) => ('move' in part ? [part.move, ...movesOf(part.parts)] : []));
+  parts.flatMap((part) => {
+    if ('move' in part) return [part.move, ...movesOf(part.parts)];
+    return 'place' in part ? movesOf(part.parts) : [];
+  });
 
 beforeAll(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false });
@@ -177,21 +232,24 @@ beforeAll(async () => {
   headless = jest.requireMock('@shopify/react-native-skia');
 });
 
-test('the letters of worlds 1 to 5 have a picture', () => {
-  expect(ids).toEqual([...'ITOAM', ...'EUSL', ...'NVKJ', ...'RPDB', ...'ZGCHF']);
+test('every letter has a picture', () => {
+  expect([...ids].sort()).toEqual(letters.map(({ id }) => id).sort());
 });
 
 // How far a well written letter may be from the approved one, where the letter in content/letters.ts
 // has other proportions. Without an entry here it is 3.
-const FURTHER: Record<string, number> = { R: 5, P: 20, B: 4, Z: 4, G: 5 };
+const FURTHER: Record<string, number> = { R: 5, P: 20, B: 4, Z: 4, G: 5, Š: 5, Đ: 11, NJ: 4 };
 
-// Only the shape counts: the order and the number of strokes may change.
+// Only the shape counts: the order and the number of strokes may change. But `ownPlace` goes by the
+// number of the stroke, so for a letter that has it, a new order needs new numbers there too.
 test.each(letters.filter(({ id }) => id in pictures))(
   '$id has the shape that its picture is made for',
   ({ id, strokes }) => {
     const points = (paths: string[]) => paths.flatMap((path) => resample(pathToPoints(path)));
     const { letter } = pictures[id];
-    const drawn = points(strokes.map(({ path }) => inkPath(pathToPoints(path), letter)));
+    const drawn = points(
+      strokes.map(({ path }, i) => inkPath(pathToPoints(path), placeOf(letter, i))),
+    );
     const approved = points(APPROVED[id].map(([, inPicture]) => inPicture));
     const gap = (point: Point, others: Point[]) =>
       Math.min(...others.map(({ x, y }) => Math.hypot(x - point.x, y - point.y)));
@@ -205,8 +263,9 @@ test.each(letters.filter(({ id }) => id in pictures))(
 test.each(ids.filter((id) => id !== 'U'))(
   '%s: a well written letter lies on the approved one',
   (id) => {
-    for (const [stroke, inPicture] of APPROVED[id]) {
-      const drawn = resample(pathToPoints(inkPath(pathToPoints(stroke), pictures[id].letter)));
+    for (const [i, [stroke, inPicture]] of APPROVED[id].entries()) {
+      const place = placeOf(pictures[id].letter, i);
+      const drawn = resample(pathToPoints(inkPath(pathToPoints(stroke), place)));
       const approved = resample(pathToPoints(inPicture));
       const gaps = drawn.map(({ x, y }, i) => Math.hypot(x - approved[i].x, y - approved[i].y));
       expect(Math.max(...gaps)).toBeLessThan(FURTHER[id] ?? 3);
@@ -321,6 +380,10 @@ test.each([
   ['B', 1021, 149, 47],
   ['Z', 1100, 241, 79],
   ['C', 1257, 240, 85],
+  ['Š', 2700, 150, 72], // the hat is lifted
+  ['Ž', 1825, 150, 104], // the frog is in the air
+  ['LJ', 1021, 90, 250], // swung to the left
+  ['NJ', 440, 123, 140], // tilted to the right
 ])('%s: the ink moves with the part it is on', async (id, ms, x, y) => {
   expect((await drawPicture(id, 0)).at(x, y)).not.toEqual(INK);
   expect((await drawPicture(id, ms)).at(x, y)).toEqual(INK);
@@ -355,6 +418,50 @@ test('the sails of the B are inside the ink, wherever it was written', async () 
   expect(strayed.at(240, 176)).toEqual([0, 0, 0, 0]);
   // At first the letter is alone.
   expect((await drawB(0, 0, false)).at(180, 74)).toEqual([0, 0, 0, 0]);
+});
+
+// On the card the mark is so close to its letter that the wide lines of a picture would meet.
+test.each(['Č', 'Ć', 'Š', 'Ž', 'DŽ'])('%s: the mark is apart from the letter', (id) => {
+  const lines = ink(id).map((line, i) =>
+    resample(pathToPoints(inkPath(line, placeOf(pictures[id].letter, i)))),
+  );
+  const mark = lines[lines.length - 1];
+  const letter = lines.slice(0, -1).flat();
+  const gaps = mark.flatMap((a) => letter.map((b) => Math.hypot(a.x - b.x, a.y - b.y)));
+  expect(Math.min(...gaps)).toBeGreaterThan(LETTER_WIDTH + 4);
+});
+
+test('the ćevapi hop one after the other', () => {
+  const moves = [...new Set(movesOf(pictures.Ć.behind))];
+  const inTheAir = (ms: number) =>
+    moves.flatMap(({ at }, i) => (JSON.stringify(at(ms)) === JSON.stringify(at(0)) ? [] : [i]));
+  expect([1225, 1675, 2125, 2575, 2750 + 225].map(inTheAir)).toEqual([[0], [1], [2], [3], []]);
+});
+
+test('the robot ducks into the pocket, and the pencil stays', async () => {
+  const [HEAD, PENCIL] = [
+    [195, 208, 216, 255],
+    [255, 197, 51, 255],
+  ];
+  const up = await drawPicture('DŽ', 0, true);
+  expect([up.at(112, 40), up.at(256, 60)]).toEqual([HEAD, PENCIL]);
+  const down = await drawPicture('DŽ', 2500);
+  expect([down.at(112, 40), down.at(256, 60)]).toEqual([[0, 0, 0, 0], PENCIL]);
+});
+
+test('the robot looks down at the letter, and its book stays still', async () => {
+  const PUPIL = [18, 48, 74, 255];
+  const [before, looking] = [await drawPicture('Đ', 1000), await drawPicture('Đ', 2350)];
+  // Under the left pupil of a head that is 1.25 times as large.
+  expect(before.at(155, 99)).not.toEqual(PUPIL);
+  expect(looking.at(155, 99)).toEqual(PUPIL);
+  for (const [x, y] of [
+    [180, 160],
+    [72, 220],
+    [60, 146],
+  ]) {
+    expect(looking.at(x, y)).toEqual(before.at(x, y));
+  }
 });
 
 test('the nose of the dog tilts with its head', async () => {
