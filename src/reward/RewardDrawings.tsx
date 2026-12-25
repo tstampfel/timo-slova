@@ -2,6 +2,7 @@
 import { Circle, DashPathEffect, Group, Path, type SkSize } from '@shopify/react-native-skia';
 import { type SharedValue, useDerivedValue } from 'react-native-reanimated';
 
+import { scaleToFit } from '../strokes/shrink';
 import type { Point } from '../types';
 import type { Move } from './moves';
 import { LETTER_WIDTH, type Part, type Picture, PICTURE, type Place, type Shape } from './pictures';
@@ -89,22 +90,22 @@ export function placeOf(letter: Picture['letter'], stroke: number): Place {
 export function shrinkOf(letter: Picture['letter'], ink: Point[][]): (place: Place) => Place {
   const middle = { x: letter.x + letter.width / 2, y: letter.y + letter.height / 2 };
   const half = Math.max(LETTER_WIDTH, letter.edge?.width ?? 0) / 2;
-  const room = {
-    left: middle.x - ROOM.left - half,
-    right: ROOM.right - half - middle.x,
-    top: middle.y - ROOM.top - half,
-    bottom: ROOM.bottom - half - middle.y,
-  };
-  let scale = 1;
-  ink.forEach((line, i) => {
+  const points = ink.flatMap((line, i) => {
     const place = placeOf(letter, i);
-    for (const point of line) {
-      const x = place.x + (point.x * place.width) / 100 - middle.x;
-      const y = place.y + (point.y * place.height) / 100 - middle.y;
-      if (x) scale = Math.min(scale, (x < 0 ? room.left : room.right) / Math.abs(x));
-      if (y) scale = Math.min(scale, (y < 0 ? room.top : room.bottom) / Math.abs(y));
-    }
+    return line.map(({ x, y }) => ({
+      x: place.x + (x * place.width) / 100,
+      y: place.y + (y * place.height) / 100,
+    }));
   });
+  const scale = scaleToFit(
+    points,
+    middle,
+    (x, y) =>
+      middle.x + x >= ROOM.left + half &&
+      middle.x + x <= ROOM.right - half &&
+      middle.y + y >= ROOM.top + half &&
+      middle.y + y <= ROOM.bottom - half,
+  );
   return ({ x, y, width, height }) => ({
     x: middle.x + (x - middle.x) * scale,
     y: middle.y + (y - middle.y) * scale,

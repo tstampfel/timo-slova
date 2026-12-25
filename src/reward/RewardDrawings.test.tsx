@@ -4,8 +4,7 @@ import type { SharedValue } from 'react-native-reanimated';
 
 import { letters } from '../../content/letters';
 import { pathToPoints, resample } from '../strokes/path';
-import { checkFree, HOME, placeStroke } from '../strokes/free';
-import { TOLERANCE } from '../lesson/scene';
+import { inkAtLimits } from '../strokes/limits';
 import type { Point } from '../types';
 import type { Move } from './moves';
 import { LETTER_WIDTH, type Part, PICTURE, pictures } from './pictures';
@@ -485,41 +484,10 @@ test.each(ids)('%s stays inside its canvas while it moves', async (id) => {
   }
 });
 
-// As in the step Sam: the first line as big and as far away as the check allows, the others at the
-// place that it found.
 test.each(ids)('%s: ink that strays as far as the checker allows is not cut off', async (id) => {
-  const { strokes } = letters.find((letter) => letter.id === id)!;
-  const [first, ...others] = strokes;
-  const line = pathToPoints(first.path);
-  const [xs, ys] = [line.map(({ x }) => x), line.map(({ y }) => y)];
-  const middle = {
-    x: (Math.min(...xs) + Math.max(...xs)) / 2,
-    y: (Math.min(...ys) + Math.max(...ys)) / 2,
-  };
-  let accepted = 0;
-  for (const size of [1.39, 1]) {
-    for (const [dx, dy] of [
-      [0, 1],
-      [0, -1],
-      [1, 0],
-      [-1, 0],
-    ]) {
-      // The farthest place that is still right.
-      for (let far = 39.9; far > 0; far -= 5) {
-        const pen = line.map(({ x, y }) => ({
-          x: middle.x + (x - middle.x) * size + dx * far,
-          y: middle.y + (y - middle.y) * size + dy * far,
-        }));
-        const { result, places } = checkFree(pen, strokes, 0, [HOME], TOLERANCE);
-        if (!result.ok) continue;
-        const rest = others.map((stroke) => pathToPoints(placeStroke(stroke, places[0]).path));
-        expect(await paintedOnEdge(id, [pen, ...rest], 0)).toBe(0);
-        accepted++;
-        break;
-      }
-    }
-  }
-  expect(accepted).toBeGreaterThanOrEqual(6);
+  const written = inkAtLimits(letters.find((letter) => letter.id === id)!.strokes);
+  expect(written.length).toBeGreaterThanOrEqual(12);
+  for (const lines of written) expect(await paintedOnEdge(id, lines, 0)).toBe(0);
 });
 
 test('no move takes ink off the canvas', () => {
