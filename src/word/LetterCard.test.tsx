@@ -14,11 +14,15 @@ import { LetterCard } from './LetterCard';
 let mockCard: { backgroundColor?: string };
 const mockPath = jest.fn();
 let mockDrawn: { path: string; strokeWidth: number }[] = [];
+let mockGroup: { translateX?: number; translateY?: number; scale?: number }[] = [];
 let mockLessMotion = false;
 const mockScale = { get: jest.fn(), set: jest.fn() }; // the same one in every render, like the real one
 jest.mock('@shopify/react-native-skia', () => ({
   Canvas: ({ children }: { children: React.ReactNode }) => children,
-  Group: ({ children }: { children: React.ReactNode }) => children,
+  Group: (props: { transform: typeof mockGroup; children: React.ReactNode }) => {
+    mockGroup = props.transform;
+    return props.children;
+  },
   Path: ({ path, color, strokeWidth }: { path: string; color: string; strokeWidth: number }) => {
     mockDrawn.push({ path, strokeWidth });
     return mockPath(path, color);
@@ -47,7 +51,7 @@ const ink = [
   ],
 ];
 const INK = 'M20.00 20.00 L80.00 80.00';
-type Props = Omit<ComponentProps<typeof LetterCard>, 'glyph' | 'size'>;
+type Props = Omit<ComponentProps<typeof LetterCard>, 'glyph' | 'size'> & { glyph?: Glyph };
 
 let root: Root;
 const render = (props: Props) =>
@@ -97,6 +101,7 @@ test('with less motion only the colour changes', async () => {
 });
 
 describe('the ink of the child', () => {
+  const LEAST_ROOM = 4; // of a card of 100: the marks of Č, Ć, Š and Ž have the least
   // While the word is written, and the finished word with 4, 5 and 6 letters (see WordDone).
   const SIZES = [76, 128, 115.2, 90];
 
@@ -142,7 +147,36 @@ describe('the ink of the child', () => {
     }
   });
 
-  test.each(letters)('$id at the normal place keeps its size', async (glyph) => {
+  /** The room between the line, with its width, and the edge of a card of 100, also in its corners. */
+  function room(points: Point[], half: number) {
+    const toEdge = ({ x, y }: Point) => {
+      const [across, down] = [x, y].map((at) => Math.max(25 - at, at - 75, 0));
+      return 25 - Math.hypot(across, down) - half;
+    };
+    return Math.min(...points.map(toEdge));
+  }
+
+  test.each(letters)('$id has room on the card, pale and written as the model', async (glyph) => {
+    mockDrawn = [];
+    await render({ look: 'white', popped: false, glyph });
+    const [{ translateX }, { translateY }, { scale }] = mockGroup;
+    const pale = mockDrawn.flatMap(({ path }) =>
+      pathToPoints(path).map(({ x, y }) => ({
+        x: translateX! + x * scale!,
+        y: translateY! + y * scale!,
+      })),
+    );
+    expect(room(pale, (mockDrawn[0].strokeWidth * scale!) / 2)).toBeGreaterThan(LEAST_ROOM);
+
+    const lines = glyph.strokes.map(({ path }) => pathToPoints(path));
+    for (const { size, points, half } of await drawn(glyph, lines)) {
+      const written = points.map(({ x, y }) => ({ x: (x * 100) / size, y: (y * 100) / size }));
+      expect(room(written, (half * 100) / size)).toBeGreaterThan(LEAST_ROOM);
+    }
+  });
+
+  const fitting = letters.filter(({ id }) => id !== 'DŽ');
+  test.each(fitting)('$id at the normal place keeps its size', async (glyph) => {
     const lines = glyph.strokes.map(({ path }) => pathToPoints(path));
     for (const { size, path } of await drawn(glyph, lines)) {
       const box = { x: size * 0.2, y: size * 0.2, width: size * 0.6, height: size * 0.6 };
