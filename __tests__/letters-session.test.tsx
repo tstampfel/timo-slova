@@ -318,3 +318,25 @@ test('a tap on the picture says the word again', async () => {
   await press('Poslušaj riječ');
   expect(jest.mocked(sayAll).mock.calls.map(([ids]) => ids)).toEqual([['word-iglu']]);
 });
+
+test('"Idemo zajedno!" goes away when they have drawn the line together', async () => {
+  jest.mocked(sayAll).mockImplementation(async (ids, onLine) => ids.forEach((id) => onLine?.(id)));
+  await openMap(['I']);
+  await press('Slovo T');
+  await act(async () => mockCanvas.onShown());
+  const wrong = [
+    { x: 0, y: 200 },
+    { x: 100, y: 200 },
+  ];
+  for (let misses = 0; misses < 4; misses++) {
+    await act(async () => mockCanvas.onLine(wrong));
+    if (misses < 3 && mockCanvas.showStroke) await act(async () => mockCanvas.onShown());
+  }
+  expect(text(root.container)).toContain('Idemo zajedno!');
+  const before = jest.mocked(sayAll).mock.calls.length;
+  await act(async () => mockCanvas.onShown());
+  expect(mockCanvas).toMatchObject({ takesInk: true, lesson: { step: 'trace', stroke: 1 } });
+  expect(text(root.container)).not.toContain('Idemo zajedno!');
+  expect(text(root.container)).toContain('Kreni od žute točke!');
+  expect(sayAll).toHaveBeenCalledTimes(before); // only the text changes
+});
