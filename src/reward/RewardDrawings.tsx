@@ -47,6 +47,7 @@ export function RewardPicture({ picture, ink, ms, still }: PictureProps) {
   const path = ink.map((line) => inkPath(line, letter)).join(' ');
   const written = (
     <>
+      {letter.fill && <Path path={path} color={letter.fill} opacity={size} />}
       {letter.edge && (
         <Path path={path} {...round} strokeWidth={edgeWidth} color={letter.edge.color} />
       )}
