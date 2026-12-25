@@ -138,7 +138,7 @@ function useLeave() {
 type WatchingTimoProps = ComponentProps<typeof Timo> & { drawing: SharedValue<boolean> };
 
 /** While the child draws, Timo watches. A component of its own, so only Timo renders again. */
-function WatchingTimo({ mood, drawing, ...timo }: WatchingTimoProps) {
+export function WatchingTimo({ mood, drawing, ...timo }: WatchingTimoProps) {
   const [watching, setWatching] = useState(false);
   useAnimatedReaction(
     () => drawing.get(),
@@ -160,7 +160,7 @@ function StepLabel({ number, name, on }: { number: number; name: string; on: boo
   );
 }
 
-function Hills() {
+export function Hills() {
   const { width, height } = useWindowDimensions();
   return (
     <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
