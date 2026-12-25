@@ -1,6 +1,7 @@
 import { numbers } from '../../content/numbers';
+import { checkedGlyphs } from '../../content/stroke-order';
 import { howManyOpen } from '../engine/howMany';
-import { pickNumbers } from '../engine/session';
+import { offeredNumbers, pickNumbers } from '../engine/session';
 import { whichMissingOpen } from '../engine/whichMissing';
 import type { Progress } from '../types';
 
@@ -17,11 +18,12 @@ export type NumbersMap = {
   whichMissing: boolean; // and so has "Koji nedostaje?"
 };
 
-/** As on the letters map, a hard number is next again, and nothing is next when all are done. */
+/** As on the letters map, a hard number is next again, and nothing is next without a new one to offer. */
 export function numbersMap(progress: Progress): NumbersMap {
   const done = [...progress.numbers];
-  const session = pickNumbers(progress, numbers);
-  const allDone = numbers.every(({ value }) => done.includes(value));
+  const offered = offeredNumbers(progress, numbers, checkedGlyphs);
+  const session = pickNumbers(progress, offered);
+  const allDone = offered.every(({ value }) => done.includes(value));
   return {
     session,
     howMany: howManyOpen(progress),

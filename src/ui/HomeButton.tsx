@@ -1,16 +1,26 @@
 import { Canvas, Group, Path } from '@shopify/react-native-skia';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 
-/** The house in the top left corner that leads back to the start screen. */
+import { useJustOpened } from './useJustOpened';
+
+/**
+ * The house in the top left corner of a map that leads back to the start screen. Every screen above
+ * the map has its own house in the same place, so a late second tap on that one lands here.
+ */
 export function HomeButton() {
   const router = useRouter();
+  const justOpened = useJustOpened(useIsFocused());
+
+  function goHome() {
+    if (!justOpened()) router.dismissTo('/');
+  }
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Natrag na početak"
-      onPress={() => router.dismissTo('/')}
+      onPress={goHome}
       style={styles.home}
     >
       <Canvas style={styles.icon} pointerEvents="none">

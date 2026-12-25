@@ -29,6 +29,8 @@ const STARS = [
   { x: 1236, y: 531 },
 ];
 
+const GAP = 36; // between the cards
+
 type Props = {
   word: Word;
   ink: Point[][][]; // every letter as the child wrote it
@@ -41,8 +43,10 @@ export function WordDone({ word, ink, onLeave }: Props) {
     () => word.glyphs.map((id) => letters.find((letter) => letter.id === id)!),
     [word],
   );
+  // A long word has smaller cards, so it stays under the scene.
+  const cardSize = Math.min(128, (720 - GAP * (glyphs.length - 1)) / glyphs.length);
   const sounds = useMemo(() => glyphs.map(({ sound }) => sound), [glyphs]);
-  const { lit, alive, over } = useSounding(sounds, word.sound);
+  const { lit, alive, over, onAgain } = useSounding(sounds, word.sound);
   const whole = alive || lit.length === glyphs.length;
 
   // The screen may still be seen for a moment while it closes, but without confetti.
@@ -78,18 +82,24 @@ export function WordDone({ word, ink, onLeave }: Props) {
         <View style={styles.scene}>
           <WordScene word={word.id} finished={alive} />
         </View>
-        <View accessible accessibilityLabel={word.id} style={styles.word}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={word.glyphs.join('')}
+          disabled={!onAgain}
+          onPress={onAgain}
+          style={styles.word}
+        >
           {glyphs.map((glyph, i) => (
             <LetterCard
               key={i}
               glyph={glyph}
               ink={ink[i]}
               look={lit.includes(i) ? 'yellow' : 'green'}
-              size={128}
+              size={cardSize}
               popped={lit.includes(i)}
             />
           ))}
-        </View>
+        </Pressable>
       </View>
       <Pressable
         accessibilityRole="button"
@@ -139,6 +149,6 @@ const styles = StyleSheet.create({
   main: { position: 'absolute', left: 480, right: 80, top: 120 },
   scene: { borderRadius: 44, overflow: 'hidden', backgroundColor: '#FFFFFF' },
   // Room for a card that pops, up to the scene and down to the navigation bar.
-  word: { flexDirection: 'row', justifyContent: 'center', gap: 36, marginTop: 30 },
+  word: { flexDirection: 'row', justifyContent: 'center', gap: GAP, marginTop: 30 },
   next: { position: 'absolute', right: 32, top: 24 },
 });

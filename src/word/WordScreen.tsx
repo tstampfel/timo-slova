@@ -5,6 +5,7 @@ import { useSharedValue } from 'react-native-reanimated';
 
 import { voiceLines } from '../../content/voice-lines';
 import { LessonCanvas } from '../canvas/LessonCanvas';
+import { bubbleLine } from '../lesson/bubble';
 import { Hills, WatchingTimo } from '../lesson/LessonScreen';
 import type { Point, Word } from '../types';
 import { HOUSE, Icon } from '../ui/Icon';
@@ -46,7 +47,7 @@ function WordWriting({ word, onWritten, onLeave }: WritingProps) {
       >
         <Icon paths={[HOUSE]} size={38} color="#12304A" />
       </Pressable>
-      <View accessible accessibilityLabel={word.id} style={styles.letters}>
+      <View accessible accessibilityLabel={word.glyphs.join('')} style={styles.letters}>
         {glyphs.map((one, i) => (
           <LetterCard
             key={i}
@@ -66,7 +67,9 @@ function WordWriting({ word, onWritten, onLeave }: WritingProps) {
         <WordScene word={word.id} finished={false} />
       </View>
       <View style={styles.bubble}>
-        <Text style={styles.bubbleText}>{voiceLines[line]?.text}</Text>
+        <Text style={styles.bubbleText}>
+          {voiceLines[bubbleLine(line, state.scene, state.start)]?.text}
+        </Text>
         <Canvas style={styles.bubbleTail}>
           <Path path="M0 0H36L16 23Z" color="#FFFFFF" />
         </Canvas>
