@@ -1,0 +1,94 @@
+import { digits } from '../../content/numbers';
+import { pathToPoints } from '../strokes/path';
+import type { Point } from '../types';
+import { nextRound, type Round, type RoundEvent, startRound } from './round';
+
+const digit = (value: number) => digits.find(({ id }) => id === String(value))!;
+const right = (value: number, stroke = 0): RoundEvent => ({
+  type: 'line',
+  line: pathToPoints(digit(value).strokes[stroke].path),
+});
+const WRONG: Point[] = [
+  { x: 0, y: 100 },
+  { x: 100, y: 100 },
+];
+const wrong: RoundEvent = { type: 'line', line: WRONG };
+
+const play = (round: Round, ...events: RoundEvent[]) => events.reduce(nextRound, round);
+/** Timo counts all the cogs. */
+const count = (round: Round) =>
+  play(round, ...Array.from({ length: round.value }, () => ({ type: 'counted' }) as const));
+const miss = (round: Round) => count(play(round, wrong));
+
+test('a round asks how many there are, without help', () => {
+  expect(startRound(3)).toMatchObject({ phase: 'write', helped: false, say: ['how-many'] });
+});
+
+test.each([1, 2, 3, 4, 5, 6, 7, 8, 9])('%i written right is praised with its own line', (value) => {
+  const lines = digit(value).strokes.map((_, stroke) => right(value, stroke));
+  const round = play(startRound(value), ...lines);
+  expect(round).toMatchObject({ phase: 'done', helped: false, say: [`how-many-${value}`] });
+  expect(round.lines).toHaveLength(lines.length);
+});
+
+test('after the first line of 4 there is one more', () => {
+  expect(play(startRound(4), right(4))).toMatchObject({ phase: 'write', say: ['one-more'] });
+});
+
+test('after a miss one cog lights up per number, then the help appears', () => {
+  let round = play(startRound(3), wrong);
+  const lit = [];
+  while (round.phase === 'count') {
+    lit.push(round.lit);
+    expect(round.helped).toBe(false);
+    round = play(round, { type: 'counted' });
+  }
+  expect(lit).toEqual([1, 2, 3]);
+  expect(round).toMatchObject({ phase: 'write', helped: true, say: ['help-start'], lines: [] });
+});
+
+test('no line counts while Timo counts, and nothing is counted while the child writes', () => {
+  const counting = play(startRound(3), wrong);
+  expect(play(counting, right(3))).toBe(counting);
+  expect(play(counting, { type: 'shown' })).toBe(counting);
+  const writing = startRound(3);
+  expect(play(writing, { type: 'counted' }, { type: 'shown' })).toBe(writing);
+});
+
+test('after the second miss Timo also draws the line, then the child tries again', () => {
+  const round = miss(miss(startRound(3)));
+  expect(round.phase).toBe('replay');
+  const again = play(round, { type: 'shown' });
+  expect(again).toMatchObject({ phase: 'write', helped: true, say: ['help-start'], lines: [] });
+  expect(play(again, right(3)).phase).toBe('done');
+});
+
+test('after the third miss Timo counts and the child tries again', () => {
+  const second = play(miss(miss(startRound(3))), { type: 'shown' });
+  expect(miss(second)).toMatchObject({ phase: 'write', helped: true });
+});
+
+const fourMisses = (round: Round) => miss(miss(play(miss(miss(round)), { type: 'shown' })));
+
+test('after the fourth miss they draw it together, with the same end as any other', () => {
+  const together = fourMisses(startRound(3));
+  expect(together).toMatchObject({ phase: 'together', say: ['help-together'], lines: [] });
+  expect(together.shown.stroke).toBe(0);
+  const done = play(together, { type: 'shown' });
+  expect(done).toMatchObject({ phase: 'done', say: ['how-many-3'] });
+  expect(done.lines).toHaveLength(1);
+});
+
+test('a line drawn together is followed by the next line, still with help', () => {
+  const next = play(fourMisses(startRound(4)), { type: 'shown' });
+  expect(next).toMatchObject({ phase: 'write', helped: true });
+  expect(next.shown.stroke).toBe(1);
+  expect(play(next, right(4, 1))).toMatchObject({ phase: 'done', say: ['how-many-4'] });
+});
+
+test('a miss on the second line keeps the first one, and the misses start again there', () => {
+  const round = miss(play(miss(startRound(4)), right(4)));
+  expect(round).toMatchObject({ phase: 'write', helped: true });
+  expect(round.lines).toHaveLength(1);
+  expect(round.shown).toMatchObject({ stroke: 1, misses: 1 });
+});
