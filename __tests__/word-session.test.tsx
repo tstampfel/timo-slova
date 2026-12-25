@@ -520,16 +520,19 @@ test.each([
     expect(find(BACK)).toHaveLength(i > 0 ? 1 : 0);
     expect(find(NEXT)).toHaveLength(i < pages.length - 1 ? 1 : 0);
     if (i < pages.length - 1) await press(NEXT);
+    await settle();
   }
   for (const page of pages.slice(0, -1).reverse()) {
     await press(BACK);
     expect(cards()).toEqual(page);
+    await settle();
   }
 });
 
 test('a picked word is written, comes to life and goes back to its page of the album', async () => {
   await openAlbum(ids);
   await press(NEXT);
+  await settle();
   await press('KRAVA');
   expect(isMap()).toBe(false);
   expect(mockScene).toMatchObject({ word: 'KRAVA', finished: false });
@@ -545,6 +548,7 @@ test('a picked word is written, comes to life and goes back to its page of the a
 test('the house of a picked word goes back to its page of the album, and saves nothing', async () => {
   await openAlbum(ids);
   await press(NEXT);
+  await settle();
   await press('KRAVA');
   await press('Natrag');
   expect(isAlbum()).toBe(true);
@@ -571,6 +575,26 @@ test('the album ignores a tap that lands just after it has opened or come back',
   await press('Natrag');
   await press(NEXT); // it is where "Dalje" was
   expect(cards()).toEqual(labels.slice(0, 8));
+});
+
+test('a double tap on an arrow turns one page, and the next tap after a moment turns again', async () => {
+  await openAlbum(ids);
+  await press(NEXT);
+  await press(NEXT);
+  expect(cards()).toEqual(labels.slice(8, 16));
+  await settle();
+  await press(NEXT);
+  expect(cards()).toEqual(labels.slice(16));
+  await press(BACK);
+  expect(cards()).toEqual(labels.slice(16));
+});
+
+test('two words tapped at once open only the first one', async () => {
+  await openAlbum(ids);
+  jest.mocked(sayAll).mockClear();
+  const taps = ['MAMA', 'TATA'].map((name) => find(name)[0]);
+  await act(async () => taps.forEach((button) => button.props.onClick()));
+  expect(said()).toEqual([['magic-mama-start']]);
 });
 
 test('the private word is in the album after ATOM, with its general scene', async () => {

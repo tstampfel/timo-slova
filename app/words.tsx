@@ -1,5 +1,5 @@
 import { useIsFocused, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { words } from '../content/words';
@@ -9,7 +9,7 @@ import type { Progress, Word } from '../src/types';
 import { Arrow } from '../src/ui/Arrow';
 import { Hills } from '../src/ui/Hills';
 import { HomeButton } from '../src/ui/HomeButton';
-import { useJustOpened } from '../src/ui/useJustOpened';
+import { SETTLE_MS, useJustOpened } from '../src/ui/useJustOpened';
 import { WordScene } from '../src/word/WordScene';
 
 // Sizes on the 1280 x 800 screen. Everything ends above 732, as on the letters map.
@@ -24,14 +24,22 @@ export default function WordsScreen() {
   const [page, setPage] = useState(0);
   // The button of the map and the "Dalje" of a word are where the right arrow is.
   const justOpened = useJustOpened(useIsFocused());
+  const justTapped = useRef(false);
+
+  /** One tap at a time: the second tap of a double tap must not turn another page or open a word. */
+  function takesTap(): boolean {
+    if (justOpened() || justTapped.current) return false;
+    justTapped.current = true;
+    setTimeout(() => (justTapped.current = false), SETTLE_MS);
+    return true;
+  }
 
   function turnTo(next: number) {
-    if (!justOpened()) setPage(next);
+    if (takesTap()) setPage(next);
   }
 
   function openWord(id: string) {
-    if (justOpened()) return;
-    router.navigate({ pathname: '/word/[id]', params: { id, from: 'album' } });
+    if (takesTap()) router.navigate({ pathname: '/word/[id]', params: { id, from: 'album' } });
   }
 
   const start = page * ON_PAGE;
