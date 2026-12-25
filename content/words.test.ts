@@ -1,4 +1,4 @@
-import { LETTER_ORDER } from '../src/engine/session';
+import { LETTER_ORDER, nextWord } from '../src/engine/session';
 import type { Word } from '../src/types';
 import { letters } from './letters';
 import { voiceLines } from './voice-lines';
@@ -12,13 +12,42 @@ test('each word opens after this letter, and a word that opens earlier comes ear
     ['TIMO', 'O'],
     ['ATOM', 'O'],
     ['AUTO', 'U'],
+    ['SLON', 'N'],
     ['LAV', 'V'],
     ['AVION', 'V'],
     ['KIT', 'K'],
+    ['VUK', 'K'],
     ['VLAK', 'K'],
   ]);
   const places = words.map(last);
   expect(places).toEqual([...places].sort((a, b) => a - b));
+});
+
+describe('a word is offered only when all its letters are finished', () => {
+  const offered = (done: string[], from = words) => {
+    const glyph = { done: true, missesPerStroke: [0], lastSeen: '2030-01-02T10:00:00.000Z' };
+    const glyphs = Object.fromEntries(done.map((id) => [id, glyph]));
+    return nextWord({ version: 1, glyphs, words: [], numbers: [], hand: 'right' }, from);
+  };
+
+  test.each(words)('$id, whichever letter is missing', (word) => {
+    for (const missing of word.glyphs) {
+      const allOthers = LETTER_ORDER.filter((id) => id !== missing);
+      expect(offered(allOthers, [word])).toBeUndefined();
+    }
+    expect(offered([...word.glyphs].reverse(), [word])).toBe(word);
+  });
+
+  // In letter order, backwards, and jumping through the letters.
+  test.each([1, 29, 7, 11, 13])('with letters finished in steps of %i', (step) => {
+    const done: string[] = [];
+    for (let i = 0; i < LETTER_ORDER.length; i++) {
+      done.push(LETTER_ORDER[(i * step) % LETTER_ORDER.length]);
+      const ready = words.filter(({ glyphs }) => glyphs.every((id) => done.includes(id)));
+      expect(offered(done)).toBe(ready[0]);
+    }
+    expect(new Set(done).size).toBe(30);
+  });
 });
 
 test('no word is too long for the screens', () => {

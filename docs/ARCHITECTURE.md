@@ -55,7 +55,7 @@ Numbers follow the same rules, separately from letters and without a word. A num
 - Then the scene comes alive, in colour and moving, with the big confetti, and Timo says "Bravo!".
 - A tap on the finished word sounds it out again, letters and whole word, without the confetti and "Bravo!". Taps while Timo speaks do nothing; Dalje comes back afterwards.
 - A word left halfway starts again.
-- One private word can come from `content/private-word.json`, which git ignores. It is the last in the word list and has a general scene. Its ID is always `private`, also in the saved progress, so a changed word counts as made if the old one was. `metro.config.js` checks the file before every build; no message shows the word.
+- One private word can come from `content/private-word.json`, which git ignores. It comes after ATOM in the word list and has a general scene. Its ID is always `private`, also in the saved progress, so a changed word counts as made if the old one was. `metro.config.js` checks the file before every build; no message shows the word.
 
 ## Letter order
 
@@ -63,7 +63,7 @@ Numbers follow the same rules, separately from letters and without a word. A num
 | --- | --- | --- |
 | 1 | I T A M O | MAMA, TATA, TIMO, ATOM |
 | 2 | E U S L | AUTO, STOL, SOL, METLA |
-| 3 | N V K J | LAV, AVION, KIT, VLAK, VUK, SOVA, SLON, JAJE |
+| 3 | N V K J | SLON, LAV, AVION, KIT, VUK, VLAK, SOVA, JAJE |
 | 4 | R P D B | ROBOT, RIBA, PATKA, BROD |
 | 5 | Z G C H F | ZEC, ZMAJ, KRUH, CVIJET |
 | 6 | Č Ć Š Ž Đ | MIŠ, ŽABA, KUĆA, ĐAK |

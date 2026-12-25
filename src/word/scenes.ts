@@ -1,4 +1,4 @@
-import { bounce, type Move, rock } from '../reward/moves';
+import { bounce, flap, type Move, rock } from '../reward/moves';
 import type { Part } from '../reward/pictures';
 
 // What each word brings to life. Drawn by the owner, with final colours and line widths. At 0 ms
@@ -399,6 +399,82 @@ const lav: Part[] = [
   },
 ];
 
+const ELEPHANT = '#A9BCC8';
+const TUSK = 'M106 140 Q104 160 122 164';
+const slon: Part[] = [
+  { path: 'M0 206 H420 V240 H0 Z', fill: '#B7DF8C' },
+  { path: 'M350 104 Q378 116 372 146', stroke: OUTLINE, width: 5 },
+  outlined(
+    [170, 214, 284, 322].map((x) => `M${x} 150 H${x + 30} V212 H${x} Z`).join(' '),
+    ELEPHANT,
+  ),
+  outlined('M156 166 Q148 56 256 56 Q358 58 356 166 Q256 184 156 166 Z', ELEPHANT),
+  {
+    move: rock(190, 110, 0.06, 420), // the head with the trunk, on the neck
+    parts: [
+      outlined(
+        'M110 48 Q170 34 180 94 Q178 142 128 142 Q100 142 96 166 Q92 196 62 194 Q44 192 44 172 Q58 178 64 164 Q58 58 110 48 Z',
+        ELEPHANT,
+      ),
+      {
+        move: flap(154, 62, -0.22, 500),
+        parts: [outlined('M150 56 Q222 34 226 96 Q220 150 170 138 Q142 112 150 56 Z', '#C3D0D8')],
+      },
+      { path: TUSK, stroke: OUTLINE, width: 15 },
+      { path: TUSK, stroke: '#FFFFFF', width: 6 },
+      { path: circle(106, 92, 6), fill: DARK },
+      { path: circle(96, 114, 8), fill: '#F7A8B8' },
+    ],
+  },
+];
+
+/** Lifts the head and lowers it again. */
+const lift: Move = {
+  at: (ms) => {
+    'worklet';
+    return { transform: [{ translateY: -7 * Math.sin(ms / 800) ** 2 }] };
+  },
+};
+
+/** A quick shake of an ear, then a break. */
+const earShake = (x: number, y: number): Move => ({
+  origin: { x, y },
+  at: (ms) => {
+    'worklet';
+    const t = Math.max((ms % 1700) - 1100, 0) / 600;
+    return { transform: [{ rotate: 0.16 * Math.sin(t * Math.PI) * Math.sin(ms / 45) }] };
+  },
+});
+
+const WOLF = '#8FA6B5';
+const vuk: Part[] = [
+  { path: circle(352, 48, 26), fill: '#FFF1C4' },
+  { path: 'M0 206 H420 V240 H0 Z', fill: '#B7DF8C' },
+  {
+    move: rock(312, 154, 0.1, 380),
+    parts: [outlined('M308 140 Q372 128 384 176 Q386 196 366 190 Q340 186 306 166 Z', WOLF)],
+  },
+  outlined('M190 160 H214 V212 H190 Z M284 160 H308 V212 H284 Z', WOLF),
+  outlined('M176 176 Q172 118 226 118 H290 Q326 120 322 176 Q250 192 176 176 Z', WOLF),
+  {
+    move: lift,
+    parts: [
+      { move: earShake(112, 62), parts: [outlined('M88 74 L92 14 L136 50 Z', WOLF)] },
+      { move: earShake(184, 62), parts: [outlined('M208 74 L204 14 L160 50 Z', WOLF)] },
+      outlined(
+        'M148 40 Q214 44 216 98 L194 128 Q176 164 148 166 Q120 164 102 128 L80 98 Q82 44 148 40 Z',
+        WOLF,
+      ),
+      {
+        path: 'M148 92 Q176 96 184 122 Q172 158 148 160 Q124 158 112 122 Q120 96 148 92 Z',
+        fill: '#F7FAFB',
+      },
+      { path: `${circle(118, 88, 6)} ${circle(178, 88, 6)} M139 116 H157 L148 126 Z`, fill: DARK },
+      { path: 'M148 126 Q146 137 134 134 M148 126 Q150 137 162 134', stroke: OUTLINE, width: 5 },
+    ],
+  },
+];
+
 const spout: Move = {
   origin: { x: 179, y: 58 }, // where the water leaves the whale
   at: (ms) => {
@@ -572,9 +648,11 @@ export const scenes: Record<string, Part[]> = {
   TIMO: timo,
   ATOM: atom,
   AUTO: auto,
+  SLON: slon,
   LAV: lav,
   AVION: avion,
   KIT: kit,
+  VUK: vuk,
   VLAK: vlak,
   private: party,
 };

@@ -251,23 +251,27 @@ test('the star goes through all words and then starts again', async () => {
   expect(await savedWords()).toEqual(['MAMA', 'TIMO', 'ATOM', 'TATA']);
 });
 
-test('after V the star brings AUTO, LAV and AVION, and after K also KIT and VLAK', async () => {
-  const first = ['TATA', 'MAMA', 'TIMO', 'ATOM'];
-  const next = async (done: string, words: string[]) => {
-    await openMap([...done], words);
+test('the star brings each word after its last letter', async () => {
+  const made = ['TATA', 'MAMA', 'TIMO', 'ATOM'];
+  const opened = async (done: string) => {
+    await openMap([...done], made);
     await press(STAR);
     const { word } = mockScene;
     await act(async () => root.unmount());
     return word;
   };
-  expect(await next('ITAMOE', first)).toBe('TATA');
-  expect(await next('ITAMOEU', first)).toBe('AUTO');
-  expect(await next('ITAMOEUSLN', [...first, 'AUTO'])).toBe('TATA');
-  expect(await next('ITAMOEUSLNV', [...first, 'AUTO'])).toBe('LAV');
-  expect(await next('ITAMOEUSLNV', [...first, 'AUTO', 'LAV'])).toBe('AVION');
-  expect(await next('ITAMOEUSLNV', [...first, 'AUTO', 'LAV', 'AVION'])).toBe('TATA');
-  expect(await next('ITAMOEUSLNVK', [...first, 'AUTO', 'LAV', 'AVION'])).toBe('KIT');
-  expect(await next('ITAMOEUSLNVK', [...first, 'AUTO', 'LAV', 'AVION', 'KIT'])).toBe('VLAK');
+  for (const [done, ...news] of [
+    ['ITAMOEU', 'AUTO'],
+    ['ITAMOEUSLN', 'SLON'],
+    ['ITAMOEUSLNV', 'LAV', 'AVION'],
+    ['ITAMOEUSLNVK', 'KIT', 'VUK', 'VLAK'],
+  ]) {
+    expect(await opened(done.slice(0, -1))).toBe('TATA'); // nothing new yet
+    for (const word of news) {
+      expect(await opened(done)).toBe(word);
+      made.push(word);
+    }
+  }
   await openMap([]); // for afterEach
 });
 
