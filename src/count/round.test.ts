@@ -81,7 +81,7 @@ test('after the fourth miss they draw it together, with the same end as any othe
 
 test('a line drawn together is followed by the next line, still with help', () => {
   const next = play(fourMisses(startRound(4)), { type: 'shown' });
-  expect(next).toMatchObject({ phase: 'write', helped: true });
+  expect(next).toMatchObject({ phase: 'write', helped: true, say: ['one-more'] });
   expect(next.shown.stroke).toBe(1);
   expect(play(next, right(4, 1))).toMatchObject({ phase: 'done', say: ['how-many-4'] });
 });
@@ -91,4 +91,13 @@ test('a miss on the second line keeps the first one, and the misses start again 
   expect(round).toMatchObject({ phase: 'write', helped: true });
   expect(round.lines).toHaveLength(1);
   expect(round.shown).toMatchObject({ stroke: 1, misses: 1 });
+});
+
+test('the next round starts fresh, but only when this one is done', () => {
+  const start: RoundEvent = { type: 'start', value: 5 };
+  const writing = miss(startRound(3));
+  expect(play(writing, start)).toBe(writing);
+  const next = play(writing, right(3), start);
+  expect(next).toEqual(startRound(5));
+  expect(play(next, start)).toBe(next); // the second tap of a double tap
 });

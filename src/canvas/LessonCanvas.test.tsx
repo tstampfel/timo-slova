@@ -35,6 +35,7 @@ jest.mock('./WritingCanvas', () => ({ WritingCanvas: () => mockInk }));
 type Headless = typeof import('@shopify/react-native-skia/lib/typescript/src/headless');
 
 const ARROW = [91, 147, 181, 255].join();
+const DOT = [255, 197, 51, 255].join();
 const INK = [31, 138, 109, 255].join();
 
 const idle = { value: false, get: () => false } as SharedValue<boolean>;
@@ -104,11 +105,15 @@ test.each(['T', '4'])('%s: accepted ink does not hide the arrow of stroke 2', as
   expect(around.filter((i) => inked[i] === INK)).toEqual([]);
 });
 
-test('the arrow can be shown in the last step too, but not while the card takes no ink', async () => {
+test('the dot and the arrow can be shown in the last step too, but not while the card takes no ink', async () => {
   const three = digits.find(({ id }) => id === '3')!;
   const lesson = { step: 'alone', stroke: 0, misses: 0 } as const;
-  expect(await drawTrace(three, 0, false, { lesson })).not.toContain(ARROW);
-  expect(await drawTrace(three, 0, false, { lesson, showWay: true })).toContain(ARROW);
+  const without = await drawTrace(three, 0, false, { lesson });
+  const shown = await drawTrace(three, 0, false, { lesson, showWay: true });
   const waiting = await drawTrace(three, 0, false, { lesson, showWay: true, takesInk: false });
-  expect(waiting).not.toContain(ARROW);
+  for (const colour of [DOT, ARROW]) {
+    expect(shown).toContain(colour);
+    expect(without).not.toContain(colour);
+    expect(waiting).not.toContain(colour);
+  }
 });

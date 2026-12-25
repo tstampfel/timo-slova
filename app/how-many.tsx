@@ -9,23 +9,13 @@ import { currentProgress, finishGame } from '../src/storage/currentProgress';
 export default function HowManyRoute() {
   const router = useRouter();
   const [rounds, setRounds] = useState<number[]>([]);
-  const [round, setRound] = useState(0);
   useEffect(() => {
     currentProgress().then(({ numbers }) => setRounds(pickRounds(numbers)));
   }, []);
   if (rounds.length === 0) return null; // only until the progress is there
 
   const toMap = () => router.dismissTo('/numbers');
-  const last = round === rounds.length - 1;
-  return (
-    <HowManyScreen
-      key={round}
-      value={rounds[round]}
-      onDone={last ? finishHowMany : undefined}
-      onNext={last ? toMap : () => setRound(round + 1)}
-      onHome={toMap}
-    />
-  );
+  return <HowManyScreen rounds={rounds} onDone={finishHowMany} onNext={toMap} onHome={toMap} />;
 }
 
 const finishHowMany = () => finishGame('how-many');

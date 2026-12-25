@@ -25,7 +25,8 @@ type Drawing = 'replay' | 'together'; // Timo draws the current stroke
 export type RoundEvent =
   | { type: 'line'; line: Point[] } // the child has drawn a line
   | { type: 'counted' } // Timo has said the number of the last lit cog
-  | { type: 'shown' }; // Timo has drawn, and the line he said with it is over
+  | { type: 'shown' } // Timo has drawn, and the line he said with it is over
+  | { type: 'start'; value: number }; // the next round
 
 export function startRound(value: number): Round {
   const glyph = digits.find(({ id }) => id === String(value))!;
@@ -47,6 +48,8 @@ export function nextRound(round: Round, event: RoundEvent): Round {
     case 'shown':
       if (phase === 'replay') return tryAgain(round);
       return phase === 'together' ? afterTogether(round) : round;
+    case 'start':
+      return phase === 'done' ? startRound(event.value) : round;
   }
 }
 
@@ -80,7 +83,11 @@ function tryAgain(round: Round): Round {
 /** The stroke they drew together counts as written. The engine has already moved on. */
 function afterTogether(round: Round): Round {
   const { glyph, shown } = round;
-  return accept({ ...round, helped: true }, pathToPoints(glyph.strokes[shown.stroke].path));
+  // The next line, if there is one, is written alone again.
+  return accept(
+    { ...round, helped: true, say: ['one-more'] },
+    pathToPoints(glyph.strokes[shown.stroke].path),
+  );
 }
 
 function accept(round: Round, line: Point[]): Round {

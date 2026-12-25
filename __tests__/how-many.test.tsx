@@ -17,9 +17,11 @@ import { sayAll, stop } from '../src/voice';
 // The real map, game, router and storage. Only the drawings, the voice and the writing hand
 // are replaced.
 let mockCanvas: ComponentProps<typeof LessonCanvas>;
+const mockMounted = jest.fn();
 jest.mock('../src/canvas/LessonCanvas', () => ({
   LessonCanvas: (props: typeof mockCanvas) => {
     mockCanvas = props;
+    jest.requireActual('react').useEffect(mockMounted, []);
     return null;
   },
 }));
@@ -206,6 +208,7 @@ test('three rounds with three different numbers, then the map, and only the game
     expect(text(root.container)).toContain('sparks');
     expect(mockCanvas.takesInk).toBe(false);
     await press('Dalje', 2); // a double tap skips nothing
+    await settle();
   }
   expect(new Set(played).size).toBe(3);
   expect(isMap()).toBe(true);
@@ -218,6 +221,7 @@ test('the game is saved when the third number is written, before the last "Dalje
   for (let round = 1; round <= 2; round++) {
     await write();
     await press('Dalje');
+    await settle();
   }
   expect((await loadProgress()).games).toBeUndefined();
   await write();
@@ -249,10 +253,51 @@ test('the next number waits until Timo has said the one before', async () => {
   let endWord = () => {};
   jest.mocked(sayAll).mockImplementation(() => new Promise((resolve) => (endWord = resolve)));
   await miss();
-  await wait(5000);
+  await wait(1900);
   expect(said().at(-1)).toEqual(['number-1']);
   await act(async () => endWord());
   expect(said().at(-1)).not.toEqual(['number-1']);
+});
+
+test('a number whose end is never reported takes 2 seconds', async () => {
+  await openGame();
+  const value = cogs();
+  jest.mocked(sayAll).mockImplementation(() => new Promise(() => {}));
+  await miss();
+  for (let number = 1; number <= value; number++) {
+    expect(said().at(-1)).toEqual([`number-${number}`]);
+    await wait(1999);
+    expect(said().at(-1)).toEqual([`number-${number}`]);
+    await wait(1);
+  }
+  expect(said().at(-1)).toEqual(['help-start']);
+});
+
+// "Dalje" lies on the card. A touch that begins while the card takes no ink never draws, also when
+// it slides on until the card takes ink: see WritingCanvas.
+test('the card takes no ink in the first half second of each round', async () => {
+  await openMap(FIVE);
+  await press(CARD);
+  for (let round = 1; round <= 3; round++) {
+    expect(said().at(-1)).toEqual(['how-many']);
+    expect(mockCanvas.takesInk).toBe(false);
+    await wait(499);
+    expect(mockCanvas.takesInk).toBe(false);
+    await wait(1);
+    expect(mockCanvas.takesInk).toBe(true);
+    await write();
+    if (round < 3) await press('Dalje');
+  }
+});
+
+test('the card stays the same one for all rounds, so it remembers that a pen is in use', async () => {
+  mockMounted.mockClear();
+  await openGame();
+  await write();
+  await press('Dalje');
+  await settle();
+  await write();
+  expect(mockMounted).toHaveBeenCalledTimes(1);
 });
 
 test('after four misses they draw it together, and the round ends like any other', async () => {
@@ -279,6 +324,7 @@ test('after four misses they draw it together, and the round ends like any other
   await wait(1000);
   expect(said().at(-1)).toEqual([`how-many-${value}`]);
   await press('Dalje');
+  await settle();
   expect(said().at(-1)).toEqual(['how-many']);
   expect(mockCanvas).toMatchObject({ takesInk: true, showWay: false, lines: [] });
 });
@@ -312,6 +358,7 @@ test('leaving halfway stops Timo, goes to the map and saves nothing', async () =
   const before = await loadProgress();
   await write();
   await press('Dalje');
+  await settle();
   await miss();
   jest.mocked(stop).mockClear();
   await press('Natrag na brojeve');
@@ -328,6 +375,7 @@ test('a second tap where the last "Dalje" was does not open the game again', asy
   for (let round = 1; round <= 3; round++) {
     await write();
     await press('Dalje');
+    if (round < 3) await settle();
   }
   await press(CARD);
   expect(isMap()).toBe(true);

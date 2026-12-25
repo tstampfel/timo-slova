@@ -23,22 +23,28 @@ const BOARD_TOP = 40;
 const GAP = 20;
 
 type Props = {
-  value: number;
-  onDone?: () => void; // the number is written; keep it stable
-  onNext: () => void;
+  rounds: number[]; // all different
+  onDone: () => void; // the last number is written; keep it stable
+  onNext: () => void; // after the last round
   onHome: () => void;
 };
 
-/** One round of "Koliko ih je?". Mount it anew (with a key) for the next one. */
-export function HowManyScreen({ value, onDone, onNext, onHome }: Props) {
-  const { round, dispatch, onShown, allSaid, takesInk } = useRound(value);
-  const { phase, glyph, shown, lines, lit, helped } = round;
+/**
+ * The rounds of "Koliko ih je?". The writing card stays mounted for all of them, because it
+ * remembers that a pen is in use: a hand that rests on it after "Dalje" must not draw.
+ */
+export function HowManyScreen({ rounds, onDone, onNext, onHome }: Props) {
+  const { round, dispatch, onShown, allSaid, takesInk } = useRound(rounds[0]);
+  const { value, phase, glyph, shown, lines, lit, helped } = round;
   const drawing = useSharedValue(false);
   const penAt = useSharedValue<Point | null>(null);
   const done = phase === 'done';
+  const next = rounds.at(rounds.indexOf(value) + 1);
+  const played = done && next === undefined;
   useEffect(() => {
-    if (done) onDone?.();
-  }, [done, onDone]);
+    if (played) onDone();
+  }, [played, onDone]);
+  const goOn = () => (next === undefined ? onNext() : dispatch({ type: 'start', value: next }));
 
   const bubble = bubbleText(round);
   const boardHeight = pegCount(value) > 5 ? 244 : 164;
@@ -87,7 +93,7 @@ export function HowManyScreen({ value, onDone, onNext, onHome }: Props) {
         style={[styles.card, { top: BOARD_TOP + boardHeight + GAP }]}
       />
       {done && <SparkBurst from={CARD_MIDDLE} />}
-      {done && allSaid && <NextButton onPress={onNext} style={styles.next} />}
+      {done && allSaid && <NextButton onPress={goOn} style={styles.next} />}
     </View>
   );
 }
