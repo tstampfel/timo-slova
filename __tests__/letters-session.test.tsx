@@ -291,6 +291,25 @@ describe('a finished letter of an earlier world', () => {
   });
 });
 
+test.each(['Slovo A', 'Svijet Garaža'])(
+  'T and then %s, tapped before the lesson covers the map: only T opens, and its world stays',
+  async (second) => {
+    await openMap([...'ITAMOEUSL']);
+    await act(async () => jest.advanceTimersByTime(500)); // see useJustOpened
+    await press('Svijet Raketa');
+    jest.mocked(sayAll).mockClear();
+    const taps = ['Slovo T', second].map((name) => find(name)[0]);
+    await act(async () => taps.forEach((button) => button.props.onClick()));
+    expect(mockCanvas.glyph.id).toBe('T');
+    expect(jest.mocked(sayAll).mock.calls.map(([ids]) => ids)).toEqual([['step-watch']]);
+
+    await write();
+    await press('Dalje');
+    expect(isLesson()).toBe(false);
+    expect(find('Slovo T')).toHaveLength(1);
+  },
+);
+
 test('the letter that completes a world gets the big confetti, once, and all others the small one', async () => {
   await openMap(['I', 'T', 'A', 'M']);
   await press('Slovo O');

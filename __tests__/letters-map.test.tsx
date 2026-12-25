@@ -178,9 +178,26 @@ test('with all letters finished Timo starts the session and the letter below him
   expect(buttons()).toEqual(['Slovo I', 'Timo', 'Slovo T', 'Slovo A', 'Slovo M', 'Slovo O']);
   await tap('Slovo I');
   expect(mockNavigate).toHaveBeenLastCalledWith(lesson('I'));
+  await playAndReturn();
   await tap('Timo');
   expect(mockNavigate).toHaveBeenLastCalledWith(lesson('I', 'T'));
 });
+
+test.each(['Slovo T', 'Timo', 'Čarobna riječ', 'Slušaj i napiši'])(
+  'after a tap on %s the map takes no other tap until it is shown again',
+  async (first) => {
+    await open(LETTER_ORDER.length);
+    const others = ['Slovo A', 'Timo', 'Čarobna riječ', 'Slušaj i napiši', 'Svijet Garaža'];
+    await tap(first);
+    for (const other of others) await tap(other);
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    expect(shown()).toEqual(['Raketa']);
+
+    await playAndReturn();
+    await tap('Slovo A');
+    expect(mockNavigate).toHaveBeenCalledTimes(2);
+  },
+);
 
 test('a late tap on the way back opens no letter and no world', async () => {
   await open(9);
