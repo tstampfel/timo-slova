@@ -5,6 +5,7 @@ import { useSharedValue } from 'react-native-reanimated';
 
 import { voiceLines } from '../../content/voice-lines';
 import { LessonCanvas } from '../canvas/LessonCanvas';
+import { bubbleLine } from '../lesson/bubble';
 import { Hills, WatchingTimo } from '../lesson/LessonScreen';
 import type { Point, Word } from '../types';
 import { HOUSE, Icon } from '../ui/Icon';
@@ -66,7 +67,9 @@ function WordWriting({ word, onWritten, onLeave }: WritingProps) {
         <WordScene word={word.id} finished={false} />
       </View>
       <View style={styles.bubble}>
-        <Text style={styles.bubbleText}>{voiceLines[line]?.text}</Text>
+        <Text style={styles.bubbleText}>
+          {voiceLines[bubbleLine(line, state.scene, state.start)]?.text}
+        </Text>
         <Canvas style={styles.bubbleTail}>
           <Path path="M0 0H36L16 23Z" color="#FFFFFF" />
         </Canvas>
