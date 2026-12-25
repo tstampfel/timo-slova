@@ -238,7 +238,7 @@ test('an unchecked J is passed over, and after the last checked letter there is 
   await press('Natrag'); // skips the review letter
   expect(text(root.container)).toContain('13 od 30 slova');
   expect(find('Slovo J')).toHaveLength(0);
-  await press('Slovo I'); // Timo alone, above the letter seen longest ago
+  await press('Timo'); // alone, above the letter seen longest ago
   expect(mockCanvas.glyph.id).toBe('I');
   await write();
   await press('Dalje');
@@ -246,7 +246,49 @@ test('an unchecked J is passed over, and after the last checked letter there is 
   await write();
   await press('Dalje');
   expect(isLesson()).toBe(false);
-  expect(find('Slovo A')).toHaveLength(1);
+  await press('Timo');
+  expect(mockCanvas.glyph.id).toBe('A');
+});
+
+describe('a finished letter of an earlier world', () => {
+  const NINE = [...'ITAMOEUSL'];
+  const settle = () => act(async () => jest.advanceTimersByTime(500)); // see useJustOpened
+  beforeEach(async () => {
+    await openMap(NINE);
+    await settle();
+    await press('Svijet Raketa');
+    await press('Slovo T');
+    expect(mockCanvas).toMatchObject({ glyph: { id: 'T' }, lesson: { step: 'watch' } });
+  });
+
+  test('is played alone, and the next session is still the right one', async () => {
+    await write();
+    expect(text(root.container)).toContain('confetti small');
+    await press('Dalje');
+    expect(isLesson()).toBe(false);
+    expect(find('Slovo T')).toHaveLength(1); // still its world
+    expect((await saved()).T).toMatchObject({ done: true, missesPerStroke: [0, 0] });
+    expect((await saved()).T.lastSeen).toMatch(/^2030-02-01/);
+    expect(Object.keys(await saved())).toEqual(NINE);
+
+    await settle();
+    await press('Svijet Šuma');
+    await press('Slovo N');
+    expect(mockCanvas.glyph.id).toBe('N');
+    await write();
+    await press('Dalje');
+    expect(mockCanvas.glyph.id).toBe('I');
+  });
+
+  test('stays finished when the child stops in the middle', async () => {
+    const before = await saved();
+    await act(async () => mockCanvas.onShown());
+    expect(mockCanvas.lesson.step).toBe('trace');
+    await press('Natrag');
+    expect(isLesson()).toBe(false);
+    expect(find('Slovo T')).toHaveLength(1);
+    expect(await saved()).toEqual(before);
+  });
 });
 
 test('the letter that completes a world gets the big confetti, once, and all others the small one', async () => {

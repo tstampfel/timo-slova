@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BobbingTimo } from '../timo/BobbingTimo';
-import type { LettersMap } from './lettersMap';
+import type { LettersMap, World } from './lettersMap';
 
 /** Middle points of the letters on the path of Scenery. A world with fewer letters uses the first ones. */
 const SPOTS = [
@@ -13,18 +13,39 @@ const SPOTS = [
   { x: 980, y: 528 },
 ];
 
-type LetterPathProps = { map: LettersMap; onStart: () => void };
+type LetterPathProps = {
+  map: LettersMap;
+  shown: World;
+  onStart: () => void; // the session
+  onPick: (letter: string) => void; // a finished letter alone
+};
 
-/** The letters of the shown world. Only the yellow one and Timo, who stands above it, can be tapped. */
-export function LetterPath({ map, onStart }: LetterPathProps) {
-  return map.world.letters.map((letter, i) => {
+/**
+ * The letters of the shown world. The finished ones, the yellow one and Timo, who stands above the
+ * first letter of the session, can be tapped. Any other world than the current one shows only its
+ * finished letters.
+ */
+export function LetterPath({ map, shown, onStart, onPick }: LetterPathProps) {
+  const isCurrent = shown.name === map.world.name;
+  return shown.letters.map((letter, i) => {
     const { x, y } = SPOTS[i];
+    const place = { left: x - 52, top: y - 52 };
     const done = map.done.includes(letter);
     return (
       <Fragment key={letter}>
-        {letter !== map.yellow && (
-          <View style={[styles.circle, done && styles.done, { left: x - 52, top: y - 52 }]}>
-            <Text style={[styles.letter, done && styles.doneLetter]}>{letter}</Text>
+        {done && letter !== map.yellow && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Slovo ${letter}`}
+            onPress={() => onPick(letter)}
+            style={({ pressed }) => [styles.circle, styles.done, place, pressed && styles.pressed]}
+          >
+            <Text style={[styles.letter, styles.doneLetter]}>{letter}</Text>
+          </Pressable>
+        )}
+        {!done && letter !== map.yellow && isCurrent && (
+          <View style={[styles.circle, place]}>
+            <Text style={styles.letter}>{letter}</Text>
           </View>
         )}
         {letter === map.session[0] && (
@@ -42,7 +63,7 @@ function Start({ letter, yellow, x, y, onStart }: StartProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Slovo ${letter}`}
+      accessibilityLabel={yellow ? `Slovo ${letter}` : 'Timo'}
       onPress={onStart}
       style={({ pressed }) => [
         styles.start,

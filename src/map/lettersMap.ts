@@ -17,10 +17,15 @@ export type World = (typeof WORLDS)[number];
 export type LettersMap = {
   session: string[]; // the letters of the next session; Timo stands above the first one
   yellow?: string; // that first letter, or nothing when no new letter is left to offer
-  world: World; // the world of that first letter
+  world: World; // the current world, the one of that first letter
   done: string[];
   word?: Word; // behind the star; without one there is no star
 };
+
+/** The child can look at the current world and at every world with a finished letter. */
+export function isOpen(world: World, { world: current, done }: LettersMap): boolean {
+  return world.name === current.name || world.letters.some((letter) => done.includes(letter));
+}
 
 /** What the map shows. `available` are the letters with stroke data. */
 export function lettersMap(

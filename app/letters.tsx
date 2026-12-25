@@ -1,4 +1,5 @@
 import { useIsFocused, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { letters } from '../content/letters';
@@ -7,7 +8,7 @@ import { listenWriteOpen } from '../src/engine/listenWrite';
 import { LETTER_ORDER } from '../src/engine/session';
 import { GameCard } from '../src/map/GameCard';
 import { LetterPath } from '../src/map/LetterPath';
-import { lettersMap, type LettersMap } from '../src/map/lettersMap';
+import { lettersMap, type LettersMap, type World } from '../src/map/lettersMap';
 import { Scenery } from '../src/map/Scenery';
 import { useMap } from '../src/map/useMap';
 import { WordStar } from '../src/map/WordStar';
@@ -29,10 +30,25 @@ const toMap = (progress: Progress) => ({
 export default function LettersScreen() {
   const router = useRouter();
   const map = useMap(toMap);
-  const justOpened = useJustOpened(useIsFocused()); // a late tap of the child must not open the word
+  const justOpened = useJustOpened(useIsFocused()); // a late tap of the child must not open anything
+  // The world the child has picked, also while its letter is played. Without one, the current world.
+  const [picked, setPicked] = useState<World>();
+  const shown = picked ?? map?.world;
 
   function startSession([glyph, ...rest]: string[]) {
+    setPicked(undefined);
     router.navigate({ pathname: '/lesson/[glyph]', params: { glyph, rest: rest.join() } });
+  }
+
+  /** A finished letter alone. Its lesson may change the current world, but not the shown one. */
+  function openLetter(glyph: string) {
+    if (justOpened()) return;
+    setPicked(shown);
+    router.navigate({ pathname: '/lesson/[glyph]', params: { glyph } });
+  }
+
+  function showWorld(world: World) {
+    if (!justOpened()) setPicked(world);
   }
 
   function openWord(id: string) {
@@ -45,21 +61,26 @@ export default function LettersScreen() {
 
   return (
     <View style={styles.screen}>
-      <Scenery rocket={map?.world.name === 'Raketa'} />
+      <Scenery rocket={shown?.name === 'Raketa'} />
       <Text accessibilityRole="header" style={styles.title}>
         Pomozi Timu pronaći slova!
       </Text>
-      {map && (
+      {map && shown && (
         <>
-          <Count map={map} />
-          <WorldCards map={map} />
+          <Count map={map} shown={shown} />
+          <WorldCards map={map} shown={shown} onShow={showWorld} />
           {map.word && <WordStar onPress={() => openWord(map.word!.id)} />}
           {map.listenWrite && (
             <View style={styles.game}>
               <GameCard name="Slušaj i napiši" icon={LOUDSPEAKER} onOpen={openListenWrite} />
             </View>
           )}
-          <LetterPath map={map} onStart={() => startSession(map.session)} />
+          <LetterPath
+            map={map}
+            shown={shown}
+            onStart={() => startSession(map.session)}
+            onPick={openLetter}
+          />
         </>
       )}
       <HomeButton />
@@ -68,11 +89,11 @@ export default function LettersScreen() {
 }
 
 /** One dot for each letter of the shown world, and the number of all finished letters. */
-function Count({ map }: { map: LettersMap }) {
+function Count({ map, shown }: { map: LettersMap; shown: World }) {
   return (
     <View style={styles.count}>
       <View style={styles.dots}>
-        {map.world.letters.map((letter) => (
+        {shown.letters.map((letter) => (
           <View key={letter} style={[styles.dot, map.done.includes(letter) && styles.doneDot]} />
         ))}
       </View>
