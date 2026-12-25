@@ -26,6 +26,7 @@ import { finishGame } from '../storage/currentProgress';
 import type { Point } from '../types';
 import { HOUSE, Icon } from '../ui/Icon';
 import { NextButton } from '../ui/NextButton';
+import { StillCanvas } from '../ui/StillCanvas';
 import { useJustOpened } from '../ui/useJustOpened';
 import { sayAll, stop } from '../voice';
 import { afterSpeech } from '../voice/afterSpeech';
@@ -121,9 +122,9 @@ export function MachineScreen({ onLeave }: { onLeave: () => void }) {
 
   return (
     <View style={styles.screen}>
-      <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+      <StillCanvas style={StyleSheet.absoluteFill} pointerEvents="none">
         <Landscape {...window} />
-      </Canvas>
+      </StillCanvas>
       {/* Mounted once per launch, also when the flight starts again after the background. */}
       {stage === 'flight' && <Confetti size="big" around={STARS_AROUND} hidden={leaving} />}
       <GestureDetector gesture={gesture}>
@@ -185,13 +186,13 @@ function StartButton({ waiting, onPress }: { waiting: boolean; onPress: () => vo
         disabled={!waiting}
         onPress={onPress}
       >
-        <Canvas style={styles.startPicture} pointerEvents="none">
+        <StillCanvas style={styles.startPicture} pointerEvents="none">
           <Group transform={[{ translateX: -BUTTON.x }, { translateY: -BUTTON.y }]}>
             {button.map((shape) => (
               <Drawn key={shape.path} {...shape} />
             ))}
           </Group>
-        </Canvas>
+        </StillCanvas>
       </Pressable>
     </Animated.View>
   );

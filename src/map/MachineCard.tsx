@@ -1,7 +1,8 @@
-import { Canvas, Group } from '@shopify/react-native-skia';
+import { Group } from '@shopify/react-native-skia';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { CardPicture } from '../machine/MachineDrawings';
+import { StillCanvas } from '../ui/StillCanvas';
 
 const SIZE = 160;
 
@@ -14,11 +15,11 @@ export function MachineCard({ onOpen }: { onOpen: () => void }) {
       onPress={onOpen}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <Canvas style={styles.picture} pointerEvents="none">
+      <StillCanvas style={styles.picture} pointerEvents="none">
         <Group transform={[{ scale: SIZE / 200 }]}>
           <CardPicture />
         </Group>
-      </Canvas>
+      </StillCanvas>
     </Pressable>
   );
 }
