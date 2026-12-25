@@ -9,6 +9,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { pathToPoints } from '../strokes/path';
 import { inkPath } from '../reward/RewardDrawings';
 import { scaleToFit } from '../strokes/shrink';
 import type { Glyph, Point } from '../types';
@@ -21,10 +22,16 @@ const LOOKS = {
 };
 const PALE = '#BCD6E4';
 const BOX = 0.6; // the writing box, of the size of the card
+const WIDEST = 114; // NJ, in units of the writing box. A wider letter gets a smaller box.
 const CORNER = 0.25; // of the size of the card
 const INK_WIDTH = 13; // in units of the writing box
 const MIDDLE = { x: 50, y: 50 };
 const line = { style: 'stroke', strokeCap: 'round', strokeJoin: 'round' } as const;
+
+function widthOf({ strokes }: Glyph): number {
+  const xs = strokes.flatMap(({ path }) => pathToPoints(path)).map(({ x }) => x);
+  return Math.max(...xs) - Math.min(...xs);
+}
 
 type Props = {
   glyph: Glyph;
@@ -46,8 +53,9 @@ export function LetterCard({ glyph, ink, look, size, framed, popped }: Props) {
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
   const { card, ink: color } = LOOKS[look];
-  const edge = (size * (1 - BOX)) / 2;
-  const box = { x: edge, y: edge, width: size * BOX, height: size * BOX };
+  const part = BOX * Math.min(1, WIDEST / widthOf(glyph));
+  const edge = (size * (1 - part)) / 2;
+  const box = { x: edge, y: edge, width: size * part, height: size * part };
   const shape = {
     width: size,
     height: size,
