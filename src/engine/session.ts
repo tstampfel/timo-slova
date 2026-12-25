@@ -18,7 +18,31 @@ const HARD_MISSES = 4;
 
 type Item<Id> = { id: Id; done: boolean; hard: boolean; lastSeen: number };
 
-/** The letters of the next session, in playing order. `available` are the letters with data. */
+/** The letters the child may get: the checked ones, and any other that is already finished. */
+export function offeredLetters(
+  progress: Progress,
+  letters: string[],
+  checkedGlyphs: string[],
+): string[] {
+  return letters.filter((id) => isDone(progress, id) || checkedGlyphs.includes(id));
+}
+
+/** As for letters, but numbers are not passed over: new ones stop before the first unchecked one. */
+export function offeredNumbers(
+  progress: Progress,
+  numbers: NumberLesson[],
+  checkedGlyphs: string[],
+): NumberLesson[] {
+  const isCounted = ({ value }: NumberLesson) => progress.numbers.includes(value);
+  const place = ({ value }: NumberLesson) => NUMBER_ORDER.indexOf(value);
+  const blocked = numbers.filter(
+    (number) => !isCounted(number) && !number.glyphs.every((id) => checkedGlyphs.includes(id)),
+  );
+  const stop = Math.min(...blocked.map(place));
+  return numbers.filter((number) => isCounted(number) || place(number) < stop);
+}
+
+/** The letters of the next session, in playing order. `available` are the offered letters. */
 export function pickLetters(progress: Progress, available: string[]): string[] {
   const items = LETTER_ORDER.filter((id) => available.includes(id)).map((id) => ({
     id,
@@ -28,7 +52,7 @@ export function pickLetters(progress: Progress, available: string[]): string[] {
   return pick(items);
 }
 
-/** The numbers of the next session, in playing order. `available` are the numbers with data. */
+/** The numbers of the next session, in playing order. `available` are the offered numbers. */
 export function pickNumbers(progress: Progress, available: NumberLesson[]): number[] {
   const items = NUMBER_ORDER.flatMap((id) =>
     available

@@ -1,6 +1,13 @@
 import { letters } from '../../content/letters';
 import type { NumberLesson, Progress, Word } from '../types';
-import { LETTER_ORDER, nextWord, pickLetters, pickNumbers } from './session';
+import {
+  LETTER_ORDER,
+  nextWord,
+  offeredLetters,
+  offeredNumbers,
+  pickLetters,
+  pickNumbers,
+} from './session';
 
 type GlyphProgress = Progress['glyphs'][string];
 
@@ -122,6 +129,48 @@ describe('numbers', () => {
   test('when all are done, 10 takes the older date of its two digits', () => {
     const seen = progress({ ...digits(3), '0': easy(at(1)), '1': easy(at(2)) }, { numbers: all });
     expect(pickNumbers(seen, lessons)).toEqual([0, 10]);
+  });
+});
+
+describe('only checked ones are offered as new', () => {
+  const done = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, easy(at(1))]));
+  const offeredIds = (saved: Progress, lessons: NumberLesson[], checked: string[]) =>
+    offeredNumbers(saved, lessons, checked).map(({ value }) => value);
+  const lessons = [0, 1, 2, 3, 4, 10].map((value) => ({
+    value,
+    glyphs: String(value).split(''),
+    sound: '',
+  }));
+
+  test('an unchecked letter is passed over', () => {
+    expect(offeredLetters(progress({}), ['K', 'J', 'C'], ['K', 'C'])).toEqual(['K', 'C']);
+  });
+
+  test('an unchecked letter stays when it is finished, not when it is only started', () => {
+    const saved = progress({ ...done('J'), R: unfinished(at(1)) });
+    expect(offeredLetters(saved, ['K', 'J', 'R'], ['K'])).toEqual(['K', 'J']);
+  });
+
+  test('numbers stop at the first unchecked one, whatever the order of the data', () => {
+    const checked = ['0', '1', '2', '4'];
+    expect(offeredIds(progress({}), lessons, checked)).toEqual([1, 2]);
+    expect(offeredIds(progress({}), [...lessons].reverse(), checked)).toEqual([2, 1]);
+  });
+
+  test('a finished number stays, and does not open the ones after the stop', () => {
+    const saved = progress({}, { numbers: [1, 4] });
+    expect(offeredIds(saved, lessons, ['0', '1', '2'])).toEqual([1, 2, 4]);
+  });
+
+  test('a finished number no longer stops the ones after it', () => {
+    const saved = progress({}, { numbers: [3] });
+    expect(offeredIds(saved, lessons, ['0', '1', '2', '4'])).toEqual([0, 1, 2, 3, 4, 10]);
+  });
+
+  test('10 needs both of its digits checked', () => {
+    const saved = progress({}, { numbers: [0, 1, 2, 3, 4] });
+    expect(offeredIds(saved, lessons, ['1'])).not.toContain(10);
+    expect(offeredIds(saved, lessons, ['0', '1'])).toContain(10);
   });
 });
 
