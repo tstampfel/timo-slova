@@ -23,6 +23,9 @@ jest.mock('../src/canvas/LessonCanvas', () => ({
 }));
 jest.mock('../src/timo/Timo', () => ({ Timo: () => null }));
 jest.mock('../src/reward/RewardDrawings', () => ({}));
+jest.mock('../src/confetti/Confetti', () => ({
+  Confetti: ({ size }: { size: string }) => `confetti ${size}`,
+}));
 jest.mock('../src/voice', () => ({
   sayAll: jest.fn(async () => {}),
   stop: jest.fn(),
@@ -250,6 +253,29 @@ test('after world 6 the map offers LJ, NJ and DŽ in that order, and each can be
     expect((await saved())[id].done).toBe(true);
   }
   expect(text(root.container)).toContain('30 od 30 slova');
+});
+
+test('the letter that completes a world gets the big confetti, once, and all others the small one', async () => {
+  await openMap(['I', 'T', 'A', 'M']);
+  await press('Slovo O');
+  expect(text(root.container)).not.toContain('confetti');
+  await write();
+  expect(text(root.container)).toContain('confetti big');
+  await press('Dalje');
+  expect(mockCanvas.glyph.id).toBe('I');
+  expect(text(root.container)).not.toContain('confetti');
+  await write();
+  expect(text(root.container)).toContain('confetti small');
+  await act(async () => root.unmount());
+
+  await openMap(['O', 'I', 'T', 'A', 'M']); // O is now the review letter
+  await press('Slovo E');
+  await write();
+  expect(text(root.container)).toContain('confetti small');
+  await press('Dalje');
+  expect(mockCanvas.glyph.id).toBe('O');
+  await write();
+  expect(text(root.container)).toContain('confetti small');
 });
 
 test('leaving during the second letter goes to the map and keeps the first one', async () => {
