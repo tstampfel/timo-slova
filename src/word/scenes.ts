@@ -288,5 +288,46 @@ const atom: Part[] = [
   })),
 ];
 
+const confettiBits = (move: Move, bits: [number, number, string][]): Part => ({
+  move,
+  parts: bits.map(([x, y, fill]) => ({
+    path: `M${x - 9} ${y - 3} L${x + 5} ${y - 9} L${x + 9} ${y + 3} L${x - 5} ${y + 9} Z`,
+    fill,
+  })),
+});
+
+/** For the private word, which has no drawing of its own: Timo is happy, with confetti around him. */
+const party: Part[] = [
+  confettiBits(bounce(12, 420), [
+    [50, 60, RED],
+    [112, 104, YELLOW],
+    [66, 176, '#7FE3D0'],
+    [318, 58, '#7FE3D0'],
+    [376, 120, RED],
+    [312, 186, YELLOW],
+  ]),
+  confettiBits(bounce(12, 560), [
+    [108, 36, '#2E8FC0'],
+    [40, 122, '#F7A8B8'],
+    [116, 210, RED],
+    [372, 44, YELLOW],
+    [324, 122, '#F7A8B8'],
+    [370, 200, '#2E8FC0'],
+  ]),
+  {
+    move: bounce(8, 240),
+    parts: [
+      { path: 'M172 158 Q138 146 136 112 M248 158 Q282 146 284 112', stroke: OUTLINE, width: 13 },
+      { move: place(210, 90, 1.05), parts: robot('#C3D0D8', openEyes) },
+    ],
+  },
+];
+
 /** By word: see content/words.ts. */
-export const scenes: Record<string, Part[]> = { TATA: tata, MAMA: mama, TIMO: timo, ATOM: atom };
+export const scenes: Record<string, Part[]> = {
+  TATA: tata,
+  MAMA: mama,
+  TIMO: timo,
+  ATOM: atom,
+  private: party,
+};

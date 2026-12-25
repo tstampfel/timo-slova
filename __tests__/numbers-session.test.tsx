@@ -5,6 +5,7 @@ import { createRoot, type Root, type TestInstance } from 'test-renderer'; // com
 
 import NumberRoute from '../app/number/[value]';
 import NumbersScreen from '../app/numbers';
+import { checkedGlyphs } from '../content/stroke-order';
 import type { LessonCanvas } from '../src/canvas/LessonCanvas';
 import { digits } from '../content/numbers';
 import type { Pegboard } from '../src/count/Pegboard';
@@ -83,14 +84,14 @@ const context = Object.assign((id: string) => routes[id], {
 
 let root: Root;
 
-/** `done` are counted, the first one longest ago. */
-async function openMap(done: number[]) {
+/** `done` are counted, the first one longest ago. The digits in `hard` had many misses. */
+async function openMap(done: number[], hard: string[] = []) {
   const progress = { ...freshProgress(), numbers: done };
   done
     .flatMap((value) => String(value).split(''))
     .forEach((id, day) => {
       const lastSeen = new Date(Date.UTC(2030, 0, 1 + day)).toISOString();
-      progress.glyphs[id] = { done: true, missesPerStroke: [0], lastSeen };
+      progress.glyphs[id] = { done: true, missesPerStroke: [hard.includes(id) ? 4 : 0], lastSeen };
     });
   await saveProgress(progress);
   jest.isolateModules(() => {
@@ -145,6 +146,10 @@ async function count(value: number) {
   await act(async () => jest.advanceTimersByTime(1000));
 }
 
+/** As if these were confirmed in content/stroke-order.ts, for one test. */
+const confirm = (...ids: string[]) => checkedGlyphs.push(...ids);
+const checkedNow = [...checkedGlyphs];
+
 const said = () => jest.mocked(sayAll).mock.calls.map(([ids]) => ids);
 
 beforeEach(async () => {
@@ -155,12 +160,70 @@ beforeEach(async () => {
   mockBoard = undefined;
 });
 afterEach(async () => {
+  checkedGlyphs.splice(0, checkedGlyphs.length, ...checkedNow);
   await act(async () => root.unmount());
   jest.mocked(sayAll).mockImplementation(async () => {});
   jest.useRealTimers();
 });
 
+test('after 3 the map offers no new number, and the finished ones can still be played', async () => {
+  await openMap([1, 2, 3]);
+  expect(find('Broj 4')).toHaveLength(0);
+  expect(find('Broj 6')).toHaveLength(0);
+  for (const value of [1, 2, 3]) {
+    await settle();
+    await press(`Broj ${value}`);
+    expect(mockCanvas.glyph.id).toBe(String(value));
+    await press('Natrag');
+    expect(isMap()).toBe(true);
+  }
+});
+
+test('with nothing new left a tap on Timo starts two finished numbers, then the map', async () => {
+  await openMap([2, 1, 3]); // 2 was seen longest ago
+  await press('Timo', 2); // a double tap opens it once
+  for (const value of [2, 1]) {
+    expect(mockCanvas.glyph.id).toBe(String(value));
+    expect(mockCanvas.lesson).toMatchObject({ step: 'watch', done: false });
+    await write();
+    await press('Dalje');
+    await count(value);
+    await press('Dalje');
+  }
+  expect(isMap()).toBe(true);
+  const { numbers, glyphs } = await loadProgress();
+  expect([...numbers].sort()).toEqual([1, 2, 3]);
+  expect(glyphs['1'].lastSeen).toMatch(/^2030-02-01/);
+  expect(glyphs['3'].lastSeen).toMatch(/^2030-01-03/);
+});
+
+test('Timo starts with a hard number, also when another was seen longer ago', async () => {
+  await openMap([1, 2, 3], ['3']);
+  await press('Timo');
+  expect(mockCanvas.glyph.id).toBe('3');
+  await write();
+  await press('Dalje');
+  await count(3);
+  await press('Dalje');
+  expect(mockCanvas.glyph.id).toBe('1');
+});
+
+test('while a number is yellow, Timo starts the same session as that number', async () => {
+  await openMap([1]);
+  await press('Timo');
+  expect(mockCanvas.glyph.id).toBe('2');
+});
+
+test('Timo ignores a tap when the map has only just come back', async () => {
+  await openMap([1, 2, 3]);
+  await press('Broj 1');
+  await press('Natrag');
+  await press('Timo');
+  expect(isMap()).toBe(true);
+});
+
 test.each([1, 2, 3, 4, 5])('%i goes from the map to saved progress', async (value) => {
+  confirm('4', '5');
   await openMap(Array.from({ length: value - 1 }, (_, i) => i + 1));
   await press(`Broj ${value}`);
   expect(mockCanvas.glyph.id).toBe(String(value));

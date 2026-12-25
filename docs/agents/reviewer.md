@@ -13,7 +13,7 @@ You review one local branch before it is pushed and write one report. You never 
    - **Offline and private:** no network calls, analytics, login or microphone. RECORD_AUDIO stays out of the Android manifest.
    - **Pure folders:** `src/engine` and `src/strokes` are plain TypeScript with tests.
    - **Kind to the child:** no "wrong" sound, timer or lives. A miss gives more help. Text and speech are correct Croatian.
-   - **Letters:** stroke data is marked as placeholder until checked against the school standard.
+   - **Letters:** only letters and digits in `content/stroke-order.ts`, each with its source, are offered as new.
    - **Simple:** no unapproved library, no unused code, nothing outside the issue.
 6. Run `npm run lint`, `npm run typecheck` and `npm test` yourself. For screen changes, look at the app on the emulator in landscape at tablet size and compare it with `docs/design/`.
 7. Write the report to the path in your prompt. In rounds 2 and 3, mark each earlier finding as fixed, open or accepted, and add only new BLOCKING or MAJOR findings.

@@ -5,6 +5,7 @@ import { createRoot, type Root, type TestInstance } from 'test-renderer'; // com
 
 import LessonRoute from '../app/lesson/[glyph]';
 import LettersScreen from '../app/letters';
+import { checkedGlyphs } from '../content/stroke-order';
 import type { LessonCanvas } from '../src/canvas/LessonCanvas';
 import { LETTER_ORDER } from '../src/engine/session';
 import type * as CurrentProgress from '../src/storage/currentProgress';
@@ -121,6 +122,10 @@ async function write() {
   }
 }
 
+/** As if these were confirmed in content/stroke-order.ts, for one test. */
+const confirm = (...ids: string[]) => checkedGlyphs.push(...ids);
+const checkedNow = [...checkedGlyphs];
+
 const saved = async () => (await loadProgress()).glyphs;
 
 beforeEach(async () => {
@@ -129,6 +134,7 @@ beforeEach(async () => {
   await AsyncStorage.clear();
 });
 afterEach(async () => {
+  checkedGlyphs.splice(0, checkedGlyphs.length, ...checkedNow);
   await act(async () => root.unmount());
   jest.mocked(sayAll).mockImplementation(async () => {});
   jest.useRealTimers();
@@ -216,9 +222,9 @@ test('after world 1 the map offers E, U, S and L in that order, and each can be 
   expect(text(root.container)).toContain('9 od 30 slova');
 });
 
-test('after world 2 the map offers N, V, K and J in that order, and each can be played', async () => {
+test('after world 2 the map offers N, V, K and C, and then only practice', async () => {
   await openMap(['I', 'T', 'A', 'M', 'O', 'E', 'U', 'S', 'L']);
-  for (const id of ['N', 'V', 'K', 'J']) {
+  for (const id of ['N', 'V', 'K', 'C']) {
     await press(`Slovo ${id}`);
     expect(mockCanvas.glyph.id).toBe(id);
     await write();
@@ -227,9 +233,30 @@ test('after world 2 the map offers N, V, K and J in that order, and each can be 
     expect((await saved())[id].done).toBe(true);
   }
   expect(text(root.container)).toContain('13 od 30 slova');
+  expect(find('Slovo J')).toHaveLength(0);
+  await press('Slovo I'); // Timo alone, above the letter seen longest ago
+  expect(mockCanvas.glyph.id).toBe('I');
+  await write();
+  await press('Dalje');
+  expect(mockCanvas.glyph.id).toBe('T');
+  await write();
+  await press('Dalje');
+  expect(isLesson()).toBe(false);
+  expect(find('Slovo A')).toHaveLength(1);
 });
 
-test('after world 5 the map offers Č, Ć, Š, Ž and Đ in that order, and each can be played', async () => {
+test('once J is confirmed, the map offers it after K and it can be played', async () => {
+  confirm('J');
+  await openMap([...'ITAMOEUSLNVK']);
+  await press('Slovo J');
+  expect(mockCanvas.glyph.id).toBe('J');
+  await write();
+  await press('Dalje');
+  expect((await saved()).J.done).toBe(true);
+});
+
+test('once confirmed, Č, Ć, Š, Ž and Đ come after world 5 in that order, and each can be played', async () => {
+  confirm('Č', 'Ć', 'Š', 'Ž', 'Đ');
   await openMap([...'ITAMOEUSLNVKJRPDBZGCHF']);
   for (const id of ['Č', 'Ć', 'Š', 'Ž', 'Đ']) {
     await press(`Slovo ${id}`);
@@ -242,7 +269,8 @@ test('after world 5 the map offers Č, Ć, Š, Ž and Đ in that order, and each
   expect(text(root.container)).toContain('27 od 30 slova');
 });
 
-test('after world 6 the map offers LJ, NJ and DŽ in that order, and each can be played', async () => {
+test('once confirmed, LJ, NJ and DŽ come after world 6 in that order, and each can be played', async () => {
+  confirm('LJ', 'NJ', 'DŽ');
   await openMap(LETTER_ORDER.slice(0, 27));
   for (const id of ['LJ', 'NJ', 'DŽ']) {
     await press(`Slovo ${id}`);
@@ -308,4 +336,35 @@ test('a double tap on "Dalje" does not skip the second letter', async () => {
   await press('Dalje', 2);
   expect(isLesson()).toBe(true);
   expect(mockCanvas.glyph.id).toBe('I');
+});
+
+test('a tap on the picture says the word again', async () => {
+  await openMap([]);
+  await press('Slovo I');
+  await write();
+  jest.mocked(sayAll).mockClear();
+  await press('Poslušaj riječ');
+  expect(jest.mocked(sayAll).mock.calls.map(([ids]) => ids)).toEqual([['word-iglu']]);
+});
+
+test('"Idemo zajedno!" goes away when they have drawn the line together', async () => {
+  jest.mocked(sayAll).mockImplementation(async (ids, onLine) => ids.forEach((id) => onLine?.(id)));
+  await openMap(['I']);
+  await press('Slovo T');
+  await act(async () => mockCanvas.onShown());
+  const wrong = [
+    { x: 0, y: 200 },
+    { x: 100, y: 200 },
+  ];
+  for (let misses = 0; misses < 4; misses++) {
+    await act(async () => mockCanvas.onLine(wrong));
+    if (misses < 3 && mockCanvas.showStroke) await act(async () => mockCanvas.onShown());
+  }
+  expect(text(root.container)).toContain('Idemo zajedno!');
+  const before = jest.mocked(sayAll).mock.calls.length;
+  await act(async () => mockCanvas.onShown());
+  expect(mockCanvas).toMatchObject({ takesInk: true, lesson: { step: 'trace', stroke: 1 } });
+  expect(text(root.container)).not.toContain('Idemo zajedno!');
+  expect(text(root.container)).toContain('Kreni od žute točke!');
+  expect(sayAll).toHaveBeenCalledTimes(before); // only the text changes
 });

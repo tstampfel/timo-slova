@@ -40,8 +40,8 @@ A glyph is hard if any entry in its `missesPerStroke` is 4 or more. The entries 
 - No hard letter: the new letter, then the finished letter seen longest ago. The first session has only the new letter.
 - One hard letter: the hard one, then the new one.
 - Two or more hard letters: the two seen longest ago, and no new letter.
-- All letters that have data are done: two review letters, hard ones first, then the ones seen longest ago.
-- A tie goes by letter order. The new letter is the first one in letter order that is not done, started or not.
+- No new letter is left to offer: two review letters, hard ones first, then the ones seen longest ago.
+- A tie goes by letter order. The new letter is the first one in letter order that is not done, started or not, and has a checked stroke order: see "Stroke order".
 - The star on the letters map opens the word: the first one in the word list that is not made yet and has all its letters done. When all of these are made, the one made longest ago, so they go round. Without a possible word there is no star.
 
 Numbers follow the same rules, separately from letters and without a word. A number is done when it has been counted; written but not counted, it starts again. 10 is hard if 1 or 0 is hard, and counts as last seen on the older date of the two.
@@ -53,7 +53,9 @@ Numbers follow the same rules, separately from letters and without a word. A num
 - Until the word is finished its scene is pale and still. After each letter Timo says its sound and its small card pops.
 - Then the word is sounded out on large cards: each letter with its sound (its card pops and turns yellow), then the whole word with all cards. The cards follow the sounds; a missing sound still lights its card for 0.6 seconds. See `src/word/useSounding.ts`.
 - Then the scene comes alive, in colour and moving, with the big confetti, and Timo says "Bravo!".
+- A tap on the finished word sounds it out again, letters and whole word, without the confetti and "Bravo!". Taps while Timo speaks do nothing; Dalje comes back afterwards.
 - A word left halfway starts again.
+- One private word can come from `content/private-word.json`, which git ignores. It is the last in the word list and has a general scene. Its ID is always `private`, also in the saved progress, so a changed word counts as made if the old one was. `metro.config.js` checks the file before every build; no message shows the word.
 
 ## Letter order
 
@@ -78,7 +80,7 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 | 3 | 10 | Count to ten and start Timo's machine |
 
 - 10 is written as the digits 1 and 0, each with only the last two steps, Pomozi and Sam. The finished 1 stays to the left of the 0. Then Timo says "Nula! Jedan i nula: deset!" and "Bravo!".
-- The yellow number on the map starts the whole session. A finished number is played alone.
+- The yellow number on the map, or a tap on Timo, starts the whole session. With no new number left there is no yellow one, and Timo starts the practice. A finished number is played alone.
 - The board has 5 pegs for 1-5 and 10 pegs for 6-10. Counting ends by itself at the right amount. Extra taps do nothing.
 - For 0 the board stays empty: "Nula! Nema nijednog kotačića."
 
@@ -226,18 +228,20 @@ Lines without a recording are spoken by the tablet (`expo-speech`):
 - The sentence of a letter has two short pauses, the same for vowels and consonants: "O ... kao ... oko!". The parts are said one by one, as one line. `PAUSES` in `src/voice/index.ts` sets their length for all letters, or switches to commas in the text. The screen shows the sentence without them.
 - Bare consonants are silent until there is a recording in `assets/voice/`; until then the child hears only the word ("Torta!"). With the recording the child hears it and then "kao torta!" by the tablet voice, as one sentence. If the recording fails, only the word is said. On the tablet every spelling the owner tried came out as a letter name ("te", "el"), and a wrong sound is worse than none.
 
-A button that goes on after Timo's words comes when he has said them, or after 3 seconds without speech, so a missing voice never stops the child. See `src/voice/afterSpeech.ts`.
+A button that goes on after Timo's words comes when he has said them, or after 3 seconds without speech, so a missing voice never stops the child. See `src/voice/afterSpeech.ts`. If the tablet voice does not report its end, a line, or a part of it, ends when the voice has gone quiet.
 
 Lines avoid forms that only fit a boy or a girl.
 
-## Not final
+## Stroke order
 
-Stroke order and direction must follow the Croatian school standard (Bežen, Reberski, 2014). Until checked, stroke data is marked as placeholder in `content/`.
+Stroke order and direction must follow the Croatian school standard (Bežen, Reberski, 2014). The app offers a new letter or number only when its stroke order is confirmed by a school source or is a written design decision. The list, with the source of each, is `content/stroke-order.ts`. To confirm one, add it there; nothing else changes.
 
-- Confirmed: I, T, A, M, O, E, U, L, N, V and K. The order, direction and number of their strokes follow the school workbook "Čitam i pišem 1, Pisančica A" (Alfa), which uses the official school script.
-- Not confirmed: S, every letter not named above, and all digits.
+- Letters: an unchecked one is passed over, so C comes after K for now.
+- Numbers: new ones stop before the first unchecked one, now 4. 10 needs both 1 and 0.
+- Anything already finished stays finished and comes back for practice, also when it is not checked.
+- On the map an unchecked one looks like any other that is not open yet.
 
-Do not commit scans or pages of the handbook or the workbook.
+Do not commit scans or pages of the handbook or any other school book.
 
 ## Designs
 

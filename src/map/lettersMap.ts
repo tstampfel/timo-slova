@@ -1,4 +1,5 @@
-import { LETTER_ORDER, nextWord, pickLetters } from '../engine/session';
+import { checkedGlyphs } from '../../content/stroke-order';
+import { LETTER_ORDER, nextWord, offeredLetters, pickLetters } from '../engine/session';
 import type { Progress, Word } from '../types';
 
 /** The letters are those of "Letter order" in docs/ARCHITECTURE.md, the names are from the design. */
@@ -15,7 +16,7 @@ export type World = (typeof WORLDS)[number];
 
 export type LettersMap = {
   session: string[]; // the letters of the next session; Timo stands above the first one
-  yellow?: string; // that first letter, or nothing when every letter with stroke data is done
+  yellow?: string; // that first letter, or nothing when no new letter is left to offer
   world: World; // the world of that first letter
   done: string[];
   word?: Word; // behind the star; without one there is no star
@@ -27,8 +28,9 @@ export function lettersMap(
   available: string[],
   words: Word[] = [],
 ): LettersMap {
-  const session = pickLetters(progress, available);
-  const allDone = available.every((id) => progress.glyphs[id]?.done);
+  const offered = offeredLetters(progress, available, checkedGlyphs);
+  const session = pickLetters(progress, offered);
+  const allDone = offered.every((id) => progress.glyphs[id]?.done);
   return {
     session,
     yellow: allDone ? undefined : session[0],

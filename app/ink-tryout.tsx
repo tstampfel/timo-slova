@@ -59,6 +59,7 @@ export default function InkTryoutScreen() {
   const [lastLine, setLastLine] = useState<string>();
   const [showSounds, setShowSounds] = useState(true);
   const tool = useRef<string>(undefined); // of the last touch that drew
+  useEffect(() => stop, []); // leaving the screen stops the voice
 
   const onTouches = (next: TouchReport) => {
     setReport(next);
