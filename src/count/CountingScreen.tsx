@@ -2,6 +2,8 @@ import { Canvas, Group, Path } from '@shopify/react-native-skia';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Confetti } from '../confetti/Confetti';
+import type { ConfettiSize } from '../engine/confetti';
 import { countedAll, pegCount, placeCog } from '../engine/counting';
 import { finishNumber } from '../storage/currentProgress';
 import { Timo } from '../timo/Timo';
@@ -17,10 +19,28 @@ import { bubbleText, countLines, sideText, titleText } from './texts';
 // Sizes and colours from docs/design/Brojevi.dc.html, on its 1280 x 800 screen.
 // The tablet's navigation bar covers the bottom 60, so everything that matters ends above 740.
 
-type Props = { value: number; onNext: () => void; onHome: () => void };
+const MIDDLE = { x: 836, y: 300 }; // of the card and the words
+// In the gaps around the card, the words, the board, Timo and his bubble, for one and two rows.
+const STARS = [
+  { x: 416, y: 90 },
+  { x: 416, y: 300 },
+  { x: 900, y: 46 },
+  { x: 1100, y: 46 },
+  { x: 1256, y: 200 },
+  { x: 1256, y: 400 },
+  { x: 640, y: 708 },
+  { x: 1000, y: 708 },
+];
+
+type Props = {
+  value: number;
+  confetti: ConfettiSize | null; // for when all cogs are on the board
+  onNext: () => void;
+  onHome: () => void;
+};
 
 /** `value` is 0-10. Mount it anew (with a key) for another number. */
-export function CountingScreen({ value, onNext, onHome }: Props) {
+export function CountingScreen({ value, confetti, onNext, onHome }: Props) {
   const [cogs, setCogs] = useState<number[]>([]);
   const placed = cogs.length;
   const counted = countedAll(cogs, value);
@@ -51,13 +71,23 @@ export function CountingScreen({ value, onNext, onHome }: Props) {
 
   const goesOn = counted && heard === placed;
 
+  // The screen may still be seen for a moment while it closes, but without confetti.
+  const [leaving, setLeaving] = useState(false);
+  const go = (away: () => void) => () => {
+    setLeaving(true);
+    away();
+  };
+
   return (
     <View style={styles.screen}>
       <View style={styles.floor} />
+      {counted && confetti && !leaving && (
+        <Confetti size={confetti} around={MIDDLE} stars={STARS} />
+      )}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Natrag na brojeve"
-        onPress={onHome}
+        onPress={go(onHome)}
         style={styles.home}
       >
         <Canvas style={styles.homeIcon} pointerEvents="none">
@@ -91,7 +121,7 @@ export function CountingScreen({ value, onNext, onHome }: Props) {
             </Text>
             {/* 0 has no task to take away, so its text stays. */}
             {(value === 0 || !goesOn) && <Text style={styles.sideText}>{sideText(value)}</Text>}
-            {goesOn && <NextButton onPress={onNext} style={styles.next} />}
+            {goesOn && <NextButton onPress={go(onNext)} style={styles.next} />}
           </View>
         </View>
         <Pegboard value={value} height={twoRows ? 244 : 164} cogs={cogs} onTap={place} />
