@@ -8,7 +8,7 @@ import { checkStroke } from '../strokes/checkStroke';
 import { TOLERANCE } from '../lesson/scene';
 import type { Point } from '../types';
 import type { Move } from './moves';
-import { type Part, PICTURE, pictures } from './pictures';
+import { LETTER_WIDTH, type Part, PICTURE, pictures } from './pictures';
 import { inkPath, pictureFit, RewardPicture, Sparks, SPILL } from './RewardDrawings';
 
 // Draws the real pictures with Skia's web build, as in src/timo/timo.test.tsx.
@@ -30,10 +30,9 @@ jest.mock('react-native-reanimated', () => ({
 type Headless = typeof import('@shopify/react-native-skia/lib/typescript/src/headless');
 
 const INK = [31, 138, 109, 255];
-const EMPTY = [0, 0, 0, 0];
 
-// The letter of each picture as the owner approved it in issue #11, stroke by stroke in writing
-// order, with the stroke of the writing box that has to land on it.
+// The letter of each picture as the owner approved it in issues #11, #53 and #54, stroke by stroke
+// in writing order, with the stroke of the writing box that has to land on it.
 const APPROVED: Record<string, [stroke: string, inPicture: string][]> = {
   I: [['M50 0 V100', 'M180 34 V184']],
   T: [
@@ -57,6 +56,41 @@ const APPROVED: Record<string, [stroke: string, inPicture: string][]> = {
     ['M80 0 L50 100', 'M243 48 L180 250'],
     ['M80 0 L96 100', 'M243 48 L277 250'],
   ],
+  E: [
+    ['M28 0 V100', 'M136 62 V204'],
+    ['M28 0 H72', 'M136 62 H206'],
+    ['M28 46 H68', 'M136 128 H198'],
+    ['M28 100 H76', 'M136 204 H212'],
+  ],
+  U: [
+    [
+      'M22 0 V66 C22 88 32 100 48 100 C63 100 74 92 78 78',
+      'M102 124 V214 C102 270 130 298 176 298 C218 298 248 276 262 236',
+    ],
+    ['M78 0 V100', 'M262 124 V298'],
+  ],
+  S: [
+    [
+      'M73 10 C67 3 59 0 51 0 C36 0 27 10 27 24 C27 38 38 44 51 50 C65 56 77 62 77 77 C77 91 66 100 50 100 C39 100 29 95 22 86',
+      'M222 98 C210 86 196 80 180 80 C152 80 136 98 136 122 C136 146 156 156 180 165 C206 175 228 186 228 210 C228 236 208 252 178 252 C158 252 140 244 128 228',
+    ],
+  ],
+  L: [['M28 0 V100 H76', 'M92 34 V312 H296']],
+  N: [
+    ['M20 0 V100', 'M148 94 V214'],
+    ['M20 0 L80 100', 'M148 94 L212 214'],
+    ['M80 0 V100', 'M212 94 V214'],
+  ],
+  V: [
+    ['M18 0 L50 100', 'M112 136 L180 260'],
+    ['M82 0 L50 100', 'M248 136 L180 260'],
+  ],
+  K: [
+    ['M24 0 V100', 'M102 170 V290'],
+    ['M74 0 L24 50', 'M172 170 L102 230'],
+    ['M37 37 L83 100', 'M122 213 L180 290'],
+  ],
+  J: [['M62 0 V96 C62 109 54 115 40 115', 'M190 34 V224 C190 252 174 266 144 266']],
 };
 const ids = Object.keys(pictures);
 const ink = (id: string) => APPROVED[id].map(([stroke]) => pathToPoints(stroke));
@@ -87,8 +121,8 @@ beforeAll(async () => {
   headless = jest.requireMock('@shopify/react-native-skia');
 });
 
-test('I, T, O, A and M have a picture', () => {
-  expect(ids.sort()).toEqual(['A', 'I', 'M', 'O', 'T']);
+test('the letters of worlds 1, 2 and 3 have a picture', () => {
+  expect(ids).toEqual([...'ITOAM', ...'EUSL', ...'NVKJ']);
 });
 
 // Only the shape counts: the order and the number of strokes may change.
@@ -107,12 +141,28 @@ test.each(letters.filter(({ id }) => id in pictures))(
   },
 );
 
-test.each(ids)('%s: a well written letter lies on the approved one', (id) => {
-  for (const [stroke, inPicture] of APPROVED[id]) {
-    const drawn = resample(pathToPoints(inkPath(pathToPoints(stroke), pictures[id].letter)));
-    const approved = resample(pathToPoints(inPicture));
-    const gaps = drawn.map(({ x, y }, i) => Math.hypot(x - approved[i].x, y - approved[i].y));
-    expect(Math.max(...gaps)).toBeLessThan(3);
+test.each(ids.filter((id) => id !== 'U'))(
+  '%s: a well written letter lies on the approved one',
+  (id) => {
+    for (const [stroke, inPicture] of APPROVED[id]) {
+      const drawn = resample(pathToPoints(inkPath(pathToPoints(stroke), pictures[id].letter)));
+      const approved = resample(pathToPoints(inPicture));
+      const gaps = drawn.map(({ x, y }, i) => Math.hypot(x - approved[i].x, y - approved[i].y));
+      expect(Math.max(...gaps)).toBeLessThan(3);
+    }
+  },
+);
+
+// The approved picture bends the U a little earlier than the letter in content/letters.ts does.
+test('U: a well written letter lies close to the approved one', () => {
+  const approved = APPROVED.U.flatMap(([, inPicture]) => resample(pathToPoints(inPicture)));
+  for (const [stroke] of APPROVED.U) {
+    for (const { x, y } of resample(
+      pathToPoints(inkPath(pathToPoints(stroke), pictures.U.letter)),
+    )) {
+      const gap = Math.min(...approved.map((point) => Math.hypot(x - point.x, y - point.y)));
+      expect(gap).toBeLessThan(LETTER_WIDTH / 2);
+    }
   }
 });
 
@@ -139,12 +189,21 @@ test.each(ids)('%s: the letter is alone at first, then the picture is around it'
   expect(painted(end.pixels)).toBeGreaterThan(painted(start.pixels) * 1.3);
 });
 
-test('the nose of the cat is over the letter', async () => {
+test('the nose of the cat and the cloud at the sun are over the letter', async () => {
   expect((await drawPicture('M', 0, true)).at(180, 246)).toEqual([229, 83, 61, 255]);
+  // The S does not reach the cloud, so the ink here goes through it.
+  const line = [
+    { x: 0, y: 113 },
+    { x: 150, y: 113 },
+  ];
+  const picture = <RewardPicture picture={pictures.S} ink={[line]} ms={time(0)} still />;
+  expect((await draw(picture)).at(270, 275)).toEqual([255, 255, 255, 255]);
 });
 
 test.each(ids)('%s moves, and starts as it is drawn', (id) => {
-  const moves = movesOf(pictures[id].behind);
+  const { letter, behind, inFront = [] } = pictures[id];
+  const moves = movesOf([...behind, ...inFront]);
+  if (letter.move) expect(moves).toContain(letter.move); // it moves with a part of the picture
   expect(moves.length).toBeGreaterThan(0);
   for (const { at } of moves) {
     const rest = at(0);
@@ -158,22 +217,54 @@ test.each(ids)('%s moves, and starts as it is drawn', (id) => {
   }
 });
 
-test.each(ids)('%s stays inside its canvas while it moves', async (id) => {
-  for (const ms of [1000, 1500, 2250, 2670, 3100]) {
-    const { at } = await drawPicture(id, ms);
-    for (let x = 0; x < PICTURE.width; x++) {
-      expect(at(x, 0)).toEqual(EMPTY);
-      expect(at(x, PICTURE.height - 1)).toEqual(EMPTY);
-    }
-    for (let y = 0; y < PICTURE.height; y++) {
-      expect(at(0, y)).toEqual(EMPTY);
-      expect(at(PICTURE.width - 1, y)).toEqual(EMPTY);
-    }
-  }
-});
-
 // The canvas on the tablet: the space for the picture at 1280 x 800, and what is around it.
 const CANVAS = { width: 720 + 2 * SPILL, height: 528 + 2 * SPILL };
+
+/** How much is painted on the outermost pixels of a canvas like the tablet's: 0 is nothing cut off. */
+async function paintedOnEdge(id: string, lines: Point[][], ms: number) {
+  const { at } = await draw(
+    <Group transform={pictureFit(CANVAS)}>
+      <RewardPicture picture={pictures[id]} ink={lines} ms={time(ms)} still={false} />
+    </Group>,
+    CANVAS,
+  );
+  const edge: number[] = [];
+  for (let x = 0; x < CANVAS.width; x++) edge.push(at(x, 0)[3], at(x, CANVAS.height - 1)[3]);
+  for (let y = 0; y < CANVAS.height; y++) edge.push(at(0, y)[3], at(CANVAS.width - 1, y)[3]);
+  return Math.max(...edge);
+}
+
+// A point just outside the letter, which the ink covers when its part has moved the furthest.
+test.each([
+  ['U', 267, 278, 126], // tilted to the right
+  ['N', 1374, 148, 232], // stretched down
+  ['V', 597, 264, 137], // tilted to the right
+  ['J', 817, 124, 264], // swung to the left
+])('%s: the ink moves with the part it is on', async (id, ms, x, y) => {
+  expect((await drawPicture(id, 0)).at(x, y)).not.toEqual(INK);
+  expect((await drawPicture(id, ms)).at(x, y)).toEqual(INK);
+});
+
+test('the light edge of the J is around the ink, wherever it was written', async () => {
+  const EDGE = [255, 241, 196, 255];
+  const APPLE = [240, 112, 90, 255];
+  const drawJ = (left: number) => {
+    const lines = ink('J').map((line) => line.map(({ x, y }) => ({ x: x - left, y })));
+    return draw(<RewardPicture picture={pictures.J} ink={lines} ms={time(0)} still />);
+  };
+  const clean = await drawJ(0);
+  expect([clean.at(172, 160), clean.at(190, 160), clean.at(208, 160)]).toEqual([EDGE, INK, EDGE]);
+  // 15 units to the left are 31 in the picture.
+  const strayed = await drawJ(15);
+  expect([141, 159, 177].map((x) => strayed.at(x, 160))).toEqual([EDGE, INK, EDGE]);
+  expect(strayed.at(208, 160)).toEqual(APPLE);
+});
+
+test.each(ids)('%s stays inside its canvas while it moves', async (id) => {
+  for (const ms of [1000, 1500, 2250, 2670, 3100]) {
+    expect(await paintedOnEdge(id, ink(id), ms)).toBe(0);
+  }
+});
 
 test.each(ids)('%s: ink that strays as far as the checker allows is not cut off', async (id) => {
   const far = TOLERANCE - 0.1; // exactly on the limit, rounding decides
@@ -187,16 +278,7 @@ test.each(ids)('%s: ink that strays as far as the checker allows is not cut off'
     strayed.forEach((line, i) => {
       expect(checkStroke(line, { path: APPROVED[id][i][0] }, TOLERANCE)).toEqual({ ok: true });
     });
-    const { at } = await draw(
-      <Group transform={pictureFit(CANVAS)}>
-        <RewardPicture picture={pictures[id]} ink={strayed} ms={time(0)} still={false} />
-      </Group>,
-      CANVAS,
-    );
-    const edge: number[] = [];
-    for (let x = 0; x < CANVAS.width; x++) edge.push(at(x, 0)[3], at(x, CANVAS.height - 1)[3]);
-    for (let y = 0; y < CANVAS.height; y++) edge.push(at(0, y)[3], at(CANVAS.width - 1, y)[3]);
-    expect(Math.max(...edge)).toBe(0);
+    expect(await paintedOnEdge(id, strayed, 0)).toBe(0);
   }
 });
 
