@@ -68,7 +68,7 @@ export function isDone(progress: Progress, glyph: string): boolean {
   return progress.glyphs[glyph]?.done ?? false;
 }
 
-function history(progress: Progress, glyphs: string[]) {
+export function history(progress: Progress, glyphs: string[]) {
   const seen = glyphs.flatMap((glyph) => progress.glyphs[glyph] ?? []);
   return {
     hard: seen.some(({ missesPerStroke }) => missesPerStroke.some((n) => n >= HARD_MISSES)),
