@@ -6,7 +6,7 @@ import { digits } from '../../content/numbers';
 import { TOLERANCE } from '../lesson/scene';
 import { inkAtLimits } from '../strokes/limits';
 import { pathToPoints } from '../strokes/path';
-import type { Point, Stroke } from '../types';
+import type { Glyph, Point, Stroke } from '../types';
 import { BOARD } from './layout';
 import { ROW_INK } from './MovingDigit';
 import { NumberRow } from './NumberRow';
@@ -71,11 +71,11 @@ test('the digit starts at the writing square', () => {
 
 describe('the digit in the gap', () => {
   /** The ink on the screen, from the middle of the place, and how big the writing square is there. */
-  async function landed(place: number, lines: Point[][]) {
+  async function landed(place: number, digit: Glyph, lines: Point[][]) {
     const { board, tiles } = await render(0);
     const { style } = tiles[place];
     expect(style.position).toBe('absolute'); // from the inner edge of the border
-    const { left, top, side } = inGap(place, lines);
+    const { left, top, side } = inGap(place, digit, lines);
     const middleX = BOARD.left + board.borderWidth + style.left + style.width / 2;
     const middleY = BOARD.top + board.borderWidth + style.top + style.height / 2;
     const ink = lines.flat().map(({ x, y }) => ({
@@ -93,32 +93,27 @@ describe('the digit in the gap', () => {
 
   test('is in the middle of every place, in its normal size', async () => {
     for (const place of ROW.keys()) {
-      const { ink, side } = await landed(place, exact(digits[5].strokes));
+      const { ink, side } = await landed(place, digits[5], exact(digits[5].strokes));
       const [left, right, top, bottom] = box(ink);
       expect(left + right).toBeCloseTo(0);
       expect(top + bottom).toBeCloseTo(0);
-      expect(side).toBe(74);
+      expect(side).toBeCloseTo(74);
     }
   });
 
-  test.each(digits)('$id lands there from any part of the card', async ({ strokes }) => {
-    const normal = await landed(2, exact(strokes));
-    const aside = await landed(
-      2,
-      exact(strokes, ({ x, y }) => ({ x: x + 35, y: y - 20 })),
-    );
-    aside.ink.forEach(({ x, y }, i) => {
-      expect(x).toBeCloseTo(normal.ink[i].x);
-      expect(y).toBeCloseTo(normal.ink[i].y);
-    });
-    const small = await landed(
-      2,
-      exact(strokes, ({ x, y }) => ({ x: x * 0.6, y: y * 0.6 })),
-    );
-    expect(small.side).toBe(74); // as small as the child wrote it
-    const [left, right, top, bottom] = box(small.ink);
-    expect(left + right).toBeCloseTo(0);
-    expect(top + bottom).toBeCloseTo(0);
+  test.each(digits)('$id lands there from any part of the card, in one size', async (digit) => {
+    const normal = await landed(2, digit, exact(digit.strokes));
+    for (const change of [
+      ({ x, y }: Point) => ({ x: x + 35, y: y - 20 }),
+      ({ x, y }: Point) => ({ x: x * 0.6, y: y * 0.6 }),
+      ({ x, y }: Point) => ({ x: x * 1.3, y: y * 1.3 }),
+    ]) {
+      const { ink } = await landed(2, digit, exact(digit.strokes, change));
+      ink.forEach(({ x, y }, i) => {
+        expect(x).toBeCloseTo(normal.ink[i].x);
+        expect(y).toBeCloseTo(normal.ink[i].y);
+      });
+    }
   });
 
   test.each(digits)('$id stays inside the border, as big as the check allows', async (digit) => {
@@ -128,7 +123,7 @@ describe('the digit in the gap', () => {
     const written = inkAtLimits(digit.strokes, TOLERANCE);
     expect(written.length).toBeGreaterThanOrEqual(10);
     for (const lines of written) {
-      const outside = (await landed(2, lines)).ink.filter(({ x, y }) => {
+      const outside = (await landed(2, digit, lines)).ink.filter(({ x, y }) => {
         const [across, down] = [x, y].map((at) => Math.max(Math.abs(at) - (half - corner), 0));
         return Math.hypot(across, down) + ROW_INK / 2 > corner;
       });

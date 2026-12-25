@@ -55,7 +55,7 @@ export type Picture = {
    * Where the letter goes: the writing box, 0-100, is stretched over this. The child's own ink is
    * drawn here, so there is no letter among the parts. With `move` it moves like the part it is on.
    * `edge` is a wider line under the ink. `fill` is the colour inside the lines of the ink. Both
-   * follow the ink, because a fixed shape would show as a second letter when the ink strays.
+   * follow the ink, because a fixed shape would show as a second letter beside the ink.
    * `ownPlace` is for strokes that are further from the rest of the letter than on the card, by
    * their number in content/letters.ts: a mark, or the second letter of two.
    */
