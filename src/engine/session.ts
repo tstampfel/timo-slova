@@ -2,16 +2,18 @@ import type { NumberLesson, Progress, Word } from '../types';
 
 // The rules are described under "What a session contains" in docs/ARCHITECTURE.md.
 
-export const LETTER_ORDER = [
-  ...['I', 'T', 'A', 'M', 'O'],
-  ...['E', 'U', 'S', 'L'],
-  ...['N', 'V', 'K', 'J'],
-  ...['R', 'P', 'D', 'B'],
-  ...['Z', 'G', 'C', 'H', 'F'],
-  ...['Č', 'Ć', 'Š', 'Ž', 'Đ'],
-  ...['LJ', 'NJ', 'DŽ'],
+export const LETTER_WORLDS = [
+  ['I', 'T', 'A', 'M', 'O'],
+  ['E', 'U', 'S', 'L'],
+  ['N', 'V', 'K', 'J'],
+  ['R', 'P', 'D', 'B'],
+  ['Z', 'G', 'C', 'H', 'F'],
+  ['Č', 'Ć', 'Š', 'Ž', 'Đ'],
+  ['LJ', 'NJ', 'DŽ'],
 ];
-const NUMBER_ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 10];
+export const LETTER_ORDER = LETTER_WORLDS.flat();
+export const NUMBER_STAGES = [[1, 2, 3, 4, 5], [6, 7, 8, 9, 0], [10]];
+const NUMBER_ORDER = NUMBER_STAGES.flat();
 const HARD_MISSES = 4;
 
 type Item<Id> = { id: Id; done: boolean; hard: boolean; lastSeen: number };
@@ -59,7 +61,7 @@ function pick<Id>(items: Item<Id>[]): Id[] {
   return order.slice(0, 2).map(({ id }) => id);
 }
 
-function isDone(progress: Progress, glyph: string): boolean {
+export function isDone(progress: Progress, glyph: string): boolean {
   return progress.glyphs[glyph]?.done ?? false;
 }
 
