@@ -4,7 +4,7 @@ import type { SharedValue } from 'react-native-reanimated';
 
 import { words } from '../../content/words';
 import { SceneDrawing } from './SceneDrawing';
-import { RIDE, rideAt, SCENE, scenes } from './scenes';
+import { RIDE, rideAt, SCENE, scenes, SHOT } from './scenes';
 
 // Draws the real scenes with Skia's web build, as in src/reward/RewardDrawings.test.tsx.
 jest.mock('@shopify/react-native-skia', () =>
@@ -66,6 +66,22 @@ test.each<[string, string, [number, number], number[]]>([
   ['AUTO', 'the door', [180, 160], RED],
   ['AUTO', 'the window', [180, 80], [191, 228, 242, 255]],
   ['AUTO', 'the road', [10, 235], [143, 166, 181, 255]],
+  ['MAMUT', 'the body', [300, 100], [168, 112, 58, 255]],
+  ['MAMUT', 'the hair on the head', [134, 20], [110, 69, 32, 255]],
+  ['MAMUT', 'the end of the trunk', [70, 188], [168, 112, 58, 255]],
+  ['MAMUT', 'the tusk', [118, 150], [255, 241, 196, 255]],
+  ['SAT', 'the edge of the clock', [132, 116], RED],
+  ['SAT', 'the long hand', [210, 90], [18, 48, 74, 255]],
+  ['SAT', 'the left bell', [135, 38], YELLOW],
+  ['LIST', 'the leaf', [90, 100], [244, 129, 61, 255]],
+  ['LIST', 'the crown of the tree', [342, 64], RED],
+  ['LIST', 'the trunk', [340, 180], [138, 90, 43, 255]],
+  ['JAJE', 'the head of the chick', [210, 60], [255, 214, 92, 255]],
+  ['JAJE', 'the egg', [190, 150], [255, 247, 230, 255]],
+  ['JAJE', 'the edge of the egg, in front of the chick', [187, 118], [255, 247, 230, 255]],
+  ['GOL', 'the ball', [234, 150], [255, 255, 255, 255]],
+  ['GOL', 'the middle of the ball', [214, 172], [52, 73, 90, 255]],
+  ['GOL', 'the net', [104, 100], [169, 188, 200, 255]],
   ['SLON', 'the body', [300, 100], [169, 188, 200, 255]],
   ['SLON', 'the ear', [195, 95], [195, 208, 216, 255]],
   ['SLON', 'the trunk', [70, 175], [169, 188, 200, 255]],
@@ -191,8 +207,9 @@ const every40 = (length: number) => Array.from({ length: length / 40 }, (_, i) =
 
 test.each(ids)('nothing of %s is cut at the edge while it moves', async (id) => {
   const past = await outside(id, every40(5000));
-  // These leave on the right and come in on the left. Only while they rest they are all there.
-  if (['TIMO', 'AUTO', 'VLAK', 'AVION'].includes(id)) Object.assign(past, { left: 0, right: 0 });
+  // These leave at one side and come in on the left. Only while they rest they are all there.
+  if (['TIMO', 'AUTO', 'VLAK', 'AVION', 'GOL'].includes(id))
+    Object.assign(past, { left: 0, right: 0 });
   expect(past).toEqual({ left: 0, right: 0, top: 0, bottom: 0 });
 });
 
@@ -254,18 +271,46 @@ test('the wheels turn while the car moves', async () => {
   expect(await hub(ms, 126 + rideAt(ms))).not.toEqual(await hub(0, 126));
 });
 
-test.each(['KIT', 'AUTO', 'KRAVA', 'PAS', 'MEDO', 'RIBA', 'ROBOT', 'ZEC', 'OVCA', 'MAČAK', 'MIŠ'])(
-  'the ground, the road or the sea of %s stays where it is',
-  async (id) => {
-    const [first, ...later] = await Promise.all(
-      [0, 700, 1200, 1900, 3000].map((ms) => draw(id, ms)),
-    );
-    const bottom = 226 * SCENE.width * 4;
-    for (const { pixels } of later) {
-      expect(Buffer.compare(pixels.slice(bottom), first.pixels.slice(bottom))).toBe(0);
-    }
-  },
-);
+const standing =
+  'KIT AUTO MAMUT SAT LIST JAJE KRAVA PAS MEDO RIBA ROBOT GOL ZEC OVCA MAČAK MIŠ'.split(' ');
+test.each(standing)('the ground, the road or the sea of %s stays where it is', async (id) => {
+  const [first, ...later] = await Promise.all([0, 700, 1200, 1900, 3000].map((ms) => draw(id, ms)));
+  const bottom = 226 * SCENE.width * 4;
+  for (const { pixels } of later) {
+    expect(Buffer.compare(pixels.slice(bottom), first.pixels.slice(bottom))).toBe(0);
+  }
+});
+
+test('the long hand of the clock goes around once and stays at 12', async () => {
+  const HAND = [18, 48, 74, 255];
+  const quarter = await draw('SAT', 1000); // between two shakes
+  expect(quarter.at(236, 116)).toEqual(HAND);
+  expect(quarter.at(210, 90)).toEqual([255, 255, 255, 255]);
+  const [drawn, later] = [await draw('SAT', 0), await draw('SAT', 17_000)];
+  expect(Buffer.compare(later.pixels, drawn.pixels)).toBe(0);
+});
+
+test('the chick ducks behind the egg and comes up again', async () => {
+  const [drawn, down, up] = await Promise.all([0, 1200, 3000].map((ms) => draw('JAJE', ms)));
+  expect(down.at(160, 80)[3]).toBe(0); // its head was here
+  const egg = 130 * SCENE.width * 4;
+  expect(Buffer.compare(down.pixels.slice(egg), drawn.pixels.slice(egg))).toBe(0);
+  expect(Buffer.compare(up.pixels, drawn.pixels)).toBe(0);
+});
+
+test('the ball rolls out on the left and into the goal again, then the net shakes', async () => {
+  const drawn = await draw('GOL', 0);
+  const ball = [52, 73, 90, 255];
+  expect(drawn.at(214, 172)).toEqual(ball);
+  expect((await draw('GOL', SHOT.kick)).at(214, 172)).not.toEqual(ball); // it is out
+  expect((await draw('GOL', SHOT.kick + 500)).at(214, 172)).not.toEqual(ball); // on its way
+  const net = await draw('GOL', SHOT.goal + 50);
+  expect(net.at(214, 172)).toEqual(ball);
+  expect(net.at(104, 100)).not.toEqual(drawn.at(104, 100));
+  for (const ms of [SHOT.goal + SHOT.shake, 60_000]) {
+    expect(Buffer.compare((await draw('GOL', ms)).pixels, drawn.pixels)).toBe(0);
+  }
+});
 
 test('the clouds slide to the left and come in again on the right', async () => {
   const left = async (ms: number) => (await across('AVION', ms, 190, [255, 255, 255, 255])).first;

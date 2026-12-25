@@ -91,10 +91,10 @@ Numbers follow the same rules, separately from letters and without a word. A num
 | World | Letters | Example words |
 | --- | --- | --- |
 | 1 | I T A M O | MAMA, TATA, TIMO, ATOM |
-| 2 | E U S L | AUTO, STOL, SOL, METLA |
-| 3 | N V K J | SLON, LAV, AVION, KIT, VUK, VLAK, SOVA, JAJE |
+| 2 | E U S L | AUTO, MAMUT, SAT, LIST, STOL, SOL, METLA |
+| 3 | N V K J | SLON, LAV, AVION, KIT, VUK, VLAK, JAJE, SOVA |
 | 4 | R P D B | KRAVA, PAS, MEDO, RIBA, ROBOT, PATKA, BROD |
-| 5 | Z G C H F | ZEC, OVCA, ZMAJ, KRUH, CVIJET |
+| 5 | Z G C H F | GOL, ZEC, OVCA, ZMAJ, KRUH, CVIJET |
 | 6 | Č Ć Š Ž Đ | MAČAK, MIŠ, ŽABA, KUĆA, ĐAK |
 | 7 | LJ NJ DŽ | KONJ, DŽEP, LJULJAČKA |
 
