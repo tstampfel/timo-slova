@@ -2,6 +2,7 @@
 import { Circle, DashPathEffect, Group, Path, type SkSize } from '@shopify/react-native-skia';
 import { type SharedValue, useDerivedValue } from 'react-native-reanimated';
 
+import { scaleToFit } from '../strokes/shrink';
 import type { Point } from '../types';
 import type { Move } from './moves';
 import { LETTER_WIDTH, type Part, type Picture, PICTURE, type Place, type Shape } from './pictures';
@@ -14,6 +15,9 @@ const GROW_MS = 500;
 
 /** How far the canvas goes past the space for the picture on every side, for ink that strays. */
 export const SPILL = 88;
+
+/** The ink, with its width, stays in here. Then no move of a letter takes it off the canvas. */
+export const ROOM = { left: -40, right: 400, top: -12, bottom: 342 };
 
 /** Puts the box of PICTURE in the middle of a canvas of this size. */
 export function pictureFit({ width, height }: SkSize) {
@@ -44,7 +48,8 @@ export function RewardPicture({ picture, ink, ms, still }: PictureProps) {
   // It widens as the picture grows, so at first the letter is alone.
   const edgeWidth = useDerivedValue(() => (letter.edge?.width ?? 0) * size.get());
   const origin = { x: PICTURE.width / 2, y: PICTURE.height / 2 };
-  const path = ink.map((line, i) => inkPath(line, placeOf(letter, i))).join(' ');
+  const shrink = shrinkOf(letter, ink);
+  const path = ink.map((line, i) => inkPath(line, shrink(placeOf(letter, i)))).join(' ');
   const written = (
     <>
       {letter.fill && <Path path={path} color={letter.fill} opacity={size} />}
@@ -76,6 +81,37 @@ export function RewardPicture({ picture, ink, ms, still }: PictureProps) {
 /** Where a stroke of the letter goes. The ink has one line for every stroke, in the same order. */
 export function placeOf(letter: Picture['letter'], stroke: number): Place {
   return letter.ownPlace?.[stroke] ?? letter;
+}
+
+/**
+ * A letter that was written far to the side, or big, is made smaller around its own middle until it
+ * is in ROOM. All strokes shrink together, so they keep their places to each other.
+ */
+export function shrinkOf(letter: Picture['letter'], ink: Point[][]): (place: Place) => Place {
+  const middle = { x: letter.x + letter.width / 2, y: letter.y + letter.height / 2 };
+  const half = Math.max(LETTER_WIDTH, letter.edge?.width ?? 0) / 2;
+  const points = ink.flatMap((line, i) => {
+    const place = placeOf(letter, i);
+    return line.map(({ x, y }) => ({
+      x: place.x + (x * place.width) / 100,
+      y: place.y + (y * place.height) / 100,
+    }));
+  });
+  const scale = scaleToFit(
+    points,
+    middle,
+    (x, y) =>
+      middle.x + x >= ROOM.left + half &&
+      middle.x + x <= ROOM.right - half &&
+      middle.y + y >= ROOM.top + half &&
+      middle.y + y <= ROOM.bottom - half,
+  );
+  return ({ x, y, width, height }) => ({
+    x: middle.x + (x - middle.x) * scale,
+    y: middle.y + (y - middle.y) * scale,
+    width: width * scale,
+    height: height * scale,
+  });
 }
 
 /** Rounded like the ink on the writing card, but a real corner, such as in L, stays sharp. */

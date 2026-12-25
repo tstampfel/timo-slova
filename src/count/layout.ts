@@ -2,6 +2,7 @@ import { pathToPoints } from '../strokes/path';
 import type { Glyph, Point } from '../types';
 
 const GAP = 24; // between two digits, in units of the writing box
+const CARD_LEFT = -38; // the farthest that ink may go to the left on the card, with its width
 
 /** How far to move each digit to the right, so that together they are centred around x = 0. */
 export function sideBySide(glyphs: Glyph[]): number[] {
@@ -21,11 +22,22 @@ export function sideBySide(glyphs: Glyph[]): number[] {
   });
 }
 
-/** Moves finished ink to the left, to stand beside a glyph that is written in the box. */
+/**
+ * Moves finished ink to the left, to stand beside a glyph that is written in the box. Ink that is too
+ * wide for the card there is made smaller as a whole.
+ */
 export function leftOf({ strokes }: Glyph, ink: Point[][]): Point[][] {
   const left = Math.min(...strokes.flatMap(({ path }) => pathToPoints(path).map(({ x }) => x)));
-  const right = Math.max(...ink.flat().map(({ x }) => x));
-  return ink.map((line) => line.map(({ x, y }) => ({ x: x + left - GAP - right, y })));
+  const [xs, ys] = [ink.flat().map(({ x }) => x), ink.flat().map(({ y }) => y)];
+  const right = Math.max(...xs);
+  const middle = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const scale = Math.min(1, (left - GAP - CARD_LEFT) / (right - Math.min(...xs)));
+  return ink.map((line) =>
+    line.map(({ x, y }) => ({
+      x: left - GAP + (x - right) * scale,
+      y: middle + (y - middle) * scale,
+    })),
+  );
 }
 
 /** Where the board of a game is on the 1280 x 800 screen. The card has the same sides. */

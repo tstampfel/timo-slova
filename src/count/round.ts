@@ -3,7 +3,7 @@
 import { digits } from '../../content/numbers';
 import { next, startLesson } from '../engine/lesson';
 import { TOLERANCE } from '../lesson/scene';
-import { checkStroke } from '../strokes/checkStroke';
+import { checkFree, HOME, type Place, placeStroke } from '../strokes/free';
 import { pathToPoints } from '../strokes/path';
 import type { Glyph, LessonState, Point } from '../types';
 import type { Task } from './tasks';
@@ -15,6 +15,7 @@ export type Round = {
   lesson: LessonState; // only the last lesson step, alone
   shown: LessonState; // what the card shows: behind `lesson` until they have drawn together
   lines: Point[][]; // accepted strokes
+  places: Place[]; // where the digit may be, the last good stroke at the first
   phase: 'write' | 'count' | Drawing | 'move' | 'done';
   counted: number[]; // the numbers that Timo says in the count phase
   lit: number; // how many of them he has said, with the one he is saying
@@ -38,7 +39,7 @@ export function startRound(task: Task): Round {
   const lesson = startLesson(glyph, 'alone');
   return {
     ...{ task, value, glyph, lesson, shown: lesson, lines: [], helped: false, inRow: false },
-    ...{ phase: 'write', counted: hint, lit: 0, afterCount: 'write', say: [ask] },
+    ...{ places: [HOME], phase: 'write', counted: hint, lit: 0, afterCount: 'write', say: [ask] },
   };
 }
 
@@ -63,9 +64,9 @@ export function nextRound(round: Round, event: RoundEvent): Round {
 
 function afterLine(round: Round, line: Point[]): Round {
   const { glyph, lesson } = round;
-  const result = checkStroke(line, glyph.strokes[lesson.stroke], TOLERANCE);
+  const { result, places } = checkFree(line, glyph.strokes, lesson.stroke, round.places, TOLERANCE);
   const { state, reaction } = next(lesson, { type: 'STROKE', result });
-  if (result.ok) return accept({ ...round, lesson: state, say: reaction.say ?? [] }, line);
+  if (result.ok) return accept({ ...round, places, lesson: state, say: reaction.say ?? [] }, line);
 
   const { drawTogether, replayStroke } = reaction;
   return {
@@ -91,11 +92,11 @@ function tryAgain(round: Round): Round {
 
 /** The stroke they drew together counts as written. The engine has already moved on. */
 function afterTogether(round: Round): Round {
-  const { glyph, shown } = round;
+  const { glyph, shown, places } = round;
   // The next line, if there is one, is written alone again.
   return accept(
     { ...round, helped: true, say: ['one-more'] },
-    pathToPoints(glyph.strokes[shown.stroke].path),
+    pathToPoints(placeStroke(glyph.strokes[shown.stroke], places[0]).path),
   );
 }
 

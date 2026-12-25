@@ -219,8 +219,25 @@ In `say`, the reserved ID `glyph-sound` stands for the sound of the current glyp
 
 - Resample the pen line to 32 evenly spaced points and compare with the expected stroke.
 - Check start, direction, shape and coverage. Order is implicit: only the next stroke is expected.
+- Writing alone (Sam, magic words, games), the start and the size are free: see below.
 - After 2 misses Timo shows the stroke again. After 4 they draw it together and move on; the glyph is then hard: see "What a session contains".
 - One pointer draws. While a pen is in use, touches are ignored. A short lift mid-stroke is joined.
+
+### Writing alone
+
+Without the dot, in Sam, the magic words and the games, the result should look like the letter: it does not matter exactly where it starts or how big it is. The number, order and direction of the strokes stay. Prati and Pomozi compare with the fixed place on the lines. See `src/strokes/free.ts`.
+
+- The first stroke of a glyph is moved and scaled back to the model, box to box, and then checked by the rules above. It is moved by the middle of the box. The size is the longer side of the drawn box / the longer side of the model box.
+- A size below 0.6 or above 1.4, or a middle more than 40 units away, is a miss.
+- A box that is too thin is a miss: at the size of the model, its shorter side is less than half of the model's and more than the tolerance too small. So an L needs about half of its foot.
+- A closed stroke (O, 0, 8) may start anywhere: the model is turned to begin at its point nearest to the pen. Where the 8 crosses itself the child may go on along either part. The direction still counts.
+- What is right at the normal place is never refused, as in Prati and Pomozi.
+- The first stroke finds up to three places (`Place`, a move and a size) where the letter may be: the one of its own box; the same middle in the normal size, because a child often makes one line too short or too long; and the normal place. The last two count only if the first stroke fits them too.
+- Every other stroke is good if it fits any of these places, each stroke by itself. Each letter of a word and each digit has its own places.
+- The other strokes and their dots must lie on the card, so a place is made smaller and moved back until they do. If the first stroke no longer fits there, it is a miss.
+- The dot, the arrow, the replay and "draw together" are at the place that the last good stroke fitted. After a miss on the first stroke they are at the normal place, but the check stays free. A first stroke drawn together sets the normal place.
+- The ink of the child is never moved or straightened. Where it is shown again, ink that would be cut off is made smaller as a whole: in the reward picture (`shrinkOf`), on the small cards of a word (`LetterCard`) and as the finished 1 beside the 0 of a 10 (`leftOf`). In "Koji nedostaje?" the digit lands in the middle of its gap, wherever it was written on the card, and gets smaller only if it is too big for the gap (`inGap`).
+- Known and accepted: a slanted I passes, up to about 20 degrees, as before. A J passes for an I too, because its box is thinner than that of a slanted I.
 
 ## Voice
 
