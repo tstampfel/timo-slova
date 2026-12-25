@@ -50,6 +50,13 @@ test('progress saved before there were words still loads', async () => {
   expect(await AsyncStorage.getItem('progress-damaged')).toBeNull();
 });
 
+test('a letter that had more lines when it was saved stays finished', async () => {
+  const U = { done: true, missesPerStroke: [0, 3], lastSeen: '2030-01-02T10:00:00.000Z' }; // now 1
+  await store({ ...saved, glyphs: { U } });
+  expect((await loadProgress()).glyphs.U).toEqual(U);
+  expect(await AsyncStorage.getItem('progress-damaged')).toBeNull();
+});
+
 test.each<[string, unknown]>([
   ['broken JSON', '{"version":1,'],
   ['null', null],

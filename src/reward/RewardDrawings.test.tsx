@@ -40,8 +40,8 @@ type Headless = typeof import('@shopify/react-native-skia/lib/typescript/src/hea
 
 const INK = [31, 138, 109, 255];
 
-// The letter of each picture as the owner approved it in issues #11, #53, #54, #78 and #79, stroke by
-// stroke in writing order, with the stroke of the writing box that has to land on it.
+// The letter of each picture as the owner approved it in issues #11, #53, #54, #78, #79 and #132, stroke
+// by stroke in writing order, with the stroke of the writing box that has to land on it.
 const APPROVED: Record<string, [stroke: string, inPicture: string][]> = {
   I: [['M50 0 V100', 'M180 34 V184']],
   T: [
@@ -73,10 +73,9 @@ const APPROVED: Record<string, [stroke: string, inPicture: string][]> = {
   ],
   U: [
     [
-      'M22 0 V66 C22 88 32 100 48 100 C63 100 74 92 78 78',
-      'M102 124 V214 C102 270 130 298 176 298 C218 298 248 276 262 236',
+      'M22 0 V62 C22 88 34 100 50 100 C66 100 78 88 78 62 V0',
+      'M102 124 V232 C102 277 136 298 182 298 C228 298 262 277 262 232 V124',
     ],
-    ['M78 0 V100', 'M262 124 V298'],
   ],
   S: [
     [
@@ -269,29 +268,13 @@ test.each(letters.filter(({ id }) => id in pictures))(
   },
 );
 
-test.each(ids.filter((id) => id !== 'U'))(
-  '%s: a well written letter lies on the approved one',
-  (id) => {
-    for (const [i, [stroke, inPicture]] of APPROVED[id].entries()) {
-      const place = placeOf(pictures[id].letter, i);
-      const drawn = resample(pathToPoints(inkPath(pathToPoints(stroke), place)));
-      const approved = resample(pathToPoints(inPicture));
-      const gaps = drawn.map(({ x, y }, i) => Math.hypot(x - approved[i].x, y - approved[i].y));
-      expect(Math.max(...gaps)).toBeLessThan(FURTHER[id] ?? 3);
-    }
-  },
-);
-
-// The approved picture bends the U a little earlier than the letter in content/letters.ts does.
-test('U: a well written letter lies close to the approved one', () => {
-  const approved = APPROVED.U.flatMap(([, inPicture]) => resample(pathToPoints(inPicture)));
-  for (const [stroke] of APPROVED.U) {
-    for (const { x, y } of resample(
-      pathToPoints(inkPath(pathToPoints(stroke), pictures.U.letter)),
-    )) {
-      const gap = Math.min(...approved.map((point) => Math.hypot(x - point.x, y - point.y)));
-      expect(gap).toBeLessThan(LETTER_WIDTH / 2);
-    }
+test.each(ids)('%s: a well written letter lies on the approved one', (id) => {
+  for (const [i, [stroke, inPicture]] of APPROVED[id].entries()) {
+    const place = placeOf(pictures[id].letter, i);
+    const drawn = resample(pathToPoints(inkPath(pathToPoints(stroke), place)));
+    const approved = resample(pathToPoints(inPicture));
+    const gaps = drawn.map(({ x, y }, i) => Math.hypot(x - approved[i].x, y - approved[i].y));
+    expect(Math.max(...gaps)).toBeLessThan(FURTHER[id] ?? 3);
   }
 });
 

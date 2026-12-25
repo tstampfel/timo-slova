@@ -22,7 +22,7 @@ export const strokeOrderSources: Record<string, string> = {
   M: WORKBOOK,
   O: WORKBOOK,
   E: WORKBOOK,
-  U: WORKBOOK,
+  U: 'one line: decision of the owner; both school books show two lines',
   S: NINA_I_TINO,
   L: WORKBOOK,
   N: WORKBOOK,

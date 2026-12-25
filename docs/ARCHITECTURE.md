@@ -231,6 +231,7 @@ In `say`, the reserved ID `glyph-sound` stands for the sound of the current glyp
 - Check start, direction, shape and coverage. Order is implicit: only the next stroke is expected.
 - Writing alone (Sam, magic words, games) has its own rules: see below.
 - In Prati and Pomozi, after 2 misses Timo shows the stroke again. After 4 they draw it together and move on; the glyph is then hard: see "What a session contains".
+- A U is a miss (`shape`) if less than 45 % of its width at the top is left at 75 % of its depth: that is a V. Measured with a wobble of 1.5 units: a V has up to 43 %, a round or narrow U 52 % or more. A U that is almost pointed is in between and may be a miss.
 - One pointer draws. While a pen is in use, touches are ignored. A short lift mid-stroke is joined.
 
 ### Writing alone
@@ -279,7 +280,7 @@ The misses are counted for each line, and a good line sets them back to 0. A tou
 - A slanted I passes, up to about 20 degrees. A J passes for an I too, because its box is thinner than that of a slanted I.
 - A D in one go passes for an O, and a 5 in one go for an S. The corners are checked only where strokes are joined.
 - A P in one go is also the first two lines of a B or an R: then the other lines are still missing. The first three lines of an M can pass for an N.
-- A U in one go is refused: its two strokes do not touch.
+- A U whose right side stops at three quarters passes when it is drawn more than 1.2 times as big: it is then nearly as high as a U of the normal size.
 
 ## Voice
 
@@ -304,7 +305,7 @@ Lines avoid forms that only fit a boy or a girl.
 
 Stroke order and direction must follow the Croatian school standard (Bežen, Reberski, 2014). The app offers a new letter or number only when its stroke order is confirmed by a school source or is a written design decision. The list, with the source of each, is `content/stroke-order.ts`. To confirm one, add it there; nothing else changes.
 
-All 30 letters and 10 digits are in the list now. Where the source shows only the direction of each line, the order is a design decision: the stem first, small bars and marks last. 4 is the slanted line with the bar, then the upright line; 5 is down and the belly, then the roof. The right side of N goes down, in N and in NJ, as in the Alfa workbook; "Nina i Tino 1" has it going up.
+All 30 letters and 10 digits are in the list now. Where the source shows only the direction of each line, the order is a design decision: the stem first, small bars and marks last. 4 is the slanted line with the bar, then the upright line; 5 is down and the belly, then the roof. The right side of N goes down, in N and in NJ, as in the Alfa workbook; "Nina i Tino 1" has it going up. U is one line, down, round and up, by decision of the owner; both school books show two lines.
 
 The rule stays, for a letter or number that is not in the list:
 

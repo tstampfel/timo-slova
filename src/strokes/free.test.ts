@@ -364,6 +364,45 @@ describe('strokes in one go', () => {
   );
 });
 
+describe('U in one line', () => {
+  /** Shaky, 70 to 130 % of the size and slanted, as in childLines below. */
+  const shaky = (path: string) =>
+    Array.from(
+      { length: 50 },
+      (_, seed) => childLines({ ...letters[0], strokes: [{ path }] }, seed)[0],
+    );
+  const passes = (path: string) => shaky(path).filter((pen) => first('U', pen).ok).length;
+
+  test.each([
+    ['round all the way down', 'M22 0 C22 133 78 133 78 0'],
+    ['narrow', 'M34 0 V80 C34 93 41 100 50 100 C59 100 66 93 66 80 V0'],
+  ])('it may be %s', (_name, path) => {
+    expect(passes(path)).toBeGreaterThanOrEqual(48);
+  });
+
+  test.each([
+    ['a V in one go', 'M18 0 L50 100 L82 0'],
+    ['a V with a round tip', 'M18 0 L46 88 Q50 100 54 88 L82 0'],
+    ['half a U', 'M22 0 V62 C22 88 34 100 50 100'],
+    ['a right side that stops at half', 'M22 0 V62 C22 88 34 100 50 100 C66 100 78 88 78 62 V50'],
+    ['a U upside down', 'M22 100 V38 C22 12 34 0 50 0 C66 0 78 12 78 38 V100'],
+  ])('%s never passes', (_name, path) => {
+    expect(passes(path)).toBe(0);
+  });
+
+  // A bigger one is as high as a U of the normal size.
+  test('a right side that stops at 3/4 does not pass, up to 1.2 of the size', () => {
+    const pen = pathToPoints('M22 0 V62 C22 88 34 100 50 100 C66 100 78 88 78 62 V25');
+    for (const size of [0.7, 1, 1.2]) expect(first('U', grow(pen, size)).ok).toBe(false);
+  });
+
+  test('no line of another letter or number passes', () => {
+    for (const { id, strokes } of glyphs.filter((glyph) => glyph.id !== 'U')) {
+      for (const { path } of strokes) expect([id, passes(path)]).toEqual([id, 0]);
+    }
+  });
+});
+
 describe('the letters of the issue', () => {
   test('A in the lower left at 70 %, and I drawn upwards', () => {
     const low = (line: Point[]) => move(grow(line, 0.7), -40, 25);
