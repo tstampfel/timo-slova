@@ -8,25 +8,24 @@ export const MACHINE = { x: 470, y: 230 }; // where 0, 0 of ploca.svg is
 /** The board that puts the ten pegs of pegCentres on the pegs of the drawing. */
 export const PEGS = { x: MACHINE.x + 42.5, y: MACHINE.y + 55, width: 675, height: 260 };
 
-const ROW = { left: 508, step: 76, y: 702 }; // of the loose cogs, above the navigation bar
+// The loose cogs. The navigation bar covers what is below `bottom`.
+const ROW = { left: 470, step: 76, top: 664, bottom: 740 };
 export const LOOSE_SCALE = 0.85;
 
-export const loosePlace = (place: number): Point => ({ x: ROW.left + place * ROW.step, y: ROW.y });
+export const loosePlace = (place: number): Point => ({
+  x: ROW.left + (place + 0.5) * ROW.step,
+  y: (ROW.top + ROW.bottom) / 2,
+});
 
 export function isOnPegs({ x, y }: Point): boolean {
   return x >= 480 && x <= 1220 && y >= 262 && y <= 556;
 }
 
-export function isInRow({ x, y }: Point): boolean {
-  const reach = ROW.step / 2;
-  const right = ROW.left + (MACHINE_COGS - 1) * ROW.step;
-  return y >= 662 && x >= ROW.left - reach && x <= right + reach;
-}
-
-/** The loose cog next to a touch in the row. */
-export function nearestPlace({ x }: Point, loose: number[]): number | undefined {
-  const far = (place: number) => Math.abs(loosePlace(place).x - x);
-  return [...loose].sort((a, b) => far(a) - far(b))[0];
+/** The place in the row under a touch, with or without a cog. */
+export function placeUnder({ x, y }: Point): number | undefined {
+  const place = Math.floor((x - ROW.left) / ROW.step);
+  const inRow = y >= ROW.top && y <= ROW.bottom && place >= 0 && place < MACHINE_COGS;
+  return inRow ? place : undefined;
 }
 
 export const UP_MS = 1500;

@@ -12,14 +12,10 @@ import { MachineScreen } from './MachineScreen';
 
 // The real screen, steps and texts. Only the drawings, the voice and the native side of the
 // gesture are replaced.
-type Touch = Point & { id: number };
-type TouchEvent = { changedTouches: Touch[]; numberOfTouches: number; handlerTag: number };
-type Config = Record<
-  'onTouchesDown' | 'onTouchesMove' | 'onTouchesUp' | 'onTouchesCancel',
-  (event: TouchEvent) => void
->;
+type TouchEvent = { changedTouches: Point[]; numberOfTouches: number; handlerTag: number };
+type Config = Record<'onTouchesDown' | 'onTouchesUp', (event: TouchEvent) => void>;
 const mockConfigs: Config[] = [];
-let mockBoard: { machine: Machine; carried?: number; hand: { get: () => Point } };
+let mockBoard: { machine: Machine };
 let mockFlying: boolean;
 
 let mockEndVoice: () => void;
@@ -70,7 +66,6 @@ let appState: (state: 'active' | 'background') => void;
 const onLeave = jest.fn();
 
 const pegs = pegCentres(10, PEGS).map(({ x, y }) => ({ x: x + PEGS.x, y: y + PEGS.y }));
-const between = { x: 850, y: 610 }; // where the button will be
 /** In small steps, because the screen only changes at the end of each act. */
 async function wait(ms: number) {
   for (let left = ms; left > 0; left -= 100) {
@@ -84,14 +79,22 @@ const press = (label: string) => act(async () => button(label).props.onClick());
 const text = (node: TestInstance | string): string =>
   typeof node === 'string' ? node : node.children.map(text).join('');
 
-function finger(kind: keyof Config, at: Point, id = 0) {
-  const event = { changedTouches: [{ ...at, id }], numberOfTouches: 0, handlerTag: 1 };
-  return act(async () => mockConfigs.at(-1)![kind](event));
-}
+/** All these fingers land at the same moment, and none of them lifts. */
+const land = (...changedTouches: Point[]) =>
+  act(async () =>
+    mockConfigs
+      .at(-1)!
+      .onTouchesDown({ changedTouches, numberOfTouches: changedTouches.length, handlerTag: 1 }),
+  );
+const lift = (at: Point) =>
+  act(async () =>
+    mockConfigs.at(-1)!.onTouchesUp({ changedTouches: [at], numberOfTouches: 0, handlerTag: 1 }),
+  );
 async function tap(at: Point) {
-  await finger('onTouchesDown', at);
-  await finger('onTouchesUp', at);
+  await land(at);
+  await lift(at);
 }
+const cogsToSee = () => mockBoard.machine.cogs.length + mockBoard.machine.loose.length;
 async function place(count: number) {
   for (let peg = 0; peg < count; peg++) await tap(pegs[peg]);
 }
@@ -145,51 +148,55 @@ test('the second tap of a double tap on the card places no cog', async () => {
   expect(mockBoard.machine.cogs).toEqual([]);
 });
 
-test('a loose cog follows the finger to a peg', async () => {
-  await finger('onTouchesDown', loosePlace(4));
-  expect(mockBoard.carried).toBe(4);
-  await finger('onTouchesMove', pegs[7]);
-  expect(mockBoard.hand.get()).toMatchObject(pegs[7]);
-  expect(mockBoard.machine.cogs).toEqual([]);
-  await finger('onTouchesUp', pegs[7]);
-  expect(mockBoard.carried).toBeUndefined();
-  expect(mockBoard.machine.cogs).toEqual([7]);
-  expect(mockBoard.machine.loose).not.toContain(4);
-});
-
-test('a tap on a loose cog puts it on the first free peg', async () => {
+test('a finger on a loose cog puts that cog on the first free peg as soon as it lands', async () => {
   await tap(pegs[0]);
-  await tap(loosePlace(2));
+  await land(loosePlace(2));
+  expect(mockBoard.machine.cogs).toEqual([0, 1]);
+  expect(mockBoard.machine.loose).toEqual([0, 1, 3, 4, 5, 6, 7, 8]);
+  await lift(loosePlace(2));
   expect(mockBoard.machine.cogs).toEqual([0, 1]);
 });
 
-test.each(['onTouchesUp', 'onTouchesCancel'] as const)(
-  'a cog that is dropped beside the pegs or lost under a palm goes back: %s',
-  async (end) => {
-    await finger('onTouchesDown', loosePlace(4));
-    await finger(end, between);
-    expect(mockBoard.carried).toBeUndefined();
-    expect(mockBoard.machine.cogs).toEqual([]);
-    expect(mockBoard.machine.loose).toHaveLength(10);
-  },
-);
+test('two fingers at the same moment place two cogs, on the pegs, in the row or on both', async () => {
+  await land(pegs[3], pegs[8]);
+  expect(mockBoard.machine.cogs).toEqual([3, 8]);
+  await land(loosePlace(0), loosePlace(5));
+  expect(mockBoard.machine.cogs).toEqual([3, 8, 0, 1]);
+  await land(loosePlace(7), pegs[9]);
+  expect(mockBoard.machine.cogs).toEqual([3, 8, 0, 1, 2, 9]);
+  expect(cogsToSee()).toBe(10);
+});
 
-test('while one finger carries a cog, another one still places cogs', async () => {
-  await finger('onTouchesDown', loosePlace(0), 1);
-  await finger('onTouchesDown', loosePlace(5), 2);
-  await finger('onTouchesUp', loosePlace(5), 2);
-  await finger('onTouchesDown', pegs[3], 3);
-  expect(mockBoard.carried).toBe(0);
-  expect(mockBoard.machine.cogs).toEqual([3]);
-  await finger('onTouchesUp', pegs[4], 1);
-  expect(mockBoard.machine.cogs).toEqual([3, 4]);
+test('a hand that rests on the row does not block other taps', async () => {
+  await land(loosePlace(9)); // it never lifts
+  await land(loosePlace(4));
+  await land(pegs[7]);
+  await land(loosePlace(0));
+  expect(mockBoard.machine.cogs).toEqual([0, 1, 7, 2]);
+});
+
+test('a touch well below the cogs, on an empty place or between row and pegs does nothing', async () => {
+  await land({ x: 600, y: 790 });
+  await land({ x: 850, y: 610 });
+  expect(mockBoard.machine.cogs).toEqual([]);
+  await tap(loosePlace(4));
+  await tap(loosePlace(4));
+  expect(mockBoard.machine.cogs).toEqual([0]);
+});
+
+test('there are always exactly ten cogs to see', async () => {
+  const touches = [pegs[9], loosePlace(9), pegs[9], loosePlace(8), pegs[0], pegs[4], loosePlace(0)];
+  for (const touch of [...touches, ...pegs, ...pegs]) {
+    await land(touch);
+    expect(cogsToSee()).toBe(10);
+  }
+  expect(mockBoard.machine.loose).toEqual([]);
 });
 
 // A new config is sent to Android again, and a finger landing at that moment could be lost.
-test('placing and carrying cogs keeps the same gesture config', async () => {
+test('placing cogs keeps the same gesture config', async () => {
   await place(3);
-  await finger('onTouchesDown', loosePlace(0));
-  await finger('onTouchesUp', pegs[5]);
+  await tap(loosePlace(0));
   expect(mockConfigs.length).toBeGreaterThan(1);
   expect(new Set(mockConfigs).size).toBe(1);
 });
@@ -220,7 +227,7 @@ test('the countdown waits for a word that takes longer', async () => {
   expect(said().at(-1)).toEqual(['number-9']);
 });
 
-async function land() {
+async function finish() {
   await place(10);
   withoutVoice();
   await press('Pokreni raketu');
@@ -230,7 +237,7 @@ async function land() {
 }
 
 test('after the landing it is saved, and the buttons wait for Timo', async () => {
-  await land();
+  await finish();
   expect(mockFlying).toBe(false);
   expect(said().at(-1)).toEqual(['machine-landed']);
   expect(jest.mocked(finishGame).mock.calls).toEqual([['machine']]);
@@ -246,7 +253,7 @@ test('after the landing it is saved, and the buttons wait for Timo', async () =>
 });
 
 test('the round arrow starts again with empty pegs', async () => {
-  await land();
+  await finish();
   await wait(3000);
   await press('Još jednom');
   expect(mockBoard.machine.cogs).toEqual([]);

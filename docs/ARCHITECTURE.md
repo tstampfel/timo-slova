@@ -86,7 +86,7 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 
 Ten cogs start Timo's rocket. Its card is on the numbers map as soon as 10 is done, and stays. Only that it was played is saved.
 
-1. "Stavi deset kotačića!" The cogs lie below the machine. A tap on a peg places one, as on the counting screen. A cog can also be dragged to a peg, and a tap on a cog puts it on the first free peg. A cog dropped anywhere else goes back. Timo counts each one, the next of the six lamps glows and the gears turn.
+1. "Stavi deset kotačića!" The cogs lie below the machine. A finger that lands on a peg places one, as on the counting screen; on a cog in the row it puts that cog on the first free peg. Nothing is dragged, so every finger works at once. Timo counts each one, the next of the six lamps glows and the gears turn.
 2. All ten are in: the red button appears, "Pritisni gumb!".
 3. The countdown from "deset" to "nula": one more yellow cog per number, more smoke, more shaking. Every word gets at least 0.7 s, so a missing word is a pause.
 4. "Polijećemo!" The rocket flies out of the screen, is away for 2 s and comes down.

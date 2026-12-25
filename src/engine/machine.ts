@@ -22,7 +22,7 @@ export function emptyMachine(): Machine {
 
 /**
  * Without a peg the cog goes on the first free one, without a place the last loose cog is used.
- * Returns the same machine when nothing changes.
+ * Returns the same machine when the peg is taken or the place is empty.
  */
 export function placeOnMachine(machine: Machine, peg?: number, place?: number): Machine {
   let free = 0;
@@ -30,7 +30,8 @@ export function placeOnMachine(machine: Machine, peg?: number, place?: number): 
   const cogs = placeCog(machine.cogs, peg ?? free, MACHINE_COGS);
   if (cogs === machine.cogs) return machine;
   const { loose } = machine;
-  const used = place !== undefined && loose.includes(place) ? place : loose.at(-1);
+  const used = place ?? loose.at(-1)!;
+  if (!loose.includes(used)) return machine;
   return { ...machine, cogs, loose: loose.filter((other) => other !== used) };
 }
 

@@ -4,7 +4,6 @@ import {
   cancelAnimation,
   Easing,
   ReduceMotion,
-  type SharedValue,
   useDerivedValue,
   useReducedMotion,
   useSharedValue,
@@ -19,7 +18,6 @@ import { pegCentres } from '../count/layout';
 import { type Machine, MACHINE_COGS, yellowCogs } from '../engine/machine';
 import { Drawn } from '../reward/RewardDrawings';
 import type { Shape } from '../reward/pictures';
-import type { Point } from '../types';
 import {
   bigGear,
   cardMachine,
@@ -42,7 +40,7 @@ import { AWAY_MS, DOWN_MS, LOOSE_SCALE, loosePlace, MACHINE, PEGS, UP_MS } from 
 
 const GROUND = '#7CC7A6';
 const GREEN = '#1F8A6D';
-const ROCKET = { x: 110, y: 266 };
+const ROCKET = { x: 110, y: 276 }; // its lowest line lies on the top line of the pad
 const FLY_UP = 800; // so far that the flame is gone too
 
 type AtProps = { x: number; y: number; scale?: number; children: ReactNode };
@@ -64,14 +62,8 @@ export function Landscape({ width, height }: { width: number; height: number }) 
   );
 }
 
-type BoardProps = {
-  machine: Machine;
-  carried?: number; // the place of the cog in the child's hand
-  hand: SharedValue<Point>;
-};
-
 /** The machine with its cogs, and the loose ones below it. */
-export function Board({ machine, carried, hand }: BoardProps) {
+export function Board({ machine }: { machine: Machine }) {
   const { cogs, loose } = machine;
   const yellow = yellowCogs(machine);
   // One step for every cog that is placed or turns yellow.
@@ -82,10 +74,6 @@ export function Board({ machine, carried, hand }: BoardProps) {
   }, [steps, step]);
   const bigTurn = useDerivedValue(() => [{ rotate: (steps.get() * Math.PI) / 6 }]);
   const smallTurn = useDerivedValue(() => [{ rotate: Math.PI / 10 - (steps.get() * Math.PI) / 5 }]);
-  const inHand = useDerivedValue(() => [
-    { translateX: hand.get().x },
-    { translateY: hand.get().y },
-  ]);
 
   const pegs = pegCentres(MACHINE_COGS, PEGS);
   const lit = cogs.length > 0 ? lamps[(cogs.length - 1) % lamps.length] : undefined;
@@ -127,19 +115,11 @@ export function Board({ machine, carried, hand }: BoardProps) {
           );
         })}
       </At>
-      {loose.map(
-        (place) =>
-          place !== carried && (
-            <At key={place} {...loosePlace(place)} scale={LOOSE_SCALE}>
-              <Cog color={GREEN} hole={GROUND} />
-            </At>
-          ),
-      )}
-      {carried !== undefined && (
-        <Group transform={inHand}>
-          <Cog color={GREEN} hole={PEGS_FILL} />
-        </Group>
-      )}
+      {loose.map((place) => (
+        <At key={place} {...loosePlace(place)} scale={LOOSE_SCALE}>
+          <Cog color={GREEN} hole={GROUND} />
+        </At>
+      ))}
     </>
   );
 }

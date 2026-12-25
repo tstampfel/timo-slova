@@ -32,7 +32,7 @@ export function Pegboard({ value, height, cogs, lit = cogs.length, onTap }: Prop
     (touch: Point) => onTap(pegAt(touch, count, inside)),
     [count, inside, onTap],
   );
-  const gesture = useFingers({ down });
+  const gesture = useFingers(down);
 
   return (
     <View style={[styles.board, { height }]}>

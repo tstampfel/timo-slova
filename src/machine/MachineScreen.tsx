@@ -1,5 +1,5 @@
 import { Canvas, Group } from '@shopify/react-native-skia';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -30,7 +30,7 @@ import { sayAll, stop } from '../voice';
 import { afterSpeech } from '../voice/afterSpeech';
 import { useAway } from '../voice/useAway';
 import { button } from './drawings';
-import { AWAY_MS, DOWN_MS, isInRow, isOnPegs, MACHINE, nearestPlace, PEGS, UP_MS } from './layout';
+import { AWAY_MS, DOWN_MS, isOnPegs, MACHINE, PEGS, placeUnder, UP_MS } from './layout';
 import { Board, Landscape, Launch } from './MachineDrawings';
 import { machineBubble, machineLines } from './texts';
 
@@ -80,14 +80,25 @@ export function MachineScreen({ onLeave }: { onLeave: () => void }) {
     if (stage === 'landed') finishGame('machine');
   }, [stage]);
 
-  const { gesture, carried, hand } = useCogs(machine.loose, setMachine);
+  // As on the counting screen, a finger acts when it lands: on a peg, or on a cog in the row.
+  const justOpened = useJustOpened(); // the map has its card where the pegs are
+  const down = useCallback(
+    (touch: Point) => {
+      if (justOpened()) return;
+      const place = placeUnder(touch);
+      if (isOnPegs(touch)) setMachine((now) => placeOnMachine(now, pegUnder(touch)));
+      else if (place !== undefined) setMachine((now) => placeOnMachine(now, undefined, place));
+    },
+    [justOpened],
+  );
+  const gesture = useFingers(down);
 
   return (
     <View style={styles.screen}>
       <GestureDetector gesture={gesture}>
         <Canvas style={StyleSheet.absoluteFill}>
           <Landscape {...window} />
-          <Board machine={machine} carried={carried} hand={hand} />
+          <Board machine={machine} />
           <Launch machine={machine} flying={stage === 'flight' && !away} />
         </Canvas>
       </GestureDetector>
@@ -122,60 +133,6 @@ export function MachineScreen({ onLeave }: { onLeave: () => void }) {
       )}
     </View>
   );
-}
-
-type Change = (change: (now: ReturnType<typeof emptyMachine>) => typeof now) => void;
-
-/**
- * A finger on a peg places a cog, as on the counting screen. A finger on a loose cog picks it up:
- * lifted over the pegs it goes there, lifted in the row it was a tap and goes on the first free peg.
- */
-function useCogs(loose: number[], change: Change) {
-  const [carried, setCarried] = useState<number>();
-  const hand = useSharedValue<Point>({ x: 0, y: 0 });
-  const held = useRef<{ finger: number; place: number }>(undefined);
-  const justOpened = useJustOpened(); // the map has its card where the pegs are
-
-  const latest = useRef(loose);
-  useEffect(() => {
-    latest.current = loose;
-  }, [loose]);
-
-  const down = useCallback(
-    ({ id, x, y }: Point & { id: number }) => {
-      if (justOpened()) return;
-      if (isOnPegs({ x, y })) return change((now) => placeOnMachine(now, pegUnder({ x, y })));
-      const place = nearestPlace({ x, y }, latest.current);
-      if (held.current || place === undefined || !isInRow({ x, y })) return;
-      held.current = { finger: id, place };
-      hand.set({ x, y });
-      setCarried(place);
-    },
-    [justOpened, change, hand],
-  );
-  const move = useCallback(
-    ({ id, x, y }: Point & { id: number }) => {
-      if (held.current?.finger === id) hand.set({ x, y });
-    },
-    [hand],
-  );
-  const cancel = useCallback(({ id }: { id: number }) => {
-    if (held.current?.finger !== id) return;
-    held.current = undefined;
-    setCarried(undefined);
-  }, []);
-  const up = useCallback(
-    (touch: Point & { id: number }) => {
-      if (held.current?.finger !== touch.id) return;
-      const { place } = held.current;
-      cancel(touch);
-      if (isOnPegs(touch)) change((now) => placeOnMachine(now, pegUnder(touch), place));
-      else if (isInRow(touch)) change((now) => placeOnMachine(now, undefined, place));
-    },
-    [cancel, change],
-  );
-
-  return { gesture: useFingers({ down, move, up, cancel }), carried, hand };
 }
 
 /** It pulses while it waits for the child, and stays on the machine until the next game. */

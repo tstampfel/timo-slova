@@ -38,10 +38,9 @@ test('without a peg it goes on the first free one, without a place the last loos
   expect(machine.loose).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
 });
 
-test('a cog whose place was emptied by another finger is still one of the loose cogs', () => {
-  const machine = placeOnMachine(placeOnMachine(emptyMachine(), 0, 9), 1, 9);
-  expect(machine.cogs).toEqual([0, 1]);
-  expect(machine.loose).toHaveLength(8);
+test('an empty place in the row changes nothing', () => {
+  const one = placeOnMachine(emptyMachine(), 0, 9);
+  expect(placeOnMachine(one, undefined, 9)).toBe(one);
 });
 
 test('a peg that is taken and an eleventh cog change nothing', () => {
