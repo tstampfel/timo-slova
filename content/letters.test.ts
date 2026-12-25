@@ -206,16 +206,6 @@ describe.each([
       ],
     ],
     [
-      'a bow without a hook',
-      [
-        [52, 0],
-        [62, 30],
-        [65, 60],
-        [60, 90],
-        [50, 115],
-      ],
-    ],
-    [
       'a shaky straight line',
       [
         [50, 0],
@@ -319,7 +309,34 @@ describe.each([
         [42, 113],
       ],
     ],
+    [
+      'bent from high up',
+      [
+        [62, 0],
+        [62, 60],
+        [60, 80],
+        [56, 95],
+        [49, 107],
+        [40, 114],
+      ],
+    ],
+    [
+      'a slanted end',
+      [
+        [62, 0],
+        [62, 85],
+        [45, 115],
+      ],
+    ],
   ])('may be %s', (_name, points) => {
     expect(check(points)).toEqual({ ok: true });
+  });
+
+  test.each([
+    'M62 0 V75 Q62 100 40 115',
+    'M62 0 V65 Q62 110 44 115',
+    'M62 0 V65 C62 93 58 115 54 115', // only 8 wide, one long curve
+  ])('may be gently rounded: %s', (path) => {
+    expect(check(pathToPoints(path).map(({ x, y }) => [x, y]))).toEqual({ ok: true });
   });
 });

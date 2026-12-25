@@ -20,12 +20,10 @@ const BIG_SWING = 0.45; // of the depth of the drawn line: a smaller swing is on
 const SHORT_START = 40;
 const START_SHAPE = 0.5; // of its length: how far the corner may be off
 
-// A last part shorter than this, after a straight line at least that long, is checked by itself:
-// the hook of J.
+// A last part shorter than this, after a straight line at least that long, is a hook: the end of J.
 const SHORT_END = 40;
 const LONG_LINE = 50;
-const END_AREA = 40; // how much of the end is looked at
-const LEAST_HOOK = 0.5; // of the depth of the hook: a flatter end is not a hook
+const LEAST_HOOK = 4; // units to the side. Kind rather than strict: a small round hook must pass
 
 /**
  * Compares one pen line with the one expected stroke.
@@ -143,9 +141,7 @@ function middle(line: Point[]): Point {
  */
 function sidesOf(line: Point[]): number[] {
   const [a, b] = [line[0], line[line.length - 1]];
-  return line.map((p) =>
-    Math.round(((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) / distance(a, b)),
-  );
+  return line.map((p) => Math.round(aside(p, a, b)));
 }
 
 /** The big swings in order, '+-' for a ˇ. */
@@ -179,24 +175,19 @@ function endMistake(drawn: Point[], path: Point[]): 'coverage' | null {
   if (bend === 0 || bend === path.length - 1) return null;
   if (lineLength(path.slice(bend)) >= SHORT_END) return null;
 
-  // Only the last part is compared, so a slanted or bowed line does not look like a hook. It is
-  // measured along the long line, not around the end: a wide hook alone would fill that area.
+  // The first half of the drawn line shows where the stem goes, so a slanted line has no hook.
+  // Only where the line ends counts, not the shape of the hook.
   const [from, to] = [path[bend - 1], path[bend]];
-  const [sides, right] = [drawn, resampleFinely(path)].map((line) =>
-    sidesOf(endOf(line, from, to)),
-  );
-  const side = Math.max(...right) > -Math.min(...right) ? 1 : -1;
-  const [depth, rightDepth] = [sides, right].map((all) => Math.max(...all.map((n) => n * side)));
-  return depth < rightDepth * LEAST_HOOK ? 'coverage' : null;
+  const [start, end] = [drawn[0], drawn[drawn.length - 1]];
+  const along = (p: Point) => (p.x - start.x) * (to.x - from.x) + (p.y - start.y) * (to.y - from.y);
+  const half = drawn.find((p) => along(p) >= along(end) / 2) ?? end;
+  const side = Math.sign(aside(path[path.length - 1], from, to));
+  return aside(end, start, half) * side < LEAST_HOOK ? 'coverage' : null;
 }
 
-/** The last part of the line: from where it is END_AREA before its end, in the direction given. */
-function endOf(line: Point[], from: Point, to: Point): Point[] {
-  const along = (p: Point) => (p.x * (to.x - from.x) + p.y * (to.y - from.y)) / distance(from, to);
-  const start = along(line[line.length - 1]) - END_AREA;
-  let i = line.length - 1;
-  while (i > 0 && along(line[i]) >= start) i--;
-  return line.slice(i);
+/** How far the point is from the straight line through a and b: positive on one side of it. */
+function aside(p: Point, a: Point, b: Point): number {
+  return ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) / distance(a, b);
 }
 
 /** True if the line turns by more than 45 degrees at this point. A curve turns far less. */
