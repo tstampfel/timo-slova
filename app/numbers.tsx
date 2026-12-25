@@ -22,8 +22,8 @@ export default function NumbersScreen() {
     router.navigate({ pathname: '/number/[value]', params: { value, rest: rest.join() } });
   }
 
-  function openHowMany() {
-    if (!justOpened()) router.navigate('/how-many');
+  function openGame(path: '/how-many' | '/which-missing') {
+    if (!justOpened()) router.navigate(path);
   }
 
   return (
@@ -50,7 +50,10 @@ export default function NumbersScreen() {
                 ))}
                 {/* The cards of the games stand beside 0, each only when its game is open. */}
                 {row.includes(0) && map.howMany && (
-                  <GameCard name="Koliko ih je?" onOpen={openHowMany} />
+                  <GameCard name="Koliko ih je?" onOpen={() => openGame('/how-many')} />
+                )}
+                {row.includes(0) && map.whichMissing && (
+                  <GameCard name="Koji nedostaje?" onOpen={() => openGame('/which-missing')} />
                 )}
               </View>
             ))}

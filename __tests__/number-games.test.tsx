@@ -6,7 +6,10 @@ import { createRoot, type Root, type TestInstance } from 'test-renderer'; // com
 
 import HowManyRoute from '../app/how-many';
 import NumbersScreen from '../app/numbers';
+import WhichMissingRoute from '../app/which-missing';
 import type { LessonCanvas } from '../src/canvas/LessonCanvas';
+import type { MovingDigit } from '../src/count/MovingDigit';
+import type { NumberRow } from '../src/count/NumberRow';
 import type { Pegboard } from '../src/count/Pegboard';
 import type * as CurrentProgress from '../src/storage/currentProgress';
 import { freshProgress, loadProgress, saveProgress } from '../src/storage/progress';
@@ -14,7 +17,7 @@ import { pathToPoints } from '../src/strokes/path';
 import type { Point } from '../src/types';
 import { sayAll, stop } from '../src/voice';
 
-// The real map, game, router and storage. Only the drawings, the voice and the writing hand
+// The real map, games, router and storage. Only the drawings, the voice and the writing hand
 // are replaced.
 let mockCanvas: ComponentProps<typeof LessonCanvas>;
 const mockMounted = jest.fn();
@@ -29,6 +32,24 @@ let mockBoard: ComponentProps<typeof Pegboard> | undefined;
 jest.mock('../src/count/Pegboard', () => ({
   Pegboard: (props: typeof mockBoard) => {
     mockBoard = props;
+    return null;
+  },
+}));
+let mockRow: ComponentProps<typeof NumberRow>;
+jest.mock('../src/count/NumberRow', () => ({
+  ROW_HEIGHT: 164,
+  NumberRow: (props: typeof mockRow) => {
+    mockRow = props;
+    return null;
+  },
+}));
+let mockMoving: ComponentProps<typeof MovingDigit> | undefined;
+jest.mock('../src/count/MovingDigit', () => ({
+  MovingDigit: (props: NonNullable<typeof mockMoving>) => {
+    jest.requireActual('react').useEffect(() => {
+      mockMoving = props;
+      return () => (mockMoving = undefined);
+    });
     return null;
   },
 }));
@@ -78,6 +99,7 @@ const routes: Record<string, { default: () => React.ReactNode }> = {
   './_layout.tsx': { default: () => <Stack screenOptions={{ headerShown: false }} /> },
   './numbers.tsx': { default: NumbersScreen },
   './how-many.tsx': { default: HowManyRoute },
+  './which-missing.tsx': { default: WhichMissingRoute },
 };
 const context = Object.assign((id: string) => routes[id], {
   keys: () => Object.keys(routes),
@@ -382,4 +404,127 @@ test('a second tap where the last "Dalje" was does not open the game again', asy
   await settle();
   await press(CARD);
   expect(isMap()).toBe(false);
+});
+
+describe('Koji nedostaje?', () => {
+  const NAME = 'Koji nedostaje?';
+  const TO_ZERO = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
+
+  async function openRow() {
+    await openMap(TO_ZERO);
+    await press(NAME);
+    await settle();
+  }
+
+  /** Writes the digit without waiting for anything after it. */
+  async function writeDigit() {
+    const strokes = mockCanvas.glyph.strokes.slice(mockCanvas.lesson.stroke);
+    for (const { path } of strokes) await draw(pathToPoints(path));
+  }
+
+  /** The digit moves, and Timo reads the five numbers and praises. */
+  async function toTheEnd() {
+    await wait(900);
+    for (let i = 0; i < 5; i++) await wait(700);
+    await wait(1000);
+  }
+
+  test('its card comes only after 0, beside the first one', async () => {
+    await openMap(TO_ZERO.slice(0, 9));
+    expect(find(CARD)).toHaveLength(1);
+    expect(text(root.container)).not.toContain(NAME);
+    await act(async () => root.unmount());
+    await openMap(TO_ZERO);
+    expect(find(CARD)).toHaveLength(1);
+    expect(find(NAME)).toHaveLength(1);
+  });
+
+  test('three rounds with three different gaps, then the map, and only the game is saved', async () => {
+    await openRow();
+    const before = await loadProgress();
+    const missing = [];
+    for (let round = 1; round <= 3; round++) {
+      expect(said().at(-1)).toEqual(['which-missing']);
+      expect(mockCanvas).toMatchObject({ takesInk: true, showWay: false });
+      expect(mockCanvas.glyph.id).toBe(String(mockRow.missing));
+      expect(mockRow.lit).toBe(0);
+      expect(text(root.container)).toContain('chest:?');
+      missing.push(mockRow.missing);
+      expect(await loadProgress()).toEqual(before);
+      await writeDigit();
+      await toTheEnd();
+      expect(said().at(-1)).toEqual([`how-many-${mockRow.missing}`]);
+      expect(text(root.container)).toContain('sparks');
+      await press('Dalje', 2);
+      await settle();
+    }
+    expect(new Set(missing).size).toBe(3);
+    expect(isMap()).toBe(true);
+    expect(await loadProgress()).toEqual({ ...before, games: ['which-missing'] });
+  });
+
+  test('the written digit moves into the gap, then each number lights up as Timo says it', async () => {
+    await openRow();
+    const { row, missing } = mockRow;
+    expect(mockMoving).toBeUndefined();
+    await writeDigit();
+    expect(mockCanvas).toMatchObject({ takesInk: false, lines: [] });
+    expect(mockMoving!.lines).toHaveLength(mockCanvas.glyph.strokes.length);
+    const soFar = said().filter((ids) => ids.length > 0).length;
+    await wait(899);
+    expect(said().filter((ids) => ids.length > 0)).toHaveLength(soFar);
+    expect(mockRow.lit).toBe(0);
+    await wait(1);
+    for (const [i, value] of row.entries()) {
+      expect(said().at(-1)).toEqual([`number-${value}`]);
+      expect(mockRow.lit).toBe(i + 1);
+      expect(find('Dalje')).toHaveLength(0);
+      await wait(700);
+    }
+    expect(said().at(-1)).toEqual([`how-many-${missing}`]);
+    expect(mockRow.lit).toBe(5); // and the digit stays in its place
+    expect(mockMoving).toBeDefined();
+    await wait(1000);
+    await press('Dalje');
+    expect(mockMoving).toBeUndefined();
+  });
+
+  test('after a miss Timo reads up to the gap and stops, then the dot and the arrow come', async () => {
+    await openRow();
+    const { row, missing } = mockRow;
+    await miss();
+    for (const [i, value] of row.slice(0, row.indexOf(missing)).entries()) {
+      expect(said().at(-1)).toEqual([`number-${value}`]);
+      expect(mockRow.lit).toBe(i + 1);
+      expect(mockCanvas).toMatchObject({ takesInk: false, showWay: false });
+      await wait(700);
+    }
+    expect(said().at(-1)).toEqual(['help-start']);
+    expect(said()).not.toContainEqual([`number-${missing}`]);
+    expect(mockRow.lit).toBe(0);
+    expect(mockCanvas).toMatchObject({ takesInk: true, showWay: true });
+  });
+
+  test('in the background the digit waits, and coming back brings it into the row', async () => {
+    await openRow();
+    await writeDigit();
+    await act(async () => mockAppState.forEach((change) => change('background')));
+    await wait(5000);
+    expect(mockRow.lit).toBe(0);
+    await act(async () => mockAppState.forEach((change) => change('active')));
+    await wait(900);
+    expect(said().at(-1)).toEqual([`number-${mockRow.row[0]}`]);
+  });
+
+  test('leaving while the digit moves is quiet and saves nothing', async () => {
+    await openRow();
+    const before = await loadProgress();
+    await writeDigit();
+    await press('Natrag na brojeve');
+    expect(isMap()).toBe(true);
+    const soFar = said().length;
+    await wait(5000);
+    expect(said()).toHaveLength(soFar);
+    expect(await loadProgress()).toEqual(before);
+  });
 });

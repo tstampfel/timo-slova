@@ -82,6 +82,15 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 - After 2 misses on one line Timo also draws it once. After 4 they draw it together, and it counts as written.
 - Only that it was played is saved, in `Progress.games`. The misses and `lastSeen` of the digits stay as they were.
 
+### Koji nedostaje?
+
+- The card is on the numbers map, beside the first game, when 0-9 are all done.
+- A row of five numbers from 0 to 9 with one missing, always one of the middle three. No 10 for now.
+- Three rounds with three different numbers missing, in three different places, then back to the map.
+- The child writes the digit without the dot and arrow. It moves into the gap, Timo reads the row and each number lights up as he says it. Then "Pet! Bravo!" and Dalje.
+- After any miss Timo reads the row up to the gap and stops. Then the dot and arrow appear.
+- The rest is as in "Koliko ih je?": the time for each number, the help after 2 and 4 misses, and what is saved. Neither game has confetti.
+
 ## Confetti
 
 - Small, 2 seconds and 40 pieces: a finished letter, or a number that is written and counted.
@@ -95,7 +104,7 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, number, how-many
+app/            screens: start, letters map, numbers map, lesson, word, number, how-many, which-missing
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
@@ -170,7 +179,7 @@ export type Progress = {
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[];                    // Word IDs
   numbers: number[];                  // values counted correctly
-  games?: string[];                   // IDs of the games played to the end: 'how-many'
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing'
   hand: 'left' | 'right';
 };
 ```
