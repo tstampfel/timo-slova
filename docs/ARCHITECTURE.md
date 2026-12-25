@@ -298,7 +298,11 @@ The misses are counted for each line, and a good line sets them back to 0. A tou
 
 **The ink**
 
-- The ink of the child is never moved or straightened. Where it is shown again, ink that would be cut off is made smaller as a whole: in the reward picture (`shrinkOf`), on the small cards of a word (`LetterCard`) and as the finished 1 beside the 0 of a 10 (`leftOf`). In "Koji nedostaje?" the digit lands in the middle of its gap, wherever it was written on the card, and gets smaller only if it is too big for the gap (`inGap`).
+- The check and the ink on the card stay as the child wrote them. Only where the ink is shown again it is brought to the normal place and size of the letter: see `src/strokes/home.ts`.
+- The box around all the ink is compared with the box of the whole letter: middle to middle, and one scale for width and height, by the longer side. So a thin I is not blown up. The ink moves as a whole, is not straightened or turned, and its line stays as thick as always.
+- On the reward the ink starts with the place and size it had in the writing box, but in the units of the picture, and moves to its place in 400 ms. Only then the picture appears as always: first the letter alone, then the picture around it. A tap plays the picture again, not the way of the ink. With reduced motion the ink is in place at once.
+- The small cards of a word and the finished word show the ink in place, without a movement. In "Koji nedostaje?" the digit moves from the card to the middle of its gap and gets its normal size on the way.
+- The finished 1 beside the 0 of a 10 gets its normal size and height too, but stands to the left. A 1 with a strong slant is still too wide for the card there, so it alone is made smaller (`leftOf`).
 
 **Known and accepted**
 
@@ -310,6 +314,9 @@ The misses are counted for each line, and a good line sets them back to 0. A tou
 - A shaky or slanted L can pass for the first of the two lines of U, and an LJ then for both, as when U had only these two lines. A V that goes back down on its right side can pass for the U that does.
 - A U that goes only a part of the way back down is a miss. So is one whose pen is lifted at half of the right side or higher: up to there it is a U that stops too early.
 - The right line of an H or an N, written first, counts as the left one, because a letter may start anywhere and the order stays. The left line is then a miss, and the help stands to the right.
+- The box of the reward picture is not where the writing box was, and has its own size. So when the reward opens, the ink jumps to another spot of the screen and changes its size, together with the whole screen, and only then slides. A letter written at the normal place jumps too.
+- For about two frames after the reward opens, its drawings are missing: no letter, no Timo and no ground.
+- An L or another wide letter that was written far to the right or high up starts partly outside the screen on the reward, and slides in.
 
 ## Voice
 

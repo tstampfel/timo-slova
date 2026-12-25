@@ -28,7 +28,7 @@ export function NumberLessonScreen({ number, onNext, onHome }: Props) {
 
   function goOn(ink: Point[][]) {
     const next = digit(written + 1);
-    if (next) setBefore(leftOf(next, ink));
+    if (next && glyph) setBefore(leftOf(next, glyph, ink));
     setWritten(written + 1);
   }
 

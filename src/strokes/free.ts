@@ -281,7 +281,7 @@ const strokeOf = (points: Point[]): Stroke => ({
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
-function boxOf(line: Point[]): Box {
+export function boxOf(line: Point[]): Box {
   const [xs, ys] = [line.map(({ x }) => x), line.map(({ y }) => y)];
   return {
     left: Math.min(...xs),
@@ -291,7 +291,7 @@ function boxOf(line: Point[]): Box {
   };
 }
 
-function measure({ left, right, top, bottom }: Box) {
+export function measure({ left, right, top, bottom }: Box) {
   const [width, height] = [right - left, bottom - top];
   return {
     middle: { x: (left + right) / 2, y: (top + bottom) / 2 },

@@ -1,24 +1,17 @@
-import type { ReactElement } from 'react';
+import { Fragment, type ReactElement } from 'react';
 import { Group } from '@shopify/react-native-skia';
 import type { SharedValue } from 'react-native-reanimated';
 
 import { letters } from '../../content/letters';
 import { pathToPoints, resample } from '../strokes/path';
 import { TOLERANCE } from '../lesson/scene';
+import { boxOf } from '../strokes/free';
+import { bringHome } from '../strokes/home';
 import { inkAtLimits } from '../strokes/limits';
 import type { Point } from '../types';
 import type { Move } from './moves';
-import { LETTER_WIDTH, type Part, PICTURE, pictures } from './pictures';
-import {
-  inkPath,
-  pictureFit,
-  placeOf,
-  RewardPicture,
-  ROOM,
-  shrinkOf,
-  Sparks,
-  SPILL,
-} from './RewardDrawings';
+import { LETTER_WIDTH, type Part, PICTURE, pictures, SPILL } from './pictures';
+import { HOME_MS, inkPath, pictureFit, placeOf, RewardPicture, Sparks } from './RewardDrawings';
 
 // Draws the real pictures with Skia's web build, as in src/timo/timo.test.tsx.
 jest.mock('@shopify/react-native-skia', () =>
@@ -210,6 +203,7 @@ const APPROVED: Record<string, [stroke: string, inPicture: string][]> = {
 };
 const ids = Object.keys(pictures);
 const ink = (id: string) => APPROVED[id].map(([stroke]) => pathToPoints(stroke));
+const strokesOf = (id: string) => letters.find((letter) => letter.id === id)!.strokes;
 
 let headless: Headless;
 
@@ -224,8 +218,17 @@ async function draw(drawing: ReactElement, { width, height } = PICTURE) {
   };
   return { pixels, at };
 }
+const pictureOf = (id: string, lines: Point[][], ms: number, still = false) => (
+  <RewardPicture
+    picture={pictures[id]}
+    strokes={strokesOf(id)}
+    ink={lines}
+    ms={time(ms)}
+    still={still}
+  />
+);
 const drawPicture = (id: string, ms: number, still = false, lines = ink(id)) =>
-  draw(<RewardPicture picture={pictures[id]} ink={lines} ms={time(ms)} still={still} />);
+  draw(pictureOf(id, lines, ms, still));
 
 const movesOf = (parts: Part[]): Move[] =>
   parts.flatMap((part) => {
@@ -317,13 +320,16 @@ test.each(ids)('%s: the letter is alone at first, then the picture is around it'
 
 test('the nose of the cat and the cloud at the sun are over the letter', async () => {
   expect((await drawPicture('M', 0, true)).at(180, 246)).toEqual([229, 83, 61, 255]);
-  // The S does not reach the cloud, so the ink here goes through it.
+  // The S does not reach the cloud, so the ink here is a box that goes through it.
   const line = [
-    { x: 0, y: 113 },
-    { x: 150, y: 113 },
+    { x: 0, y: 0 },
+    { x: 100, y: 0 },
+    { x: 100, y: 100 },
+    { x: 0, y: 100 },
   ];
-  const picture = <RewardPicture picture={pictures.S} ink={[line]} ms={time(0)} still />;
-  expect((await draw(picture)).at(270, 275)).toEqual([255, 255, 255, 255]);
+  const { at } = await drawPicture('S', 0, true, [line]);
+  expect(at(200, 260)).toEqual(INK);
+  expect(at(262, 260)).toEqual([255, 255, 255, 255]);
 });
 
 test.each(ids)('%s moves, and starts as it is drawn', (id) => {
@@ -344,21 +350,34 @@ test.each(ids)('%s moves, and starts as it is drawn', (id) => {
 });
 
 // The canvas on the tablet: the space for the picture at 1280 x 800, and what is around it.
-const CANVAS = { width: 720 + 2 * SPILL, height: 528 + 2 * SPILL };
+const CANVAS = {
+  width: SPILL.left + 720 + SPILL.right,
+  height: SPILL.top + 528 + SPILL.bottom,
+};
 
-/** How much is painted on the outermost pixels of a canvas like the tablet's: 0 is nothing cut off. */
-async function paintedOnEdge(id: string, lines: Point[][], ms: number) {
+/**
+ * How much is painted on the outermost pixels of a canvas like the tablet's: 0 is nothing cut off.
+ * All these inks are drawn over each other.
+ */
+async function paintedOnEdges(id: string, inks: Point[][][], ms: number) {
   const { at } = await draw(
     <Group transform={pictureFit(CANVAS)}>
-      <RewardPicture picture={pictures[id]} ink={lines} ms={time(ms)} still={false} />
+      {inks.map((lines, i) => (
+        <Fragment key={i}>{pictureOf(id, lines, ms)}</Fragment>
+      ))}
     </Group>,
     CANVAS,
   );
-  const edge: number[] = [];
-  for (let x = 0; x < CANVAS.width; x++) edge.push(at(x, 0)[3], at(x, CANVAS.height - 1)[3]);
-  for (let y = 0; y < CANVAS.height; y++) edge.push(at(0, y)[3], at(CANVAS.width - 1, y)[3]);
-  return Math.max(...edge);
+  const across = (y: number) => Array.from({ length: CANVAS.width }, (_, x) => at(x, y)[3]);
+  const down = (x: number) => Array.from({ length: CANVAS.height }, (_, y) => at(x, y)[3]);
+  return {
+    left: Math.max(...down(0)),
+    right: Math.max(...down(CANVAS.width - 1)),
+    top: Math.max(...across(0)),
+    bottom: Math.max(...across(CANVAS.height - 1)),
+  };
 }
+const NOTHING = { left: 0, right: 0, top: 0, bottom: 0 };
 
 // A point just outside the letter, which the ink covers when its part has moved the furthest.
 test.each([
@@ -381,35 +400,18 @@ test.each([
   expect((await drawPicture(id, ms)).at(x, y)).toEqual(INK);
 });
 
-test('the light edge of the J is around the ink, wherever it was written', async () => {
+test('the light edge of the J is around the ink', async () => {
   const EDGE = [255, 241, 196, 255];
-  const APPLE = [240, 112, 90, 255];
-  const drawJ = (left: number) => {
-    const lines = ink('J').map((line) => line.map(({ x, y }) => ({ x: x - left, y })));
-    return draw(<RewardPicture picture={pictures.J} ink={lines} ms={time(0)} still />);
-  };
-  const clean = await drawJ(0);
-  expect([clean.at(172, 160), clean.at(190, 160), clean.at(208, 160)]).toEqual([EDGE, INK, EDGE]);
-  // 15 units to the left are 31 in the picture.
-  const strayed = await drawJ(15);
-  expect([141, 159, 177].map((x) => strayed.at(x, 160))).toEqual([EDGE, INK, EDGE]);
-  expect(strayed.at(208, 160)).toEqual(APPLE);
+  const { at } = await drawPicture('J', 0, true);
+  expect([172, 190, 208].map((x) => at(x, 160))).toEqual([EDGE, INK, EDGE]);
 });
 
-test('the sails of the B are inside the ink, wherever it was written', async () => {
+test('the sails of the B are inside the ink', async () => {
   const SAIL = [255, 241, 196, 255];
-  const drawB = (left: number, ms = 0, still = true) => {
-    const lines = ink('B').map((line) => line.map(({ x, y }) => ({ x: x - left, y })));
-    return draw(<RewardPicture picture={pictures.B} ink={lines} ms={time(ms)} still={still} />);
-  };
-  const clean = await drawB(0);
+  const clean = await drawPicture('B', 0, true);
   expect([clean.at(180, 74), clean.at(200, 176)]).toEqual([SAIL, SAIL]);
-  // 15 units to the left are 34 in the picture. Nothing stays where the approved sails are.
-  const strayed = await drawB(15);
-  expect([strayed.at(146, 74), strayed.at(166, 176)]).toEqual([SAIL, SAIL]);
-  expect(strayed.at(240, 176)).toEqual([0, 0, 0, 0]);
   // At first the letter is alone.
-  expect((await drawB(0, 0, false)).at(180, 74)).toEqual([0, 0, 0, 0]);
+  expect((await drawPicture('B', 0)).at(180, 74)).toEqual([0, 0, 0, 0]);
 });
 
 // On the card the mark is so close to its letter that the wide lines of a picture would meet.
@@ -464,14 +466,16 @@ test('the nose of the dog tilts with its head', async () => {
 
 test.each(ids)('%s stays inside its canvas while it moves', async (id) => {
   for (const ms of [1000, 1500, 2250, 2670, 3100]) {
-    expect(await paintedOnEdge(id, ink(id), ms)).toBe(0);
+    expect(await paintedOnEdges(id, [ink(id)], ms)).toEqual(NOTHING);
   }
 });
 
 test.each(ids)('%s: ink that strays as far as the checker allows is not cut off', async (id) => {
-  const written = inkAtLimits(letters.find((letter) => letter.id === id)!.strokes, TOLERANCE);
+  const written = inkAtLimits(strokesOf(id), TOLERANCE);
   expect(written.length).toBeGreaterThanOrEqual(10);
-  for (const lines of written) expect(await paintedOnEdge(id, lines, 0)).toBe(0);
+  expect(await paintedOnEdges(id, written, 0)).toEqual(NOTHING);
+  // On its way there only the edge of the screen may cut it, on the right and at the top.
+  expect(await paintedOnEdges(id, written, -HOME_MS)).toMatchObject({ left: 0, bottom: 0 });
 });
 
 test('a D and Ž drawn with fewer lines look the same, and the mark keeps its place', async () => {
@@ -489,22 +493,31 @@ test('a D and Ž drawn with fewer lines look the same, and the mark keeps its pl
   }
 });
 
-test('no move takes ink off the canvas', () => {
+test('no move takes ink off the canvas, however it was written', () => {
   const [{ translateX }, { translateY }, { scale }] = pictureFit(CANVAS) as [
     { translateX: number },
     { translateY: number },
     { scale: number },
   ];
-  const corners = [ROOM.left, ROOM.right].flatMap((x) =>
-    [ROOM.top, ROOM.bottom].map((y) => ({ x, y })),
-  );
-  for (const { letter } of Object.values(pictures)) {
+  for (const id of ids) {
+    const { letter } = pictures[id];
+    const half = Math.max(LETTER_WIDTH, letter.edge?.width ?? 0) / 2;
+    const points = inkAtLimits(strokesOf(id), TOLERANCE).flatMap((lines) =>
+      bringHome(lines, strokesOf(id)).flatMap((line, i) => {
+        const { x, y, width, height } = placeOf(letter, i);
+        return line.map((at) => ({ x: x + (at.x * width) / 100, y: y + (at.y * height) / 100 }));
+      }),
+    );
+    const { left, right, top, bottom } = boxOf(points);
+    const corners = [left - half, right + half].flatMap((x) =>
+      [top - half, bottom + half].map((y) => ({ x, y })),
+    );
     for (let ms = 0; ms < 12_000; ms += 20) {
       for (const corner of corners) {
         const { x, y } = letter.move ? movedPoint(corner, letter.move, ms) : corner;
-        const [left, top] = [translateX + x * scale, translateY + y * scale];
-        if (left < 0 || left > CANVAS.width || top < 0 || top > CANVAS.height) {
-          throw new Error(`${letter.x}: ${x}, ${y} at ${ms} ms`);
+        const [across, down] = [translateX + x * scale, translateY + y * scale];
+        if (across < 0 || across > CANVAS.width || down < 0 || down > CANVAS.height) {
+          throw new Error(`${id}: ${x}, ${y} at ${ms} ms`);
         }
       }
     }
@@ -527,30 +540,70 @@ function movedPoint(point: Point, { origin = { x: 0, y: 0 }, at }: Move, ms: num
   return { x: x + origin.x, y: y + origin.y };
 }
 
-test('ink that has room keeps its size, and a letter that has not shrinks as a whole', () => {
-  for (const id of ids) {
-    const { letter } = pictures[id];
-    expect(shrinkOf(letter, ink(id))(letter)).toEqual({
-      x: expect.closeTo(letter.x),
-      y: expect.closeTo(letter.y),
-      width: letter.width,
-      height: letter.height,
-    });
-  }
-  const { letter } = pictures.Č;
-  const far = ink('Č').map((line) => line.map(({ x, y }) => ({ x: x * 4, y })));
-  const shrink = shrinkOf(letter, far);
-  const [body, mark] = [shrink(letter), shrink(placeOf(letter, 1))];
-  const scale = body.width / letter.width;
-  expect(scale).toBeLessThan(1);
-  expect(mark.width / placeOf(letter, 1).width).toBeCloseTo(scale);
-  expect(mark.y - body.y).toBeCloseTo((placeOf(letter, 1).y - letter.y) * scale);
+describe('the way of the ink to its place', () => {
+  const written = (id: string, by: (at: Point) => Point) => ink(id).map((line) => line.map(by));
+  const different = (a: Uint8Array, b: Uint8Array) =>
+    a.filter((value, i) => Math.abs(value - b[i]) > 60).length;
+
+  test.each<[string, string, (at: Point) => Point]>([
+    ['A', '40 units to the right', ({ x, y }) => ({ x: x + 40, y })],
+    ['A', 'at 60 % in a corner', ({ x, y }) => ({ x: x * 0.6 - 40, y: y * 0.6 - 25 })],
+    ['O', 'at 130 %', ({ x, y }) => ({ x: x * 1.3 - 15, y: y * 1.3 - 15 })],
+  ])('an %s %s ends up on its picture', async (id, _, by) => {
+    const lines = written(id, by);
+    for (const [ms, still] of [
+      [0, false],
+      [2000, false],
+      [0, true], // reduced motion: in place at once
+    ] as const) {
+      const clean = await drawPicture(id, ms, still);
+      const { pixels } = await drawPicture(id, ms, still, lines);
+      expect(different(pixels, clean.pixels)).toBeLessThan(20);
+    }
+    const start = await drawPicture(id, -HOME_MS, false, lines);
+    expect(different(start.pixels, (await drawPicture(id, 0)).pixels)).toBeGreaterThan(5000);
+  });
+
+  const waysOfU = letters.find(({ id }) => id === 'U')!.otherWays!;
+  test.each(waysOfU.map((way, i) => [i, way] as const))(
+    'way %i to write a U ends up on its picture too, and is not cut off',
+    async (_, way) => {
+      const lines = way.map(({ path }) => pathToPoints(path));
+      const aside = lines.map((line) => line.map(({ x, y }) => ({ x: x * 0.7 + 60, y: y * 0.7 })));
+      const clean = await drawPicture('U', 0, false, lines);
+      const { pixels } = await drawPicture('U', 0, false, aside);
+      expect(different(pixels, clean.pixels)).toBeLessThan(20);
+      const written = inkAtLimits(way, TOLERANCE);
+      expect(await paintedOnEdges('U', written, 0)).toEqual(NOTHING);
+      expect(await paintedOnEdges('U', written, -HOME_MS)).toMatchObject({ left: 0, bottom: 0 });
+    },
+  );
+
+  test('it starts where the letter was written, alone, with its line as thick as always', async () => {
+    const small = written('I', ({ x, y }) => ({ x: x * 0.6 + 40, y: y * 0.6 + 40 }));
+    const { at } = await drawPicture('I', -HOME_MS, false, small);
+    // The I is at x = 70 now, which is 210 in the picture, from 94 to 184. Its line is 28 wide.
+    expect([197, 210, 223].map((x) => at(x, 140))).toEqual([INK, INK, INK]);
+    expect([194, 226].map((x) => at(x, 140)[3])).toEqual([0, 0]);
+    expect([75, 203].map((y) => at(210, y)[3])).toEqual([0, 0]);
+    expect(at(180, 250)[3]).toBe(0); // no igloo yet
+  });
+
+  test('a letter at the normal place does not move', async () => {
+    const [start, end] = [await drawPicture('A', -HOME_MS), await drawPicture('A', 0)];
+    expect(different(start.pixels, end.pixels)).toBeLessThan(20);
+  });
+
+  test.each(ids)('%s: its part of the picture stays still meanwhile', async (id) => {
+    const [start, end] = [await drawPicture(id, -HOME_MS / 2), await drawPicture(id, 0)];
+    expect(different(start.pixels, end.pixels)).toBeLessThan(400);
+  });
 });
 
 test('the picture itself fills the space without the spill', () => {
   expect(pictureFit(CANVAS)).toEqual([
-    { translateX: SPILL + 72 },
-    { translateY: SPILL },
+    { translateX: SPILL.left + 72 },
+    { translateY: SPILL.top },
     { scale: 1.6 },
   ]);
 });

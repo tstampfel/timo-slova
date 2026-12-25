@@ -13,7 +13,7 @@ type Props = { word: string; finished: boolean; ms: SharedValue<number> };
 export function SceneDrawing({ word, finished, ms }: Props) {
   // A reward picture without ink. `still` only means that it does not grow; its parts move with `ms`.
   const picture = { letter: NO_LETTER, behind: scenes[word] };
-  const drawing = <RewardPicture picture={picture} ink={[]} ms={ms} still />;
+  const drawing = <RewardPicture picture={picture} strokes={[]} ink={[]} ms={ms} still />;
   if (finished) return drawing;
   // As one layer, or every overlap would show through.
   return <Group layer={<Paint opacity={PALE} />}>{drawing}</Group>;

@@ -10,8 +10,8 @@ import { HOUSE, Icon } from '../ui/Icon';
 import { NextButton } from '../ui/NextButton';
 import { useClock } from '../ui/useClock';
 import { useLeaving } from '../ui/useLeaving';
-import { pictures } from './pictures';
-import { Backdrop, pictureFit, RewardPicture, SPILL } from './RewardDrawings';
+import { pictures, SPILL } from './pictures';
+import { Backdrop, HOME_MS, pictureFit, RewardPicture } from './RewardDrawings';
 
 // Sizes and colours from docs/design/Nagrada.dc.html, on its 1280 x 800 screen.
 
@@ -36,7 +36,7 @@ export function RewardScreen({ glyph, ink, confetti, says, onAgain, onNext, onLe
   const window = useWindowDimensions();
   const stretch = [{ scaleX: window.width / 1280 }, { scaleY: window.height / 800 }];
 
-  const { ms, still } = useClock();
+  const { ms, still } = useClock(true, -HOME_MS);
 
   const again = () => {
     onAgain?.();
@@ -75,7 +75,13 @@ export function RewardScreen({ glyph, ink, confetti, says, onAgain, onNext, onLe
           >
             <Canvas style={styles.pictureCanvas} onSize={size} pointerEvents="none">
               <Group transform={fit}>
-                <RewardPicture picture={picture} ink={ink} ms={ms} still={still} />
+                <RewardPicture
+                  picture={picture}
+                  strokes={glyph.strokes}
+                  ink={ink}
+                  ms={ms}
+                  still={still}
+                />
               </Group>
             </Canvas>
           </Pressable>
@@ -146,7 +152,13 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   picture: { flex: 1 },
-  pictureCanvas: { position: 'absolute', top: -SPILL, bottom: -SPILL, left: -SPILL, right: -SPILL },
+  pictureCanvas: {
+    position: 'absolute',
+    top: -SPILL.top,
+    bottom: -SPILL.bottom,
+    left: -SPILL.left,
+    right: -SPILL.right,
+  },
   word: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 },
   tile: { paddingHorizontal: 22, borderRadius: 28, backgroundColor: '#12304A' },
   wordText: { ...text, fontSize: 104, lineHeight: 124 },

@@ -132,6 +132,18 @@ describe('the ink of the child', () => {
     });
   }
 
+  test('comes to the middle in its normal size, wherever it was written', async () => {
+    const lines = T.strokes.map(({ path }) => pathToPoints(path));
+    const aside = lines.map((line) => line.map(({ x, y }) => ({ x: x * 0.6 + 60, y: y * 0.6 })));
+    const normal = await drawn(T, lines);
+    for (const [i, { points }] of (await drawn(T, aside)).entries()) {
+      points.forEach(({ x, y }, k) => {
+        expect(x).toBeCloseTo(normal[i].points[k].x, 1);
+        expect(y).toBeCloseTo(normal[i].points[k].y, 1);
+      });
+    }
+  });
+
   test.each(letters)('$id is whole on the card, as far away as the check allows', async (glyph) => {
     const written = inkAtLimits(glyph.strokes, TOLERANCE);
     expect(written.length).toBeGreaterThanOrEqual(10);

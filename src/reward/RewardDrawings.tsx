@@ -1,32 +1,38 @@
-// The reward screen's Skia drawings. `ms` is the time since the screen opened or the child tapped the picture.
+// The reward screen's Skia drawings. `ms` is the time since the ink came to its place or the child
+// tapped the picture. Before 0 the ink is on its way.
 import { Circle, DashPathEffect, Group, Path, type SkSize } from '@shopify/react-native-skia';
 import { type SharedValue, useDerivedValue } from 'react-native-reanimated';
 
-import { scaleToFit } from '../strokes/shrink';
-import type { Point } from '../types';
+import { bringHome, wayHome } from '../strokes/home';
+import type { Point, Stroke } from '../types';
 import type { Move } from './moves';
-import { LETTER_WIDTH, type Part, type Picture, PICTURE, type Place, type Shape } from './pictures';
+import {
+  LETTER_WIDTH,
+  type Part,
+  type Picture,
+  PICTURE,
+  type Place,
+  type Shape,
+  SPILL,
+} from './pictures';
 
 const LETTER_COLOR = '#1F8A6D'; // like accepted ink on the writing card
+
+/** How long the ink moves from where it was written to its place in the picture. */
+export const HOME_MS = 400;
 
 /** The child sees the letter alone first, then the picture grows around it. */
 const GROW_AFTER_MS = 400;
 const GROW_MS = 500;
 
-/** How far the canvas goes past the space for the picture on every side, for ink that strays. */
-export const SPILL = 88;
-
-/** The ink, with its width, stays in here. Then no move of a letter takes it off the canvas. */
-export const ROOM = { left: -40, right: 400, top: -12, bottom: 342 };
-
-/** Puts the box of PICTURE in the middle of a canvas of this size. */
+/** Puts the box of PICTURE in the middle of its space on a canvas of this size. */
 export function pictureFit({ width, height }: SkSize) {
   'worklet';
-  const [across, down] = [width - 2 * SPILL, height - 2 * SPILL];
+  const [across, down] = [width - SPILL.left - SPILL.right, height - SPILL.top - SPILL.bottom];
   const scale = Math.max(Math.min(across / PICTURE.width, down / PICTURE.height), 0);
   return [
-    { translateX: (width - PICTURE.width * scale) / 2 },
-    { translateY: (height - PICTURE.height * scale) / 2 },
+    { translateX: SPILL.left + (across - PICTURE.width * scale) / 2 },
+    { translateY: SPILL.top + (down - PICTURE.height * scale) / 2 },
     { scale },
   ];
 }
@@ -35,29 +41,19 @@ type Clock = { ms: SharedValue<number>; still: boolean };
 
 const round = { style: 'stroke', strokeCap: 'round', strokeJoin: 'round' } as const;
 
-type PictureProps = Clock & { picture: Picture; ink: Point[][] };
+type PictureProps = Clock & { picture: Picture; strokes: Stroke[]; ink: Point[][] };
 
-/** In the box of PICTURE. `ink` is what the child wrote, in writing box units. */
-export function RewardPicture({ picture, ink, ms, still }: PictureProps) {
+/** In the box of PICTURE. `ink` is what the child wrote for these strokes, in writing box units. */
+export function RewardPicture({ picture, strokes, ink, ms, still }: PictureProps) {
   const { letter, behind, inFront = [] } = picture;
   const size = useDerivedValue(() => {
     const t = Math.min(Math.max((ms.get() - GROW_AFTER_MS) / GROW_MS, 0), 1);
     return still ? 1 : 1 - (1 - t) ** 3;
   });
   const grown = useDerivedValue(() => [{ scale: size.get() }]);
-  // It widens as the picture grows, so at first the letter is alone.
-  const edgeWidth = useDerivedValue(() => (letter.edge?.width ?? 0) * size.get());
   const origin = { x: PICTURE.width / 2, y: PICTURE.height / 2 };
-  const shrink = shrinkOf(letter, ink);
-  const path = ink.map((line, i) => inkPath(line, shrink(placeOf(letter, i)))).join(' ');
-  const written = (
-    <>
-      {letter.fill && <Path path={path} color={letter.fill} opacity={size} />}
-      {letter.edge && (
-        <Path path={path} {...round} strokeWidth={edgeWidth} color={letter.edge.color} />
-      )}
-      <Path path={path} {...round} strokeWidth={LETTER_WIDTH} color={LETTER_COLOR} />
-    </>
+  const written = ink.length > 0 && (
+    <Written letter={letter} strokes={strokes} ink={ink} ms={ms} size={size} />
   );
   return (
     <>
@@ -78,40 +74,54 @@ export function RewardPicture({ picture, ink, ms, still }: PictureProps) {
   );
 }
 
+type WrittenProps = Pick<PictureProps, 'strokes' | 'ink' | 'ms'> & {
+  letter: Picture['letter'];
+  size: SharedValue<number>; // of the picture around it, up to 1
+};
+
+/**
+ * The ink at its place. Before 0 ms it is on the way there from where it was written. It moves as a
+ * whole, and its line always looks as thick.
+ */
+function Written({ letter, strokes, ink, ms, size }: WrittenProps) {
+  const path = bringHome(ink, strokes)
+    .map((line, i) => inkPath(line, placeOf(letter, i)))
+    .join(' ');
+  // It widens as the picture grows, so at first the letter is alone.
+  const edgeWidth = useDerivedValue(() => (letter.edge?.width ?? 0) * size.get());
+
+  const { from, to, scale } = wayHome(ink, strokes);
+  const middle = {
+    x: letter.x + (to.x * letter.width) / 100,
+    y: letter.y + (to.y * letter.height) / 100,
+  };
+  const aside = {
+    x: ((from.x - to.x) * letter.width) / 100,
+    y: ((from.y - to.y) * letter.height) / 100,
+  };
+  // 1 where it was written, 0 at its place.
+  const away = useDerivedValue(() => Math.min(Math.max(-ms.get() / HOME_MS, 0), 1) ** 3);
+  const inkSize = useDerivedValue(() => 1 + (1 / scale - 1) * away.get());
+  const inkWidth = useDerivedValue(() => LETTER_WIDTH / inkSize.get());
+  const transform = useDerivedValue(() => [
+    { translateX: aside.x * away.get() },
+    { translateY: aside.y * away.get() },
+    { scale: inkSize.get() },
+  ]);
+  return (
+    <Group transform={transform} origin={middle}>
+      {letter.fill && <Path path={path} color={letter.fill} opacity={size} />}
+      {letter.edge && (
+        <Path path={path} {...round} strokeWidth={edgeWidth} color={letter.edge.color} />
+      )}
+      <Path path={path} {...round} strokeWidth={inkWidth} color={LETTER_COLOR} />
+    </Group>
+  );
+}
+
 /** Where a stroke of the letter goes. The ink has one line for every stroke, in the same order. */
 export function placeOf(letter: Picture['letter'], stroke: number): Place {
   return letter.ownPlace?.[stroke] ?? letter;
-}
-
-/**
- * A letter that was written far to the side, or big, is made smaller around its own middle until it
- * is in ROOM. All strokes shrink together, so they keep their places to each other.
- */
-export function shrinkOf(letter: Picture['letter'], ink: Point[][]): (place: Place) => Place {
-  const middle = { x: letter.x + letter.width / 2, y: letter.y + letter.height / 2 };
-  const half = Math.max(LETTER_WIDTH, letter.edge?.width ?? 0) / 2;
-  const points = ink.flatMap((line, i) => {
-    const place = placeOf(letter, i);
-    return line.map(({ x, y }) => ({
-      x: place.x + (x * place.width) / 100,
-      y: place.y + (y * place.height) / 100,
-    }));
-  });
-  const scale = scaleToFit(
-    points,
-    middle,
-    (x, y) =>
-      middle.x + x >= ROOM.left + half &&
-      middle.x + x <= ROOM.right - half &&
-      middle.y + y >= ROOM.top + half &&
-      middle.y + y <= ROOM.bottom - half,
-  );
-  return ({ x, y, width, height }) => ({
-    x: middle.x + (x - middle.x) * scale,
-    y: middle.y + (y - middle.y) * scale,
-    width: width * scale,
-    height: height * scale,
-  });
 }
 
 /** Rounded like the ink on the writing card, but a real corner, such as in L, stays sharp. */
@@ -166,8 +176,9 @@ function Parts({ parts, ms }: { parts: Part[]; ms: SharedValue<number> }) {
 type MovingProps = { move: Move; ms: SharedValue<number>; children: React.ReactNode };
 
 function Moving({ move: { origin, at }, ms, children }: MovingProps) {
-  const transform = useDerivedValue(() => at(ms.get()).transform);
-  const opacity = useDerivedValue(() => at(ms.get()).opacity ?? 1);
+  const moved = useDerivedValue(() => at(Math.max(ms.get(), 0)));
+  const transform = useDerivedValue(() => moved.get().transform);
+  const opacity = useDerivedValue(() => moved.get().opacity ?? 1);
   return (
     <Group transform={transform} origin={origin} opacity={opacity}>
       {children}

@@ -3,8 +3,8 @@ import { useWindowDimensions } from 'react-native';
 
 import { writingSquare } from '../canvas/ink';
 import type { MissingRow } from '../engine/whichMissing';
-import { scaleToFit } from '../strokes/shrink';
-import type { Point } from '../types';
+import { wayHome } from '../strokes/home';
+import type { Glyph, Point } from '../types';
 import { CARD_BOTTOM, GameScreen } from './GameScreen';
 import { BOARD, ROW, rowCentres } from './layout';
 import { MovingDigit, type Square } from './MovingDigit';
@@ -20,12 +20,12 @@ type Props = Pick<ComponentProps<typeof GameScreen>, 'onDone' | 'onNext' | 'onHo
 /** The rounds of "Koji nedostaje?": a row of numbers, and the written digit moves into its gap. */
 export function WhichMissingScreen({ rows, ...rest }: Props) {
   const window = useWindowDimensions();
-  const digit = ({ task, inRow, lines }: Round, cardTop: number) =>
+  const digit = ({ task, glyph, inRow, lines }: Round, cardTop: number) =>
     inRow && (
       <MovingDigit
         lines={lines}
         from={onCard(cardTop, window.height)}
-        to={inGap(task.row!.indexOf(valueOf(task)), lines)}
+        to={inGap(task.row!.indexOf(valueOf(task)), glyph, lines)}
         ms={MOVE_MS}
       />
     );
@@ -43,7 +43,6 @@ const numberRow = ({ task, phase, lit }: Round) => (
 const board = { height: () => ROW.height, draw: numberRow };
 
 const DIGIT_SIDE = 74; // larger than the numbers beside it, so it looks like the writing of the child
-const DIGIT_REACH = 62; // units from the middle of the gap, so that the ink stays inside its border
 
 /** The writing square of the card. */
 export function onCard(cardTop: number, screenHeight: number): Square {
@@ -53,22 +52,16 @@ export function onCard(cardTop: number, screenHeight: number): Square {
 }
 
 /**
- * Brings the middle of the ink to the middle of a place in the row, counted from 0, wherever it was
- * written on the card. Ink that is too big for the gap gets smaller.
+ * Brings the ink to the middle of a place in the row, counted from 0, in the normal size of the digit,
+ * wherever and however big it was written on the card.
  */
-export function inGap(place: number, lines: Point[][]): Square {
-  const ink = lines.flat();
-  const [xs, ys] = [ink.map(({ x }) => x), ink.map(({ y }) => y)];
-  const middle = {
-    x: (Math.min(...xs) + Math.max(...xs)) / 2,
-    y: (Math.min(...ys) + Math.max(...ys)) / 2,
-  };
-  const fits = (x: number, y: number) => Math.max(Math.abs(x), Math.abs(y)) <= DIGIT_REACH;
-  const side = DIGIT_SIDE * scaleToFit(ink, middle, fits);
+export function inGap(place: number, { strokes }: Glyph, lines: Point[][]): Square {
+  const { from, scale } = wayHome(lines, strokes);
+  const side = DIGIT_SIDE * scale;
   const { x, y } = rowCentres[place];
   return {
-    left: BOARD.left + ROW.border + x - (middle.x / 100) * side,
-    top: BOARD.top + ROW.border + y - (middle.y / 100) * side,
+    left: BOARD.left + ROW.border + x - (from.x / 100) * side,
+    top: BOARD.top + ROW.border + y - (from.y / 100) * side,
     side,
   };
 }
