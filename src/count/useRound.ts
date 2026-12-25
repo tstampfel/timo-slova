@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 
+import type { Glyph } from '../types';
 import { sayAll, stop } from '../voice';
 import { afterSpeech } from '../voice/afterSpeech';
 import { SETTLE_MS } from '../ui/useJustOpened';
@@ -16,11 +17,11 @@ export const MOVE_MS = 900;
 
 /**
  * Runs the rounds: carries out what a round asks for and tells it when that is over. Starts with
- * `first`; a 'start' event begins the next round, always with another digit.
+ * `first`; a 'start' event begins the next round, always with another glyph.
  */
 export function useRound(first: Task) {
   const [round, dispatch] = useReducer(nextRound, first, startRound);
-  const { value, phase, counted, lit, say } = round;
+  const { glyph, phase, counted, lit, say } = round;
   const counting = phase === 'count';
   const number = counted[lit - 1];
   const away = useAway();
@@ -80,17 +81,17 @@ export function useRound(first: Task) {
 
   // The second tap of a double tap on "Dalje" lands on the card and may slide. A touch that begins
   // while the card takes no ink never becomes a line, so this is a state and not useJustOpened.
-  const [settled, setSettled] = useState<number>(); // the round that has been open for a moment
+  const [settled, setSettled] = useState<Glyph>(); // its round has been open for a moment
   useEffect(() => {
-    const moment = setTimeout(() => setSettled(value), SETTLE_MS);
+    const moment = setTimeout(() => setSettled(glyph), SETTLE_MS);
     return () => clearTimeout(moment);
-  }, [value]);
+  }, [glyph]);
 
   return {
     round,
     dispatch,
     onShown,
     allSaid: heard === say, // or there is no voice: see afterSpeech
-    takesInk: phase === 'write' && settled === value && !away,
+    takesInk: phase === 'write' && settled === glyph && !away,
   };
 }
