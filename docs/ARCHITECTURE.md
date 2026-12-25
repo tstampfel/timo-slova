@@ -80,7 +80,8 @@ src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
 src/timo/       robot drawing and moods
-src/canvas/     ink, guides, sparks
+src/canvas/     ink, guides
+src/reward/     the picture a finished letter turns into, sparks
 src/voice/      line lookup and playback
 src/storage/    saved progress
 content/        letters, numbers, words, voice lines
@@ -178,6 +179,8 @@ Lines without a recording are spoken by the tablet (`expo-speech`):
 - Recordings are played as they are. The app never adds effects.
 - The tablet never says a letter name. For a vowel it reads the long form ("Aaa", "Eee", "Iii", "Ooo", "Uuu"), as the owner decided: a single letter is too short.
 - Bare consonants are silent until there is a recording in `assets/voice/`; until then the child hears only the word ("Torta!"). On the tablet every spelling the owner tried came out as a letter name ("te", "el"), and a wrong sound is worse than none.
+
+A button that goes on after Timo's words comes when he has said them, or after 3 seconds without speech, so a missing voice never stops the child. See `src/voice/afterSpeech.ts`.
 
 Lines avoid forms that only fit a boy or a girl.
 
