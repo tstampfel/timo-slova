@@ -311,6 +311,12 @@ test('the card takes no ink in the first half second of each round', async () =>
   }
 });
 
+test('the child may write while Timo still asks, because the board shows the question', async () => {
+  jest.mocked(sayAll).mockImplementation(() => new Promise(() => {}));
+  await openGame();
+  expect(mockCanvas.takesInk).toBe(true);
+});
+
 test('the card stays the same one for all rounds, so it remembers that a pen is in use', async () => {
   mockMounted.mockClear();
   await openGame();

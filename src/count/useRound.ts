@@ -21,23 +21,34 @@ export const MOVE_MS = 900;
  */
 export function useRound(first: Task) {
   const [round, dispatch] = useReducer(nextRound, first, startRound);
-  const { glyph, phase, counted, lit, say } = round;
+  const { task, glyph, phase, counted, lit, say } = round;
   const counting = phase === 'count';
   const number = counted[lit - 1];
   const away = useAway();
 
   const spoken = useRef<Promise<void>>(Promise.resolve());
   const [heard, setHeard] = useState<string[]>(); // the last list that is over
+  // A sound is the question itself, so a line drawn before it was heard must not be a miss. Once it
+  // was heard, the card stays open, also while Timo says it again.
+  const [asked, setAsked] = useState<Glyph>(); // its question is over
+  const [ended, setEnded] = useState<string[]>(); // as `heard`, but without a wait for a voice
   useEffect(() => {
     if (away || counting) return; // said again from the start when the child comes back
     spoken.current = sayAll(say);
-    const cancel = afterSpeech(spoken.current, () => setHeard(say));
+    let waiting = true;
+    spoken.current.then(() => waiting && setEnded(say));
+    const cancel = afterSpeech(spoken.current, () => {
+      setHeard(say);
+      setAsked(glyph);
+    });
     return () => {
+      waiting = false;
       cancel();
       stop();
       setHeard(undefined); // the same list may be said again
+      setEnded(undefined);
     };
-  }, [say, away, counting]);
+  }, [say, glyph, away, counting]);
 
   useEffect(() => {
     if (away || !counting) return;
@@ -87,11 +98,14 @@ export function useRound(first: Task) {
     return () => clearTimeout(moment);
   }, [glyph]);
 
+  const mayWrite = !task.sound || asked === glyph;
   return {
     round,
     dispatch,
     onShown,
     allSaid: heard === say, // or there is no voice: see afterSpeech
-    takesInk: phase === 'write' && settled === glyph && !away,
+    // Not by `heard` alone: a very short recording can be over before afterSpeech notices it.
+    mayRepeat: mayWrite && (ended === say || heard === say),
+    takesInk: phase === 'write' && settled === glyph && mayWrite && !away,
   };
 }

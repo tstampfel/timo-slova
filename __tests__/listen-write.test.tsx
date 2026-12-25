@@ -10,7 +10,7 @@ import type * as CurrentProgress from '../src/storage/currentProgress';
 import { freshProgress, loadProgress, saveProgress } from '../src/storage/progress';
 import { pathToPoints } from '../src/strokes/path';
 import type { Point } from '../src/types';
-import { sayAll, stop } from '../src/voice';
+import { isSpeaking, sayAll, stop } from '../src/voice';
 
 // The real map, game, router and storage. Only the drawings, the voice and the writing hand
 // are replaced. What the number games share with this one is tested in number-games.test.tsx.
@@ -30,7 +30,7 @@ jest.mock('../src/confetti/Confetti', () => ({ Confetti: () => 'confetti' }));
 jest.mock('../src/voice', () => ({
   sayAll: jest.fn(async () => {}),
   stop: jest.fn(),
-  isSpeaking: async () => true,
+  isSpeaking: jest.fn(async () => true),
 }));
 const mockRecordings = new Map<string, number[]>();
 jest.mock('../src/voice/recordings', () => ({
@@ -120,7 +120,11 @@ async function press(name: string, times = 1) {
 
 const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
 const said = () => jest.mocked(sayAll).mock.calls.map(([ids]) => ids);
-const draw = (line: Point[]) => act(async () => mockCanvas.onLine(line));
+/** Like the real card, which drops a line that begins while it takes no ink: see WritingCanvas. */
+const draw = (line: Point[]) =>
+  act(async () => {
+    if (mockCanvas.takesInk) mockCanvas.onLine(line);
+  });
 const miss = () =>
   draw([
     { x: 0, y: 100 },
@@ -144,6 +148,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => root.unmount());
   jest.mocked(sayAll).mockImplementation(async () => {});
+  jest.mocked(isSpeaking).mockImplementation(async () => true);
   jest.useRealTimers();
 });
 
@@ -217,6 +222,55 @@ test('a tap on Timo does nothing while he speaks', async () => {
   await act(async () => over());
   await press(TIMO);
   expect(said()).toHaveLength(soFar + 1);
+});
+
+test('a line during the question is no miss and does not cut off the sound, in every round', async () => {
+  let over = () => {};
+  jest.mocked(sayAll).mockImplementation(() => new Promise((resolve) => (over = resolve)));
+  await openGame();
+  for (let round = 1; round <= 2; round++) {
+    const asked = ['listen-write', mockCanvas.glyph.sound];
+    jest.mocked(stop).mockClear();
+    await wait(4000);
+    await miss();
+    expect(said().at(-1)).toEqual(asked);
+    expect(stop).not.toHaveBeenCalled();
+    expect(mockCanvas).toMatchObject({ takesInk: false, showWay: false, lesson: { misses: 0 } });
+    await act(async () => over());
+    expect(mockCanvas.takesInk).toBe(true);
+    await write();
+    await act(async () => over());
+    await press('Dalje');
+    await wait(500);
+  }
+});
+
+test('once the sound was heard, the child may write while Timo says it again', async () => {
+  await openGame();
+  jest.mocked(sayAll).mockImplementation(() => new Promise(() => {}));
+  await press(TIMO);
+  await wait(500);
+  expect(mockCanvas.takesInk).toBe(true);
+});
+
+test('without a voice the card takes ink after 3 seconds, also when Timo is tapped', async () => {
+  jest.mocked(isSpeaking).mockImplementation(async () => false);
+  await openGame();
+  await wait(2000);
+  await press(TIMO);
+  expect(mockCanvas.takesInk).toBe(false);
+  await wait(500);
+  expect(mockCanvas.takesInk).toBe(true);
+});
+
+test('after a very short recording Timo can be tapped again at once', async () => {
+  await openGame();
+  const { sound } = mockCanvas.glyph;
+  jest.mocked(isSpeaking).mockImplementation(async () => false); // over before the first check
+  const soFar = said().length;
+  await press(TIMO);
+  await press(TIMO);
+  expect(said().slice(soFar)).toEqual([[sound], [sound]]);
 });
 
 test('after a miss the dot and the arrow come at once, and the sound can still be heard', async () => {

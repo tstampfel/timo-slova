@@ -47,7 +47,7 @@ export function GameScreen({
   onNext,
   onHome,
 }: Props) {
-  const { round, dispatch, onShown, allSaid, takesInk } = useRound(tasks[0]);
+  const { round, dispatch, onShown, allSaid, mayRepeat, takesInk } = useRound(tasks[0]);
   const { task, phase, glyph, shown, lines, inRow, helped } = round;
   const drawing = useSharedValue(false);
   const penAt = useSharedValue<Point | null>(null);
@@ -83,7 +83,7 @@ export function GameScreen({
         accessible={!!task.sound}
         accessibilityRole={task.sound ? 'button' : undefined}
         accessibilityLabel={task.sound && 'Poslušaj glas'}
-        onPress={() => allSaid && dispatch({ type: 'again' })}
+        onPress={() => mayRepeat && dispatch({ type: 'again' })}
         style={styles.timo}
       >
         {/* Not the number on his chest: that is the answer. */}

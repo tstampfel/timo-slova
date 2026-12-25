@@ -61,6 +61,7 @@ Numbers follow the same rules, separately from letters and without a word. A num
 - Timo can say a vowel with the tablet voice, and a consonant only with a recording. A letter he cannot say is not asked.
 - Three rounds with three different finished letters, hard ones first, then back to the map.
 - Timo says "Slušaj i napiši!" and the sound. The bubble shows only the sentence, never the letter or its sound. A tap on Timo plays the sound again; while he speaks it does nothing.
+- The card takes ink only when the sentence and the sound are over, or after 3 seconds without speech, so nobody can miss a letter that was not heard. After that it stays open, also while the sound is said again.
 - The child writes on an empty card, without the dot and arrow. Right: the sentence of the letter, "O kao OKO!", and Dalje.
 - After any miss the dot and arrow appear and stay until the letter is written. After 2 misses on one line Timo also draws it once. After 4 they draw it together, and it counts as written.
 - No confetti and no reward screen. Only that it was played is saved, as in the number games: see Numbers. They share the screen, `src/count/GameScreen.tsx`.
