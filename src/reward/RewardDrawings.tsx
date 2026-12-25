@@ -1,4 +1,4 @@
-// The reward screen's Skia drawings. `ms` is the time since the screen opened.
+// The reward screen's Skia drawings. `ms` is the time since the screen opened or the child tapped the picture.
 import { Circle, Group, Path, type SkSize } from '@shopify/react-native-skia';
 import { type SharedValue, useDerivedValue } from 'react-native-reanimated';
 

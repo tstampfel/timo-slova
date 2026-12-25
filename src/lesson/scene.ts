@@ -25,7 +25,8 @@ export type SceneEvent =
   | { type: 'line'; line: Point[] } // the child has drawn a line
   | { type: 'shown' } // Timo has drawn, and the line he said with it is over
   | { type: 'pauseOver' } // the finished letter has been seen
-  | { type: 'listen' }; // the child wants to hear the sound
+  | { type: 'listen' } // the child wants to hear the sound
+  | { type: 'sayWord' }; // the child wants to hear the word of the reward again
 
 export function startScene(glyph: Glyph): Scene {
   const lesson = startLesson(glyph);
@@ -65,6 +66,9 @@ export function nextScene(scene: Scene, event: SceneEvent): Scene {
       // A tap can come just after the reward has opened. It must not cut off the word.
       if (scene.busy || hasReward(scene)) return scene;
       return { ...scene, say: ['glyph-sound'] };
+    case 'sayWord':
+      if (scene.busy || !hasReward(scene)) return scene;
+      return { ...scene, say: [wordLine(scene.glyph.words[0])] };
   }
 }
 

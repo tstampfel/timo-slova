@@ -29,7 +29,7 @@ An offline Android tablet game that teaches young children to handwrite Croatian
 | help | Pomozi | Faint shadow and start dots only |
 | alone | Sam | Empty writing line |
 
-Letters: Timo says the sound and a word ("M kao MAČKA!") and the letter turns into a picture. A session is one new letter, one review letter and one word, 5-10 minutes.
+Letters: Timo says the sound and a word ("M kao MAČKA!") and the letter turns into a picture. A tap on the picture, or on the word if there is no picture, says the word and plays the movement again; taps while Timo speaks do nothing. A session is one new letter, one review letter and one word, 5-10 minutes.
 
 Numbers: see Numbers. A session is one new number and one review number.
 

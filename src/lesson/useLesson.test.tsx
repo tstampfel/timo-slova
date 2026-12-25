@@ -179,6 +179,41 @@ describe('after the last stroke', () => {
     await endVoice();
     expect(lesson.allSaid).toBe(true);
   });
+
+  test('the word said again is over when it has been said', async () => {
+    await finish();
+    await endVoice();
+    await act(async () => lesson.dispatch({ type: 'sayWord' }));
+    expect(said().at(-1)).toEqual(['word-iglu']);
+    await wait(1000);
+    expect(lesson.allSaid).toBe(false);
+    await endVoice();
+    expect(lesson.allSaid).toBe(true);
+    expect(finishGlyph).toHaveBeenCalledTimes(1);
+  });
+
+  test('without a voice the word said again is over after 3 seconds', async () => {
+    await finish();
+    await endVoice();
+    mockSpeaking = false;
+    await act(async () => lesson.dispatch({ type: 'sayWord' }));
+    await endVoice();
+    expect(lesson.allSaid).toBe(false);
+    await wait(3000);
+    expect(lesson.allSaid).toBe(true);
+  });
+
+  test('what is said again after the background is not over yet', async () => {
+    await finish();
+    await endVoice();
+    expect(lesson.allSaid).toBe(true);
+    await appState('background');
+    await appState('active');
+    expect(lesson.allSaid).toBe(false);
+    await wait(1000);
+    await endVoice();
+    expect(lesson.allSaid).toBe(true);
+  });
 });
 
 describe('in the background', () => {

@@ -27,6 +27,7 @@ export function useLesson(glyph: Glyph) {
     return () => {
       cancel();
       stop();
+      setHeard(undefined); // the same list may be said again
     };
   }, [say, glyph, away]);
 

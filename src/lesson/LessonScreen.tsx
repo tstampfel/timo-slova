@@ -47,6 +47,7 @@ export function LessonScreen({ glyph, onNext }: LessonScreenProps) {
         glyph={glyph}
         ink={lines}
         says={says}
+        onAgain={allSaid ? () => dispatch({ type: 'sayWord' }) : undefined}
         onNext={allSaid ? (onNext ?? leave) : undefined}
         onLeave={leave}
       />

@@ -64,11 +64,19 @@ const text = (node: TestInstance | string): string =>
 
 let root: Root;
 const onNext = jest.fn();
+const onAgain = jest.fn();
 
 async function render(shown: Glyph, says?: string) {
   await act(async () =>
     root.render(
-      <RewardScreen glyph={shown} ink={[]} says={says} onNext={onNext} onLeave={jest.fn()} />,
+      <RewardScreen
+        glyph={shown}
+        ink={[]}
+        says={says}
+        onAgain={onAgain}
+        onNext={onNext}
+        onLeave={jest.fn()}
+      />,
     ),
   );
 }
@@ -102,6 +110,42 @@ test('a letter without a picture has the word, the sparks, Timo and the button',
   );
   await act(async () => next.props.onClick());
   expect(onNext).toHaveBeenCalledTimes(1);
+});
+
+const labelled = (label: string) =>
+  root.container.queryAll((n) => n.props.accessibilityLabel === label)[0];
+
+test('a tap on the picture says the word and plays the movement again', async () => {
+  await show(glyph('I', 'IGLU'));
+  for (let at = 0; at <= 2000; at += 100) mockFrame(at);
+  await act(async () => labelled('Poslušaj riječ').props.onClick());
+  expect(onAgain).toHaveBeenCalledTimes(1);
+  expect(mockClock.get()).toBe(0);
+  mockFrame(2100);
+  expect(mockClock.get()).toBe(100);
+});
+
+test('without a picture a tap on the word does it', async () => {
+  await show(glyph('LJ', 'LJULJAČKA'));
+  expect(labelled('Poslušaj riječ')).toBeUndefined();
+  expect(labelled('LJULJAČKA').props.accessibilityRole).toBe('button');
+  for (let at = 0; at <= 2000; at += 100) mockFrame(at);
+  await act(async () => labelled('LJULJAČKA').props.onClick());
+  expect(onAgain).toHaveBeenCalledTimes(1);
+  expect(mockClock.get()).toBe(0);
+});
+
+test.each([
+  ['I', 'IGLU', 'Poslušaj riječ'],
+  ['LJ', 'LJULJAČKA', 'LJULJAČKA'],
+])('%s: without onAgain a tap changes nothing', async (id, word, label) => {
+  root = createRoot();
+  await act(async () =>
+    root.render(<RewardScreen glyph={glyph(id, word)} ink={[]} onLeave={jest.fn()} />),
+  );
+  for (let at = 0; at <= 2000; at += 100) mockFrame(at);
+  await act(async () => labelled(label).props.onClick?.());
+  expect(mockClock.get()).toBe(2000);
 });
 
 test('the animation goes on when Timo says the next line', async () => {
