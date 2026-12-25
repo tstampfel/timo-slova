@@ -9,9 +9,9 @@ import { Timo } from '../timo/Timo';
 import type { Glyph, Point } from '../types';
 import { HOUSE, Icon } from '../ui/Icon';
 import { NextButton } from '../ui/NextButton';
+import { useClock } from '../ui/useClock';
 import { pictures } from './pictures';
 import { Backdrop, pictureFit, RewardPicture, SPILL } from './RewardDrawings';
-import { useClock } from './useClock';
 
 // Sizes and colours from docs/design/Nagrada.dc.html, on its 1280 x 800 screen.
 

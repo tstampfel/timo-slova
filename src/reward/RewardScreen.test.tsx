@@ -39,11 +39,18 @@ jest.mock('@shopify/react-native-skia', () => ({
 let mockFrame: (at: number) => void;
 jest.mock('react-native-reanimated', () => ({
   useDerivedValue: jest.fn(),
-  useFrameCallback: (callback: (frame: FrameInfo) => void) =>
+  useFrameCallback: (callback: (frame: FrameInfo) => void) => {
+    const [loop] = mockUseState(() => ({
+      active: false,
+      setActive: (active: boolean) => {
+        loop.active = active;
+      },
+    }));
     mockUseEffect(() => {
       let first: number | null = null;
       let previous: number | null = null;
       mockFrame = (at) => {
+        if (!loop.active) return;
         first ??= at;
         callback({
           timestamp: at,
@@ -52,7 +59,9 @@ jest.mock('react-native-reanimated', () => ({
         });
         previous = at;
       };
-    }, [callback]),
+    }, [callback, loop]);
+    return loop;
+  },
   useReducedMotion: () => false,
   useSharedValue: (initial: unknown) =>
     mockUseState(() => {

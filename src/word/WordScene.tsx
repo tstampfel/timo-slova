@@ -2,16 +2,16 @@ import { Canvas, Group, type SkSize } from '@shopify/react-native-skia';
 import { StyleSheet } from 'react-native';
 import { useDerivedValue, useSharedValue } from 'react-native-reanimated';
 
+import { useClock } from '../ui/useClock';
 import { SceneDrawing } from './SceneDrawing';
 import { SCENE } from './scenes';
-import { useClock } from './useClock';
 
 /**
  * What a word brings to life: pale and still, and when the word is finished in colour and moving.
  * Fills the width of its parent.
  */
 export function WordScene({ word, finished }: { word: string; finished: boolean }) {
-  const ms = useClock(finished);
+  const { ms } = useClock(finished);
   const size = useSharedValue<SkSize>({ width: 0, height: 0 });
   const fit = useDerivedValue(() => [{ scale: size.get().width / SCENE.width }]);
   return (
