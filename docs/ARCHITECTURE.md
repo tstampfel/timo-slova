@@ -222,9 +222,12 @@ Without the dot, in Sam, the magic words and the games, the result should look l
 - A size below 0.6 or above 1.4, or a middle more than 40 units away, is a miss.
 - A box that is too thin is a miss: at the size of the model, its shorter side is less than half of the model's and more than the tolerance too small. So an L needs about half of its foot.
 - A closed stroke (O, 0, 8) may start anywhere: the model is turned to begin at its point nearest to the pen. Where the 8 crosses itself the child may go on along either part. The direction still counts.
-- The other strokes of the glyph must fit the same move and size (`Place`). Each letter of a word and each digit has its own.
-- The dot, the arrow, the replay and "draw together" follow that place. After a miss on the first stroke they are at the normal place, but the check stays free. A first stroke drawn together sets the normal place.
-- The ink of the child is never moved or straightened.
+- What is right at the normal place is never refused, as in Prati and Pomozi.
+- The first stroke finds up to three places (`Place`, a move and a size) where the letter may be: the one of its own box; the same middle in the normal size, because a child often makes one line too short or too long; and the normal place. The last two count only if the first stroke fits them too.
+- Every other stroke is good if it fits any of these places, each stroke by itself. Each letter of a word and each digit has its own places.
+- The other strokes and their dots must lie on the card, so a place is made smaller and moved back until they do. If the first stroke no longer fits there, it is a miss.
+- The dot, the arrow, the replay and "draw together" are at the place that the last good stroke fitted. After a miss on the first stroke they are at the normal place, but the check stays free. A first stroke drawn together sets the normal place.
+- The ink of the child is never moved or straightened. In the reward picture a letter that would be cut off is made smaller as a whole: see `shrinkOf` in `src/reward/RewardDrawings.tsx`.
 - Known and accepted: a slanted I passes, up to about 20 degrees, as before. A J passes for an I too, because its box is thinner than that of a slanted I.
 
 ## Voice

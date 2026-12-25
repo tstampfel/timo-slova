@@ -15,7 +15,7 @@ export type Scene = {
   lesson: LessonState;
   shown: LessonState; // what the card shows: behind `lesson` until Timo or the pause is done
   lines: Point[][]; // accepted strokes of the shown step
-  place: Place; // where the child writes the glyph; only the step alone has its own
+  places: Place[]; // where the glyph may be, the last good stroke at the first; free only in alone
   // Why the card takes no ink. demo, replay and together: Timo is drawing. finished: the whole
   // letter stays on the card for a moment before the next step or the reward.
   busy: 'demo' | 'replay' | 'together' | 'finished' | null;
@@ -32,7 +32,7 @@ export type SceneEvent =
 
 export function startScene(glyph: Glyph, step: Step = 'watch'): Scene {
   const lesson = startLesson(glyph, step);
-  const start = { glyph, lesson, shown: lesson, lines: [], place: HOME };
+  const start = { glyph, lesson, shown: lesson, lines: [], places: [HOME] };
   if (step === 'watch') return { ...start, busy: 'demo', mood: 'show', say: ['step-watch'] };
   return { ...start, busy: null, mood: 'encourage', say: ['glyph-sound', `step-${step}`] };
 }
@@ -70,14 +70,14 @@ export function nextScene(scene: Scene, event: SceneEvent): Scene {
 
 function afterLine(scene: Scene, line: Point[]): Scene {
   const { glyph, lesson } = scene;
-  const { result, place } =
+  const { result, places } =
     lesson.step === 'alone'
-      ? checkFree(line, glyph.strokes, lesson.stroke, scene.place, TOLERANCE)
-      : { result: checkStroke(line, glyph.strokes[lesson.stroke], TOLERANCE), place: HOME };
+      ? checkFree(line, glyph.strokes, lesson.stroke, scene.places, TOLERANCE)
+      : { result: checkStroke(line, glyph.strokes[lesson.stroke], TOLERANCE), places: [HOME] };
   const { state, reaction } = next(lesson, { type: 'STROKE', result });
   const { mood, say = [] } = reaction;
 
-  if (result.ok) return accept({ ...scene, place, lesson: state, mood, say }, line);
+  if (result.ok) return accept({ ...scene, places, lesson: state, mood, say }, line);
   if (reaction.drawTogether) {
     // The cheer for a finished letter waits until the stroke is drawn.
     return { ...scene, lesson: state, busy: 'together', mood: state.done ? 'show' : mood, say };
@@ -94,8 +94,8 @@ function afterDemo(scene: Scene): Scene {
 
 /** The stroke they drew together counts as written. The engine has already moved on. */
 function afterTogether(scene: Scene): Scene {
-  const { glyph, lesson, shown, place } = scene;
-  const line = pathToPoints(placeStroke(glyph.strokes[shown.stroke], place).path);
+  const { glyph, lesson, shown, places } = scene;
+  const line = pathToPoints(placeStroke(glyph.strokes[shown.stroke], places[0]).path);
   if (lesson.done) {
     const { mood, say = [] } = reactionFor({ type: 'strokeDone' }, lesson);
     return accept({ ...scene, mood, say }, line);

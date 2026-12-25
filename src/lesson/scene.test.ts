@@ -240,7 +240,7 @@ describe('the place of a letter written alone', () => {
   test('is free, and the ink stays where it was written', () => {
     const first = line('T', 0, 30);
     const scene = after(at('T', 'alone'), first);
-    expect(scene.place).toEqual({ x: 30, y: 0, scale: 1 });
+    expect(scene.places[0]).toEqual({ x: 30, y: 0, scale: 1 });
     expect(scene.lines).toEqual([first.type === 'line' && first.line]);
     expect(after(scene, line('T', 1, 30)).lesson.done).toBe(true);
     expect(after(scene, line('T', 1, 0)).lesson.misses).toBe(1);
@@ -250,23 +250,44 @@ describe('the place of a letter written alone', () => {
     const start = at('T', step);
     expect(after(start, line('T', 0, 30)).lesson).toMatchObject({ stroke: 0, misses: 1 });
     // Within the tolerance the stroke is right, but the letter does not move with it.
-    expect(after(start, line('T', 0, 15)).place).toEqual({ x: 0, y: 0, scale: 1 });
+    expect(after(start, line('T', 0, 15)).places[0]).toEqual({ x: 0, y: 0, scale: 1 });
   });
 
   test('stays free after a miss on the first stroke, with the help at the normal place', () => {
     const missed = miss(at('T', 'alone'), 2);
-    expect(missed.place).toEqual({ x: 0, y: 0, scale: 1 });
-    expect(after(missed, line('T', 0, 30)).place).toMatchObject({ x: 30 });
+    expect(missed.places[0]).toEqual({ x: 0, y: 0, scale: 1 });
+    expect(after(missed, line('T', 0, 30)).places[0]).toMatchObject({ x: 30 });
   });
 
   test('is where they draw a later stroke together', () => {
     const together = miss(after(at('T', 'alone'), line('T', 0, 30)), 4);
-    expect(together).toMatchObject({ busy: 'together', place: { x: 30 } });
+    expect(together.busy).toBe('together');
+    expect(together.places[0]).toMatchObject({ x: 30 });
     const [from, to] = after(together, shown).lines[1];
     expect([from, to]).toEqual([
       { x: 40, y: 0 },
       { x: 120, y: 0 },
     ]);
+  });
+
+  // Right before #119, so right for ever.
+  test.each([
+    ['N', 'M20 0 V85', [1, 2]],
+    ['M', 'M20 0 L6.4 85', [1, 2, 3]],
+  ])('%s with a first line that ends at 85 is finished without a miss', (id, short, others) => {
+    let scene = after(at(id, 'alone'), { type: 'line', line: pathToPoints(short) });
+    for (const stroke of others) scene = after(scene, line(id, stroke, 0));
+    expect(scene.lesson).toMatchObject({ done: true, misses: 0 });
+  });
+
+  test('the help follows the last good line', () => {
+    const [stem, slant] = [
+      { type: 'line', line: pathToPoints('M20 0 V85') } as const,
+      line('N', 1, 0),
+    ];
+    const scene = after(at('N', 'alone'), stem);
+    expect(scene.places[0].scale).toBeCloseTo(0.85);
+    expect(after(scene, slant).places[0].scale).toBe(1);
   });
 
   test('is the normal one after a first stroke drawn together', () => {

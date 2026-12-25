@@ -138,10 +138,10 @@ test('each letter has its own place', () => {
     while (state.scene.busy !== 'finished') {
       state = after(state, moved(state, dx));
       expect(state.scene.lesson.misses).toBe(0);
-      expect(state.scene.place.x).toBeCloseTo(dx);
+      expect(state.scene.places[0].x).toBeCloseTo(dx);
     }
     state = after(state, pauseOver);
-    expect(state.scene.place).toEqual({ x: 0, y: 0, scale: 1 });
+    expect(state.scene.places[0]).toEqual({ x: 0, y: 0, scale: 1 });
   }
   expect(state.written).toHaveLength(2);
 });

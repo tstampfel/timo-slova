@@ -14,7 +14,7 @@ export type Round = {
   lesson: LessonState; // only the last lesson step, alone
   shown: LessonState; // what the card shows: behind `lesson` until they have drawn together
   lines: Point[][]; // accepted strokes
-  place: Place; // where the child writes the digit
+  places: Place[]; // where the digit may be, the last good stroke at the first
   phase: 'write' | 'count' | Drawing | 'done';
   lit: number; // cogs that Timo has counted, in the count phase
   afterCount: 'write' | Drawing;
@@ -34,7 +34,7 @@ export function startRound(value: number): Round {
   const lesson = startLesson(glyph, 'alone');
   return {
     ...{ value, glyph, lesson, shown: lesson, lines: [], lit: 0, helped: false },
-    ...{ place: HOME, phase: 'write', afterCount: 'write', say: ['how-many'] },
+    ...{ places: [HOME], phase: 'write', afterCount: 'write', say: ['how-many'] },
   };
 }
 
@@ -56,9 +56,9 @@ export function nextRound(round: Round, event: RoundEvent): Round {
 
 function afterLine(round: Round, line: Point[]): Round {
   const { glyph, lesson } = round;
-  const { result, place } = checkFree(line, glyph.strokes, lesson.stroke, round.place, TOLERANCE);
+  const { result, places } = checkFree(line, glyph.strokes, lesson.stroke, round.places, TOLERANCE);
   const { state, reaction } = next(lesson, { type: 'STROKE', result });
-  if (result.ok) return accept({ ...round, place, lesson: state, say: reaction.say ?? [] }, line);
+  if (result.ok) return accept({ ...round, places, lesson: state, say: reaction.say ?? [] }, line);
 
   const { drawTogether, replayStroke } = reaction;
   return {
@@ -83,11 +83,11 @@ function tryAgain(round: Round): Round {
 
 /** The stroke they drew together counts as written. The engine has already moved on. */
 function afterTogether(round: Round): Round {
-  const { glyph, shown, place } = round;
+  const { glyph, shown, places } = round;
   // The next line, if there is one, is written alone again.
   return accept(
     { ...round, helped: true, say: ['one-more'] },
-    pathToPoints(placeStroke(glyph.strokes[shown.stroke], place).path),
+    pathToPoints(placeStroke(glyph.strokes[shown.stroke], places[0]).path),
   );
 }
 

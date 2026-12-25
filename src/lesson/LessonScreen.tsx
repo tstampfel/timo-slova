@@ -96,7 +96,7 @@ export function LessonScreen({ glyph, before, onNext, ...options }: LessonScreen
       <LessonCanvas
         glyph={glyph}
         lesson={shown}
-        place={scene.place}
+        place={scene.places[0]}
         lines={kept}
         onLine={(drawn) => dispatch({ type: 'line', line: drawn })}
         takesInk={takesInk}

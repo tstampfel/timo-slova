@@ -82,7 +82,7 @@ export function HowManyScreen({ rounds, onDone, onNext, onHome }: Props) {
       <LessonCanvas
         glyph={glyph}
         lesson={shown}
-        place={round.place}
+        place={round.places[0]}
         lines={lines}
         onLine={(line) => dispatch({ type: 'line', line })}
         takesInk={takesInk}

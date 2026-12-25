@@ -54,7 +54,7 @@ function startLetter(glyph: Glyph, say: string[]): Scene {
     lesson,
     shown: lesson,
     lines: [],
-    place: HOME,
+    places: [HOME],
     busy: null,
     mood: 'show',
     say,

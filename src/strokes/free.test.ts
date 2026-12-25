@@ -2,6 +2,7 @@ import { letters } from '../../content/letters';
 import { digits } from '../../content/numbers';
 import { TOLERANCE } from '../lesson/scene';
 import type { Glyph, Point, Stroke } from '../types';
+import { checkStroke } from './checkStroke';
 import { checkFree, HOME, type Place, placeStroke } from './free';
 import { pathToPoints, resample } from './path';
 
@@ -15,16 +16,16 @@ const move = (line: Point[], dx: number, dy: number) => line.map(({ x, y }) => p
 const grow = (line: Point[], size: number) =>
   line.map(({ x, y }) => p(50 + (x - 50) * size, 50 + (y - 50) * size));
 
-const check = (pen: Point[], strokes: Stroke[], stroke = 0, place = HOME) =>
-  checkFree(pen, strokes, stroke, place, TOLERANCE);
+const check = (pen: Point[], strokes: Stroke[], stroke = 0, places = [HOME]) =>
+  checkFree(pen, strokes, stroke, places, TOLERANCE);
 const first = (id: string, pen: Point[]) => check(pen, strokesOf(id)).result;
 
 /** Checks all lines of a glyph one after the other, as the lesson does. */
 function write(id: string, lines: Point[][]): boolean {
-  let place: Place = HOME;
+  let places: Place[] = [HOME];
   return lines.every((line, i) => {
-    const checked = check(line, strokesOf(id), i, place);
-    place = checked.place;
+    const checked = check(line, strokesOf(id), i, places);
+    places = checked.places;
     return checked.result.ok;
   });
 }
@@ -78,7 +79,7 @@ describe('the first stroke', () => {
   ])('refuses %s', (_name, id, pen) => {
     expect(check(pen, strokesOf(id))).toEqual({
       result: expect.objectContaining({ ok: false }),
-      place: HOME,
+      places: [HOME],
     });
   });
 
@@ -164,15 +165,59 @@ describe('the following strokes', () => {
   });
 
   test('a later stroke never changes the place', () => {
-    const { place } = check(move(pointsOf('T'), 30, 0), strokesOf('T'));
-    expect(place).toEqual({ x: 30, y: 0, scale: 1 });
-    const later = check(move(pointsOf('T', 1), 35, 5), strokesOf('T'), 1, place);
-    expect(later).toEqual({ result: { ok: true }, place });
+    const { places } = check(move(pointsOf('T'), 30, 0), strokesOf('T'));
+    expect(places[0]).toEqual({ x: 30, y: 0, scale: 1 });
+    const later = check(move(pointsOf('T', 1), 35, 5), strokesOf('T'), 1, places);
+    expect(later).toEqual({ result: { ok: true }, places });
+  });
+});
+
+// Only the first stroke says how big the letter is, and a child does not always get it right.
+describe('a letter that was right at the normal place', () => {
+  test.each([
+    ['N', 'M20 0 V85'],
+    ['N', 'M20 15 V100'],
+    ['M', 'M20 0 L6.4 85'],
+    ['M', 'M17.6 15 L4 100'],
+    ['K', 'M24 0 V85'],
+    ['E', 'M28 0 V80'],
+  ])('%s may begin with %s, also when all of it is moved', (id, short) => {
+    const lines = [
+      pathToPoints(short),
+      ...strokesOf(id)
+        .slice(1)
+        .map(({ path }) => pathToPoints(path)),
+    ];
+    for (const [dx, dy] of [
+      [0, 0],
+      [20, 0],
+      [-15, 10],
+    ]) {
+      expect(
+        write(
+          id,
+          lines.map((line) => move(line, dx, dy)),
+        ),
+      ).toBe(true);
+    }
+  });
+
+  test.each([
+    ['M', 0.7],
+    ['M', 1.3],
+    ['D', 0.7],
+    ['D', 1.3],
+    ['N', 0.6],
+    ['K', 0.6],
+  ])('%s may have %d of the width', (id, width) => {
+    expect(writeAll(id, (line) => line.map(({ x, y }) => p(50 + (x - 50) * width, y)))).toBe(true);
   });
 });
 
 test('a stroke is put at the place of the first one', () => {
-  const { place } = check(move(grow(pointsOf('T'), 0.75), 10, 5), strokesOf('T'));
+  const {
+    places: [place],
+  } = check(move(grow(pointsOf('T'), 0.75), 10, 5), strokesOf('T'));
   const [from, to] = pathToPoints(placeStroke(strokesOf('T')[1], place).path);
   expect([from.x, from.y, to.x, to.y]).toEqual([
     expect.closeTo(30),
@@ -181,6 +226,21 @@ test('a stroke is put at the place of the first one', () => {
     expect.closeTo(17.5),
   ]);
   expect(placeStroke(strokesOf('T')[1], HOME)).toBe(strokesOf('T')[1]);
+});
+
+function strokeMiddle(line: Point[]): Point {
+  const [xs, ys] = [line.map(({ x }) => x), line.map(({ y }) => y)];
+  return p((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2);
+}
+
+test('a letter that would leave the card is moved back, then made smaller', () => {
+  const high = check(move(pointsOf('Č'), 0, -15), strokesOf('Č'));
+  expect(high.places[0]).toEqual({ x: 0, y: 0, scale: 1 });
+  const tooHigh = check(move(pointsOf('Č'), 0, -30), strokesOf('Č'));
+  expect(tooHigh.result).toEqual({ ok: false, why: 'start' });
+  const big = check([p(-24, -12), p(-24, 118)], strokesOf('DŽ'));
+  expect(big.result).toEqual({ ok: true });
+  expect(big.places[0].scale).toBeCloseTo(134 / 117);
 });
 
 /** Always the same numbers for the same seed, from 0 to 1. */
@@ -212,12 +272,82 @@ function childLines({ strokes }: Glyph, seed: number): Point[][] {
   });
 }
 
-describe.each(glyphs)('$id', (glyph) => {
-  test('is right when moved, bigger or smaller, slanted and shaky', () => {
-    const passed = Array.from({ length: 100 }, (_, seed) =>
-      write(glyph.id, childLines(glyph, seed)),
+/** Every stroke with its own length and place, near the normal one. */
+function unevenLines({ strokes }: Glyph, seed: number): Point[][] {
+  const random = seeded(seed);
+  const between = (low: number, high: number) => low + (high - low) * random();
+  return strokes.map(({ path }) => {
+    const [line, length, dx, dy] = [
+      pathToPoints(path),
+      between(0.8, 1.2),
+      between(-9, 9),
+      between(-9, 9),
+    ];
+    const [from] = line;
+    return line.map(({ x, y }) =>
+      p(from.x + (x - from.x) * length + dx, from.y + (y - from.y) * length + dy),
     );
-    expect(passed.filter(Boolean).length).toBeGreaterThanOrEqual(95);
+  });
+}
+
+// The card in units: 808 x 648, with a writing square of 440 in the middle.
+const CARD = { x: (808 / 2 / 440) * 100, y: (648 / 2 / 440) * 100 };
+const DOT = (27 / 440) * 100;
+const onCard = (line: Point[], margin = 0) =>
+  line.every(
+    ({ x, y }) => Math.abs(x - 50) + margin <= CARD.x && Math.abs(y - 50) + margin <= CARD.y,
+  );
+
+describe.each(glyphs)('$id', (glyph) => {
+  const { id, strokes } = glyph;
+  const first25 = (
+    lines: (glyph: Glyph, seed: number) => Point[][],
+    fits: (all: Point[][]) => boolean,
+  ) => {
+    const found: Point[][][] = [];
+    for (let seed = 0; found.length < 25 && seed < 300; seed++) {
+      const all = lines(glyph, seed);
+      if (fits(all)) found.push(all);
+    }
+    expect(found).toHaveLength(25);
+    return found;
+  };
+
+  test('is right when moved, bigger or smaller, slanted and shaky', () => {
+    const written = first25(childLines, (all) => all.every((line) => onCard(line)));
+    expect(written.filter((all) => write(id, all)).length).toBeGreaterThanOrEqual(24);
+  });
+
+  test('is right whenever each stroke is right at the normal place', () => {
+    const wasRight = (all: Point[][]) =>
+      all.every((line, i) => checkStroke(line, strokes[i], TOLERANCE).ok);
+    for (const all of first25(unevenLines, wasRight)) expect(write(id, all)).toBe(true);
+  });
+
+  test('keeps the other strokes and their dots on the card, wherever the first one is', () => {
+    const [stroke, ...others] = strokes.map(({ path }) => pathToPoints(path));
+    const middle = strokeMiddle(stroke);
+    let accepted = 0;
+    for (const size of [0.6, 1, 1.4]) {
+      for (const far of [15, 40]) {
+        for (let turn = 0; turn < 8; turn++) {
+          const [dx, dy] = [Math.cos, Math.sin].map((f) => far * f((turn * Math.PI) / 4) * 0.999);
+          const pen = stroke.map(({ x, y }) =>
+            p(middle.x + (x - middle.x) * size + dx, middle.y + (y - middle.y) * size + dy),
+          );
+          const { result, places } = check(pen, strokes);
+          if (!result.ok) continue;
+          accepted++;
+          for (const { x, y, scale } of places) {
+            for (const other of others) {
+              const line = other.map((point) => p(x + point.x * scale, y + point.y * scale));
+              expect(onCard(line, DOT)).toBe(true);
+            }
+          }
+        }
+      }
+    }
+    expect(accepted).toBeGreaterThan(8);
   });
 
   test('is wrong when its first stroke is drawn backwards', () => {
