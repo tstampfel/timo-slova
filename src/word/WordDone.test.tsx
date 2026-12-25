@@ -1,4 +1,5 @@
 import { act, useEffect as mockUseEffect } from 'react';
+import { BackHandler, StyleSheet as mockStyleSheet, type ViewStyle } from 'react-native';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
 import { words } from '../../content/words';
@@ -6,8 +7,10 @@ import { WordDone } from './WordDone';
 
 // The real confetti, on a drawing layer that only counts its pieces.
 let mockPieces: { sprites: unknown[]; transforms: { x: number; y: number }[] } | null;
+let mockCanvas: ViewStyle;
 const mockOpened = jest.fn();
 let mockLessMotion = false;
+const mockClock = { setActive: jest.fn() };
 jest.mock('../confetti/Sheet', () => ({
   ...jest.requireActual('../confetti/Sheet'),
   Sheet: () => null,
@@ -23,7 +26,12 @@ jest.mock('@shopify/react-native-skia', () => ({
     });
     return 'confetti ';
   },
-  Canvas: ({ children }: { children: React.ReactNode }) => children,
+  // Only the confetti has a canvas of the whole screen here, all others are mocked or small.
+  Canvas: ({ style, children }: { style: ViewStyle; children: React.ReactNode }) => {
+    const flat = mockStyleSheet.flatten(style);
+    if (flat.position === 'absolute') mockCanvas = flat;
+    return children;
+  },
   Group: ({ children }: { children: React.ReactNode }) => children,
   Path: () => null,
   // The middle of every piece, as in Confetti.test.tsx.
@@ -39,7 +47,7 @@ jest.mock('@shopify/react-native-skia', () => ({
 }));
 jest.mock('react-native-reanimated', () => ({
   useDerivedValue: () => null,
-  useFrameCallback: jest.fn(),
+  useFrameCallback: () => mockClock,
   useReducedMotion: () => mockLessMotion,
   useSharedValue: (initial: unknown) => ({ get: () => initial, set: jest.fn() }),
 }));
@@ -64,6 +72,7 @@ async function show(sounding: typeof mockSounding) {
 const wholeWord = { lit: [0, 1, 2, 3], alive: false, over: false };
 const alive = { lit: [], alive: true, over: false };
 const over = { lit: [], alive: true, over: true };
+const HIDDEN = { opacity: 0 };
 
 /** Presses the button with this label or text. */
 async function press(name: string) {
@@ -109,12 +118,28 @@ test('it plays once, also when Dalje appears while it falls', async () => {
   expect(mockOpened).not.toHaveBeenCalled();
 });
 
-test.each(['Dalje', 'Natrag'])('%s leaves and ends it at once', async (button) => {
+// Android draws a view that is removed while its screen closes in front of all others.
+test.each(['Dalje', 'Natrag'])('%s leaves and hides it at once, but keeps it', async (button) => {
   await show(over);
-  expect(mockPieces).not.toBeNull();
+  expect(mockCanvas).not.toMatchObject(HIDDEN);
   await press(button);
   expect(onLeave).toHaveBeenCalledTimes(1);
-  expect(mockPieces).toBeNull();
+  expect(mockPieces).not.toBeNull();
+  expect(mockCanvas).toMatchObject(HIDDEN);
+});
+
+test('Android back hides it too, and is left to the navigation', async () => {
+  const listen = jest.spyOn(BackHandler, 'addEventListener');
+  await show(over);
+  const [, onBack] = listen.mock.calls[0];
+  let taken: boolean | null | undefined;
+  await act(async () => {
+    taken = onBack();
+  });
+  expect(taken).toBe(false);
+  expect(onLeave).not.toHaveBeenCalled();
+  expect(mockPieces).not.toBeNull();
+  expect(mockCanvas).toMatchObject(HIDDEN);
 });
 
 test('closing the screen ends it', async () => {

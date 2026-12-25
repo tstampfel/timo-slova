@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { letters } from '../../content/letters';
 import { voiceLines } from '../../content/voice-lines';
@@ -17,7 +17,17 @@ import { WordScene } from './WordScene';
 // lost on the yellow of the reward.
 
 const MIDDLE = { x: 840, y: 326 }; // of the scene
-const BESIDE: [number, number] = [384, 396]; // the scene goes 360 to each side
+// Beside the scene, which goes 360 to each side.
+const STARS = [
+  { x: 456, y: 141 },
+  { x: 1224, y: 141 },
+  { x: 444, y: 271 },
+  { x: 1236, y: 271 },
+  { x: 456, y: 401 },
+  { x: 1224, y: 401 },
+  { x: 444, y: 531 },
+  { x: 1236, y: 531 },
+];
 
 type Props = {
   word: Word;
@@ -41,11 +51,18 @@ export function WordDone({ word, ink, onLeave }: Props) {
     setLeaving(true);
     onLeave();
   }
+  useEffect(() => {
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      setLeaving(true);
+      return false; // the navigation closes the screen
+    });
+    return () => back.remove();
+  }, []);
 
   return (
     <View style={styles.screen}>
       <Hills />
-      {alive && !leaving && <Confetti size="big" around={MIDDLE} starsAt={BESIDE} />}
+      {alive && <Confetti size="big" around={MIDDLE} stars={STARS} hidden={leaving} />}
       {whole && (
         <View style={styles.bubble}>
           <Text style={styles.bubbleText}>
