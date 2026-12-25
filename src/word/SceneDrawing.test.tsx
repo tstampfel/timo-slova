@@ -26,7 +26,7 @@ let headless: Headless;
 const RED = [229, 83, 61, 255];
 const YELLOW = [255, 197, 51, 255];
 const MINT = [127, 227, 208, 255];
-const ids = words.map(({ id }) => id);
+const ids = [...words.map(({ id }) => id), 'private']; // the tests never have the private word
 
 async function draw(id: string, ms: number, finished = true) {
   const { width, height } = SCENE;
@@ -63,6 +63,7 @@ test.each<[string, string, [number, number], number[]]>([
   ['TIMO', 'the nose of the rocket', [370, 120], RED],
   ['TIMO', 'the flame', [50, 120], YELLOW],
   ['TIMO', 'the window', [226, 68], [191, 228, 242, 255]],
+  ['private', 'Timo', [210, 166], [195, 208, 216, 255]],
   ['ATOM', 'the middle', [210, 121], YELLOW],
   ['ATOM', 'the ball on the blue ring', [390, 120], MINT],
   ['ATOM', 'the ball on the red ring', [157, 21], MINT],
