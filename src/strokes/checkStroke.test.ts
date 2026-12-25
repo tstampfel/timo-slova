@@ -1,3 +1,4 @@
+import { TOLERANCE as LESSON_TOLERANCE } from '../lesson/scene';
 import type { Point, Stroke, StrokeResult } from '../types';
 import { checkStroke } from './checkStroke';
 import { pathToPoints, resample } from './path';
@@ -155,8 +156,8 @@ describe('small marks', () => {
   const bar: Stroke = { path: 'M8 46 H46' };
   const oldCaron: Stroke = { path: 'M40 2 L50 10 L60 2' };
 
-  // From the tolerance of these tests to the one the lesson uses (src/lesson/scene.ts).
-  describe.each([TOLERANCE, 16])('at tolerance %i', (tolerance) => {
+  // From the tolerance of these tests to the one the lesson uses.
+  describe.each([TOLERANCE, LESSON_TOLERANCE])('at tolerance %i', (tolerance) => {
     const passes = (pen: Point[], stroke: Stroke) => checkStroke(pen, stroke, tolerance).ok;
 
     describe.each<[string, Stroke, number]>([
@@ -190,7 +191,7 @@ describe('small marks', () => {
         ['rubbing from side to side', at([0, -10], [28, -10], [0, -10], [28, -10])],
         ['only its first half', at([0, -17], [14, -4])],
         ['only its second half', at([14, -4], [28, -17])],
-        ['one far to the side', at([18, -17], [32, -4], [46, -17])],
+        ['one far to the side', at([22, -17], [36, -4], [50, -17])],
         ['an almost flat line', at([0, -11.25], [14, -9.75], [28, -11.25])],
         ['a wavy flat line', at([0, -12], [7, -9], [14, -9], [21, -9], [28, -12])],
         [
@@ -230,7 +231,7 @@ describe('small marks', () => {
         ['only the middle half', [p(61, -14), p(55, -7)]],
         ['just over its first half', [p(64, -17), p(57.4, -9.85)]],
         ['the opposite slant', [p(52, -17), p(64, -4)]],
-        ['one far to the side', [p(82, -17), p(70, -4)]],
+        ['one far to the side', [p(86, -17), p(74, -4)]],
       ])('rejects %s', (_name, pen) => {
         expect(passes(pen, acute)).toBe(false);
       });
@@ -256,7 +257,7 @@ describe('small marks', () => {
         ['a steep slope', [p(9, 35), p(45, 57)]],
         ['a slope of 24 degrees', [p(8, 37.7), p(46, 54.3)]],
         ['a zigzag', Array.from({ length: 12 }, (_, i) => p(8 + (i * 38) / 11, i % 2 ? 55 : 37))],
-        ['one far to the right', [p(26, 46), p(64, 46)]],
+        ['one far to the right', [p(30, 46), p(68, 46)]],
       ])('rejects %s', (_name, pen) => {
         expect(passes(pen, bar)).toBe(false);
       });
@@ -282,12 +283,12 @@ describe('small marks', () => {
   test.each<[string, Point[], Stroke, StrokeResult]>([
     ['half an accent', [p(64, -17), p(57.4, -9.85)], acute, miss('coverage')],
     ['half a bar', [p(8, 46), p(28, 46)], bar, miss('coverage')],
-    ['half a caron', [p(40, -17), p(54, -4)], caronC, miss('coverage')],
+    ['half a caron', [p(40, -17), p(54, -4)], caronC, miss('shape')],
     ['a flat accent', [p(66, -10), p(50, -10)], acute, miss('shape')],
     ['a flat caron', [p(40, -10), p(68, -10)], caronC, miss('shape')],
-    ['a bar too far to the right', [p(26, 46), p(64, 46)], bar, miss('start')],
+    ['a bar too far to the right', [p(30, 46), p(68, 46)], bar, miss('start')],
   ])('says what is wrong with %s', (_name, pen, stroke, result) => {
-    expect(checkStroke(pen, stroke, 16)).toEqual(result);
+    expect(checkStroke(pen, stroke, LESSON_TOLERANCE)).toEqual(result);
   });
 
   // A child often rests the finger on the start dot before moving, and may rest at the end or in
@@ -312,7 +313,7 @@ describe('small marks', () => {
         const points = pathToPoints(stroke.path);
         points.forEach((point, k) => {
           const pen = [...points.slice(0, k), ...rest(point), ...points.slice(k)];
-          expect(checkStroke(pen, stroke, 16)).toEqual(ok); // the tolerance of the lesson
+          expect(checkStroke(pen, stroke, LESSON_TOLERANCE)).toEqual(ok);
         });
       },
     );
@@ -329,7 +330,7 @@ describe('small marks', () => {
       ['nothing else', [p(58, -10)], acute],
     ])('does not save %s', (_wrong, points, stroke) => {
       const end = points[points.length - 1];
-      for (const tolerance of [TOLERANCE, 16]) {
+      for (const tolerance of [TOLERANCE, LESSON_TOLERANCE]) {
         expect(checkStroke([...rest(points[0]), ...points], stroke, tolerance).ok).toBe(false);
         expect(checkStroke([...points, ...rest(end)], stroke, tolerance).ok).toBe(false);
       }
@@ -359,8 +360,8 @@ describe('small marks', () => {
   test('says "start" only if the pen began away from the start', () => {
     const topOf5: Stroke = { path: 'M30 0 H72' };
     const sagging = [p(30, 0), p(33, 15), p(69, 15), p(72, 0)];
-    expect(checkStroke(sagging, topOf5, 16)).toEqual(miss('shape'));
-    expect(checkStroke([p(30, 18), p(72, 18)], topOf5, 16)).toEqual(miss('start'));
+    expect(checkStroke(sagging, topOf5, LESSON_TOLERANCE)).toEqual(miss('shape'));
+    expect(checkStroke([p(30, 22), p(72, 22)], topOf5, LESSON_TOLERANCE)).toEqual(miss('start'));
   });
 
   // The short bars of A, E and F.
@@ -397,8 +398,10 @@ describe('small marks', () => {
       ]) {
         const moved = (by: number) =>
           pathToPoints(stroke.path).map(({ x, y }) => p(x + dx * by, y + dy * by));
-        expect(checkStroke(moved(15.9), stroke, 16)).toEqual(ok);
-        expect(checkStroke(moved(17), stroke, 16)).toEqual(miss('start'));
+        expect(checkStroke(moved(LESSON_TOLERANCE - 0.1), stroke, LESSON_TOLERANCE)).toEqual(ok);
+        expect(checkStroke(moved(LESSON_TOLERANCE + 1), stroke, LESSON_TOLERANCE)).toEqual(
+          miss('start'),
+        );
       }
     },
   );
