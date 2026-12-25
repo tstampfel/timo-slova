@@ -112,6 +112,34 @@ describe('the first stroke', () => {
     expect(check([p(64, -17), p(58, -10.5)], mark).result.ok).toBe(false);
   });
 
+  test.each([
+    ['L', 0, false],
+    ['L', 11, false],
+    ['L', 20, false],
+    ['L', 26, true],
+    ['LJ', 11, false],
+    ['LJ', 26, true],
+  ])('%s with a foot of %d instead of 48 passes: %s', (id, foot, passes) => {
+    expect(first(id, [p(28, 0), p(28, 100), p(28 + foot, 100)]).ok).toBe(passes);
+  });
+
+  test.each([
+    [20, true],
+    [25, false],
+  ])('an I slanted by %d degrees passes: %s', (degrees, passes) => {
+    const [x, y] = [Math.sin, Math.cos].map((f) => 50 * f((degrees * Math.PI) / 180));
+    for (const side of [1, -1]) {
+      expect(first('I', [p(50 - side * x, 50 - y), p(50 + side * x, 50 + y)]).ok).toBe(passes);
+    }
+  });
+
+  test('a narrow O, an upright leg of M and a small hook of J are not too thin', () => {
+    const narrow = oval(0, 360).map(({ x, y }) => p(50 + (x - 50) / 2, y));
+    expect(first('O', narrow)).toEqual({ ok: true });
+    expect(first('M', [p(12, 0), p(12, 100)])).toEqual({ ok: true });
+    expect(first('J', pathToPoints('M62 0 V65 C62 93 58 115 54 115'))).toEqual({ ok: true });
+  });
+
   test('says what to do better', () => {
     expect(first('I', move(pointsOf('I'), 60, 0))).toEqual({ ok: false, why: 'start' });
     expect(first('I', grow(pointsOf('I'), 0.5))).toEqual({ ok: false, why: 'coverage' });

@@ -220,11 +220,12 @@ Without the dot, in Sam, the magic words and the games, the result should look l
 
 - The first stroke of a glyph is moved and scaled back to the model, box to box, and then checked by the rules above. It is moved by the middle of the box. The size is the longer side of the drawn box / the longer side of the model box.
 - A size below 0.6 or above 1.4, or a middle more than 40 units away, is a miss.
+- A box that is too thin is a miss: at the size of the model, its shorter side is less than half of the model's and more than the tolerance too small. So an L needs about half of its foot.
 - A closed stroke (O, 0, 8) may start anywhere: the model is turned to begin at its point nearest to the pen. Where the 8 crosses itself the child may go on along either part. The direction still counts.
 - The other strokes of the glyph must fit the same move and size (`Place`). Each letter of a word and each digit has its own.
 - The dot, the arrow, the replay and "draw together" follow that place. After a miss on the first stroke they are at the normal place, but the check stays free. A first stroke drawn together sets the normal place.
 - The ink of the child is never moved or straightened.
-- Known and accepted: a slanted I passes, up to about 20 degrees, as before.
+- Known and accepted: a slanted I passes, up to about 20 degrees, as before. A J passes for an I too, because its box is thinner than that of a slanted I.
 
 ## Voice
 

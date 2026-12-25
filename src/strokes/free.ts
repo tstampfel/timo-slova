@@ -11,6 +11,7 @@ export const HOME: Place = { x: 0, y: 0, scale: 1 };
 const LEAST_SIZE = 0.6; // of the model
 const MOST_SIZE = 1.4;
 const FARTHEST = 40; // units, from middle to middle
+const LEAST_WIDTH = 0.5; // of the shorter side of the model, at the size of the model
 
 /** Checks a line that the child wrote without the dot. The place changes only with a good first stroke. */
 export function checkFree(
@@ -46,6 +47,13 @@ export function checkFree(
     checkStroke(line, one, tolerance),
   );
   const result = results.find(({ ok }) => ok) ?? results[0];
+  // Moved by the middle, an L with almost no foot is near enough everywhere. A model that is almost
+  // a straight line has too little width to compare.
+  const width = drawn.shorter / scale;
+  const missing = expected.shorter - width;
+  if (result.ok && width < expected.shorter * LEAST_WIDTH && missing > tolerance) {
+    return miss('shape');
+  }
   return { result, place: result.ok ? found : place };
 }
 
@@ -86,12 +94,13 @@ const strokeOf = (points: Point[]): Stroke => ({
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
-function boxOf(line: Point[]): { middle: Point; side: number } {
+function boxOf(line: Point[]): { middle: Point; side: number; shorter: number } {
   const [xs, ys] = [line.map(({ x }) => x), line.map(({ y }) => y)];
   const [left, right] = [Math.min(...xs), Math.max(...xs)];
   const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
   return {
     middle: { x: (left + right) / 2, y: (top + bottom) / 2 },
     side: Math.max(right - left, bottom - top),
+    shorter: Math.min(right - left, bottom - top),
   };
 }
