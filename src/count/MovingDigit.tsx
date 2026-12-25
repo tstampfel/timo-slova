@@ -7,7 +7,8 @@ import { inkPath } from '../reward/RewardDrawings';
 import type { Point } from '../types';
 
 const UNITS = { x: 0, y: 0, width: 100, height: 100 };
-const INK_WIDTH = { card: 6.8, row: 12 }; // in units; thicker when small, so it stays easy to see
+const CARD_INK = 6.8; // in units, as on the card
+export const ROW_INK = 9; // on the screen; thicker for its size than on the card, so it stays easy to see
 const WAIT_MS = 200; // the child sees the finished digit on the card first
 
 /** Where units 0-100 are on the screen. */
@@ -33,9 +34,8 @@ export function MovingDigit({ lines, from, to, ms }: Props) {
       { scale: at(from.side, to.side) / 100 },
     ];
   });
-  const strokeWidth = useDerivedValue(
-    () => INK_WIDTH.card + (INK_WIDTH.row - INK_WIDTH.card) * way.get(),
-  );
+  const rowInk = (ROW_INK / to.side) * 100;
+  const strokeWidth = useDerivedValue(() => CARD_INK + (rowInk - CARD_INK) * way.get());
 
   return (
     <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">

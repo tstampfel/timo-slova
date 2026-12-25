@@ -236,7 +236,7 @@ Without the dot, in Sam, the magic words and the games, the result should look l
 - Every other stroke is good if it fits any of these places, each stroke by itself. Each letter of a word and each digit has its own places.
 - The other strokes and their dots must lie on the card, so a place is made smaller and moved back until they do. If the first stroke no longer fits there, it is a miss.
 - The dot, the arrow, the replay and "draw together" are at the place that the last good stroke fitted. After a miss on the first stroke they are at the normal place, but the check stays free. A first stroke drawn together sets the normal place.
-- The ink of the child is never moved or straightened. Where it is shown again, ink that would be cut off is made smaller as a whole: in the reward picture (`shrinkOf`), on the small cards of a word (`LetterCard`) and as the finished 1 beside the 0 of a 10 (`leftOf`).
+- The ink of the child is never moved or straightened. Where it is shown again, ink that would be cut off is made smaller as a whole: in the reward picture (`shrinkOf`), on the small cards of a word (`LetterCard`) and as the finished 1 beside the 0 of a 10 (`leftOf`). In "Koji nedostaje?" the digit lands in the middle of its gap, wherever it was written on the card, and gets smaller only if it is too big for the gap (`inGap`).
 - Known and accepted: a slanted I passes, up to about 20 degrees, as before. A J passes for an I too, because its box is thinner than that of a slanted I.
 
 ## Voice
