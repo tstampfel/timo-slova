@@ -146,7 +146,7 @@ test('a bigger tolerance accepts a wobblier line', () => {
   expect(checkStroke(pen, line, 20)).toEqual(ok);
 });
 
-// The marks as the letters use them (#57, #58). They are test data only: the letters come later.
+// The marks as the letters use them (#57, #58).
 describe('small marks', () => {
   const caronC: Stroke = { path: 'M40 -17 L54 -4 L68 -17' };
   const caronSZ: Stroke = { path: 'M37 -17 L51 -4 L65 -17' };

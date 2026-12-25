@@ -258,4 +258,65 @@ export const letters: Glyph[] = [
     ],
     words: ['FOKA'],
   },
+  {
+    id: 'Č',
+    kind: 'letter',
+    sound: 'sound-ch',
+    // Placeholder: order and direction have no source yet.
+    // The C, from the top right, then the mark, down and up again.
+    strokes: [
+      { path: 'M82 15 C74 5 64 0 54 0 C30 0 13 22 13 50 C13 78 30 100 54 100 C66 100 76 95 84 85' },
+      { path: 'M40 -17 L54 -4 L68 -17' },
+    ],
+    words: ['ČARAPA'],
+  },
+  {
+    id: 'Ć',
+    kind: 'letter',
+    sound: 'sound-cj',
+    // Placeholder: order and direction have no source yet.
+    // The C, from the top right, then the mark, down to the left.
+    strokes: [
+      { path: 'M82 15 C74 5 64 0 54 0 C30 0 13 22 13 50 C13 78 30 100 54 100 C66 100 76 95 84 85' },
+      { path: 'M64 -17 L52 -4' },
+    ],
+    words: ['ĆEVAPI'],
+  },
+  {
+    id: 'Š',
+    kind: 'letter',
+    sound: 'sound-sh',
+    // Placeholder: order and direction have no source yet.
+    // The S, from the top right, then the mark, down and up again.
+    strokes: [
+      {
+        path: 'M73 10 C67 3 59 0 51 0 C36 0 27 10 27 24 C27 38 38 44 51 50 C65 56 77 62 77 77 C77 91 66 100 50 100 C39 100 29 95 22 86',
+      },
+      { path: 'M37 -17 L51 -4 L65 -17' },
+    ],
+    words: ['ŠEŠIR'],
+  },
+  {
+    id: 'Ž',
+    kind: 'letter',
+    sound: 'sound-zh',
+    // Placeholder: order and direction have no source yet.
+    strokes: [
+      { path: 'M23 0 H78 L21 100 H79' }, // the Z, from the top left
+      { path: 'M37 -17 L51 -4 L65 -17' }, // then the mark, down and up again
+    ],
+    words: ['ŽABA'],
+  },
+  {
+    id: 'Đ',
+    kind: 'letter',
+    sound: 'sound-dj',
+    // Placeholder: order and direction have no source yet.
+    strokes: [
+      { path: 'M22 0 V100' }, // the stem, down
+      { path: 'M22 0 H46 C74 0 90 20 90 50 C90 80 74 100 46 100 H22' }, // from the same start, the bowl
+      { path: 'M8 46 H46' }, // then the short bar, left to right
+    ],
+    words: ['ĐAK'],
+  },
 ];

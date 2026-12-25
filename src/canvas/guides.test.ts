@@ -80,13 +80,9 @@ describe('the arrow on every stroke in content/', () => {
   const strokes = [...letters, ...digits].flatMap(({ id, kind, strokes }) =>
     strokes.map(({ path }, i) => ({ name: `${id}, stroke ${i + 1}`, kind, path })),
   );
-  // The marks that get an arrow. Their letters are not in content/ yet: #57, #58.
-  const marks = [
-    { name: 'the caron of Č', path: 'M40 -17 L54 -4 L68 -17' },
-    { name: 'the caron of Š and Ž', path: 'M37 -17 L51 -4 L65 -17' },
-    { name: 'the caron of DŽ', path: 'M80 -17 L94 -4 L108 -17' },
-    { name: 'the bar of Đ', path: 'M8 46 H46' },
-  ];
+  const withArrow = strokes.filter(({ path }) => arrowOrNone(path));
+  // A mark that gets an arrow. Its letter is not in content/ yet: #58.
+  const marks = [{ name: 'the caron of DŽ', path: 'M80 -17 L94 -4 L108 -17' }];
   const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
   /** Where the line turns by more than 30 degrees at once. A curve turns far less per point. */
@@ -100,6 +96,11 @@ describe('the arrow on every stroke in content/', () => {
       return Math.cos(turn) < Math.cos(Math.PI / 6);
     });
   }
+
+  test('only the accent of Ć is too short for one', () => {
+    const without = strokes.filter((stroke) => !withArrow.includes(stroke));
+    expect(without.map(({ name }) => name)).toEqual(['Ć, stroke 2']);
+  });
 
   test('the corners are found, checked on the digits', () => {
     const found = strokes.filter(
@@ -116,12 +117,15 @@ describe('the arrow on every stroke in content/', () => {
     ]);
   });
 
-  test.each([...strokes, ...marks])('$name: at least 7 units from any sharp corner', ({ path }) => {
-    const near = sharpCorners(path).filter((corner) => distance(corner, arrowOn(path)) < 7);
-    expect(near).toEqual([]);
-  });
+  test.each([...withArrow, ...marks])(
+    '$name: at least 7 units from any sharp corner',
+    ({ path }) => {
+      const near = sharpCorners(path).filter((corner) => distance(corner, arrowOn(path)) < 7);
+      expect(near).toEqual([]);
+    },
+  );
 
-  test.each([...strokes, ...marks])('$name: does not touch the start dot', ({ path }) => {
+  test.each([...withArrow, ...marks])('$name: does not touch the start dot', ({ path }) => {
     // From GuideDrawings.tsx, in card pixels: the radius of the dot, and the ends of the wings,
     // 16 behind the arrow and 16 to each side, half as thick as the line with its light edge.
     const dot = 27;
