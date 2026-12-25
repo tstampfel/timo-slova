@@ -33,7 +33,9 @@ export async function saveProgress(progress: Progress): Promise<void> {
 function parseProgress(text: string): Progress | undefined {
   try {
     const data: unknown = JSON.parse(text);
-    return isProgress(data) ? data : undefined;
+    // Progress saved before there were words has no list of them.
+    const full = isRecord(data) ? { words: [], ...data } : data;
+    return isProgress(full) ? full : undefined;
   } catch {
     return undefined;
   }

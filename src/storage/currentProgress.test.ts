@@ -88,3 +88,15 @@ test('a counted number is saved once and leaves the rest alone', async () => {
   await startApp().finishNumber(3);
   expect(await loadProgress()).toEqual({ ...saved, numbers: [3] });
 });
+
+test('a finished word is saved and leaves the rest alone', async () => {
+  await saveProgress(saved);
+  await startApp().finishWord('TATA');
+  expect(await loadProgress()).toEqual({ ...saved, words: ['MAMA', 'TATA'] });
+});
+
+test('a word finished again moves to the end, so the next one is known', async () => {
+  await saveProgress({ ...saved, words: ['TATA', 'MAMA'] });
+  await startApp().finishWord('TATA');
+  expect((await loadProgress()).words).toEqual(['MAMA', 'TATA']);
+});

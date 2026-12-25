@@ -34,6 +34,13 @@ export function finishNumber(value: number) {
   });
 }
 
+/** Remembers a finished word as the last one made, also when it cannot be saved. Never rejects. */
+export function finishWord(id: string) {
+  return change((progress) => {
+    progress.words = [...progress.words.filter((made) => made !== id), id];
+  });
+}
+
 async function change(edit: (progress: Progress) => void) {
   const { progress, readable } = await currentRun();
   edit(progress);

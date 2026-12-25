@@ -50,7 +50,7 @@ export type Progress = {
   version: 1;
   // lastSeen: full ISO timestamp, UTC
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
-  words: string[]; // Word IDs
+  words: string[]; // Word IDs, the one made last at the end
   numbers: number[]; // values counted correctly
   hand: 'left' | 'right';
 };
