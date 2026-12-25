@@ -14,6 +14,7 @@ export type NumbersMap = {
   session: number[]; // the numbers of the next session; Timo shows the first one
   status: (value: number) => NumberStatus;
   howMany: boolean; // the game "Koliko ih je?" has its card
+  machine: boolean; // Timo's machine is open
 };
 
 /** As on the letters map, a hard number is next again, and nothing is next without a new one to offer. */
@@ -25,6 +26,7 @@ export function numbersMap(progress: Progress): NumbersMap {
   return {
     session,
     howMany: howManyOpen(progress),
+    machine: done.includes(10), // it stays, also when 10 is hard again
     status: (value) => {
       if (value === session[0] && !allDone) return 'next';
       return done.includes(value) ? 'done' : 'later';

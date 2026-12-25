@@ -2,6 +2,7 @@ import { ExpoRoot, Stack } from 'expo-router';
 import { act, type ComponentProps } from 'react';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
+import MachineRoute from '../app/machine';
 import NumberRoute from '../app/number/[value]';
 import NumbersScreen from '../app/numbers';
 import type { NumberLessonScreen } from '../src/count/NumberLessonScreen';
@@ -13,6 +14,19 @@ jest.mock('../src/count/NumberLessonScreen', () => ({
   NumberLessonScreen: (props: typeof mockOpened) => {
     mockOpened = props;
     return null;
+  },
+}));
+let mockLeave: (() => void) | undefined;
+jest.mock('../src/machine/MachineScreen', () => ({
+  MachineScreen: ({ onLeave }: { onLeave: () => void }) => {
+    mockLeave = onLeave;
+    return null;
+  },
+}));
+jest.mock('../src/map/MachineCard', () => ({
+  MachineCard: ({ onOpen }: { onOpen: () => void }) => {
+    const { Pressable } = jest.requireActual('react-native');
+    return <Pressable accessibilityLabel="Timov stroj" onPress={onOpen} />;
   },
 }));
 jest.mock('../src/timo/BobbingTimo', () => ({ BobbingTimo: () => null }));
@@ -29,6 +43,7 @@ jest.mock('../src/storage/currentProgress', () => ({ currentProgress: async () =
 
 const routes: Record<string, { default: () => React.ReactNode }> = {
   './_layout.tsx': { default: () => <Stack screenOptions={{ headerShown: false }} /> },
+  './machine.tsx': { default: MachineRoute },
   './number/[value].tsx': { default: NumberRoute },
   './numbers.tsx': { default: NumbersScreen },
 };
@@ -83,4 +98,18 @@ test('coming back shows what was counted in the meantime', async () => {
   mockProgress.numbers.push(2); // the same object, as in the real storage
   await act(async () => mockOpened?.onHome());
   expect(numberButtons()).toEqual(['Broj 1', 'Broj 2', 'Broj 3']);
+});
+
+test("the card of Timo's machine is there only after 10, and a tap opens the machine", async () => {
+  expect(labelled('Timov stroj')).toHaveLength(0);
+  await act(async () => labelled('Broj 2')[0].props.onClick());
+  mockProgress.numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 10];
+  await act(async () => mockOpened?.onHome());
+  await act(async () => jest.advanceTimersByTime(500));
+  expect(labelled('Timov stroj')).toHaveLength(1);
+  mockLeave = undefined;
+  await act(async () => labelled('Timov stroj')[0].props.onClick());
+  expect(mockLeave).toBeDefined();
+  await act(async () => mockLeave!());
+  expect(labelled('Timov stroj')).toHaveLength(1);
 });
