@@ -1,5 +1,5 @@
 import { LETTER_ORDER } from '../engine/session';
-import type { Progress } from '../types';
+import type { Progress, Word } from '../types';
 import { lettersMap, WORLDS } from './lettersMap';
 
 function progress(done: string[], started: string[] = []): Progress {
@@ -74,5 +74,17 @@ describe('the yellow letter', () => {
     const map = lettersMap(progress(available), available);
     expect(map.yellow).toBeUndefined();
     expect(map.session).toEqual(['I', 'T']);
+  });
+});
+
+describe('the word behind the star', () => {
+  const tata: Word = { id: 'TATA', glyphs: ['T', 'A', 'T', 'A'], sound: '' };
+  const word = (done: string[], started: string[] = []) =>
+    lettersMap(progress(done, started), ['I', 'T', 'A'], [tata]).word;
+
+  test('is there only when all its letters are finished', () => {
+    expect(word([])).toBeUndefined();
+    expect(word(['I', 'T'], ['A'])).toBeUndefined();
+    expect(word(['I', 'T', 'A'])).toBe(tata);
   });
 });

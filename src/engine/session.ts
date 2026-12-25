@@ -42,12 +42,15 @@ export function pickNumbers(progress: Progress, available: NumberLesson[]): numb
   return pick(items);
 }
 
-/** Call it when the word is about to start, so letters finished in this session count. */
+/**
+ * The first word that is not made yet, of those with all their letters done. When all of these are
+ * made, the one made longest ago, so they go round.
+ */
 export function nextWord(progress: Progress, words: Word[]): Word | undefined {
-  return words.find(
-    ({ id, glyphs }) =>
-      !progress.words.includes(id) && glyphs.every((glyph) => isDone(progress, glyph)),
-  );
+  const madeAt = ({ id }: Word) => progress.words.indexOf(id); // -1 is not made yet
+  return words
+    .filter(({ glyphs }) => glyphs.every((glyph) => isDone(progress, glyph)))
+    .sort((a, b) => madeAt(a) - madeAt(b))[0];
 }
 
 /** `items` are in teaching order. The sort is stable, so ties keep that order. */

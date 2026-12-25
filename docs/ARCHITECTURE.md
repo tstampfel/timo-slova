@@ -29,7 +29,7 @@ An offline Android tablet game that teaches young children to handwrite Croatian
 | help | Pomozi | Faint shadow and start dots only |
 | alone | Sam | Empty writing line |
 
-Letters: Timo says the sound and a word ("M kao MAČKA!") and the letter turns into a picture. A tap on the picture, or on the word if there is no picture, says the word and plays the movement again; taps while Timo speaks do nothing. A session is one new letter, one review letter and one word, 5-10 minutes.
+Letters: Timo says the sound and a word ("M kao MAČKA!") and the letter turns into a picture. A tap on the picture, or on the word if there is no picture, says the word and plays the movement again; taps while Timo speaks do nothing. A session is one new letter and one review letter; the star on the map opens a word. 5-10 minutes in all.
 
 Numbers: see Numbers. A session is one new number and one review number.
 
@@ -42,9 +42,18 @@ A glyph is hard if any entry in its `missesPerStroke` is 4 or more. The entries 
 - Two or more hard letters: the two seen longest ago, and no new letter.
 - All letters that have data are done: two review letters, hard ones first, then the ones seen longest ago.
 - A tie goes by letter order. The new letter is the first one in letter order that is not done, started or not.
-- The word is chosen when it is about to start: the first one in the word list that is not made yet and has all its letters done. If there is none, the session has no word.
+- The star on the letters map opens the word: the first one in the word list that is not made yet and has all its letters done. When all of these are made, the one made longest ago, so they go round. Without a possible word there is no star.
 
 Numbers follow the same rules, separately from letters and without a word. A number is done when it has been counted; written but not counted, it starts again. 10 is hard if 1 or 0 is hard, and counts as last seen on the older date of the two.
+
+### A magic word
+
+- The child writes the whole word, letter by letter, with the same card and checker as in Sam. The dot and the arrow come only after a miss. Misses do not change the progress of the letters.
+- The speaker says the word to write again. It does nothing while Timo speaks, and changes nothing on the card.
+- Until the word is finished its scene is pale and still. After each letter Timo says its sound and its small card pops.
+- Then the word is sounded out on large cards: each letter with its sound (its card pops and turns yellow), then the whole word with all cards. The cards follow the sounds; a missing sound still lights its card for 0.6 seconds. See `src/word/useSounding.ts`.
+- Then the scene comes alive, in colour and moving, with the big confetti, and Timo says "Bravo!".
+- A word left halfway starts again.
 
 ## Letter order
 
@@ -103,6 +112,7 @@ src/timo/       robot drawing and moods
 src/canvas/     ink, guides
 src/reward/     the picture a finished letter turns into
 src/confetti/   the confetti, one component for all screens
+src/word/       magic words: writing, sounding out, scenes
 src/voice/      line lookup and playback
 src/storage/    saved progress
 content/        letters, numbers, words, voice lines
@@ -168,7 +178,7 @@ export type Progress = {
   version: 1;
   // lastSeen: full ISO timestamp, UTC
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
-  words: string[];                    // Word IDs
+  words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
   games?: string[];                   // IDs of the games played to the end: 'how-many'
   hand: 'left' | 'right';
