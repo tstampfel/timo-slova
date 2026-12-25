@@ -1,5 +1,5 @@
 import type { Glyph, LessonEvent, LessonState, Reaction } from '../types';
-import { next, startLesson } from './lesson';
+import { next, startLesson, strokesDone } from './lesson';
 
 const demoDone: LessonEvent = { type: 'DEMO_DONE' };
 const good: LessonEvent = { type: 'STROKE', result: { ok: true } };
@@ -116,4 +116,43 @@ test('next does not change the state it is given', () => {
   const copy = structuredClone(state);
   next(state, miss);
   expect(state).toEqual(copy);
+});
+
+describe('writing alone', () => {
+  const alone = (strokes = 2) => ({ ...startLesson(glyph('T', strokes)), step: 'alone' as const });
+
+  test('only the 3rd miss replays the stroke, and the 4th draws it together', () => {
+    const { reactions } = play(alone(), times(4, miss));
+    expect(reactions.map(({ replayStroke = false }) => replayStroke)).toEqual([
+      ...[false, false, true, false],
+    ]);
+    expect(reactions.map(({ drawTogether = false }) => drawTogether)).toEqual([
+      ...[false, false, false, true],
+    ]);
+  });
+
+  test.each([
+    [1, 0],
+    [2, 1],
+    [3, 2],
+    [4, 4], // drawn together: that makes the letter hard
+  ])('%i misses are counted as %i', (misses, counted) => {
+    expect(play(alone(), times(misses, miss)).state.missesPerStroke).toEqual([counted, 0]);
+  });
+
+  test('a good stroke sets the misses back, and an earlier step keeps its higher count', () => {
+    const { state } = play(alone(), [miss, miss, good, miss]);
+    expect(state).toMatchObject({ stroke: 1, misses: 1, missesPerStroke: [1, 0] });
+    const before = { ...alone(), missesPerStroke: [3, 0] };
+    expect(play(before, [miss, miss]).state.missesPerStroke).toEqual([3, 0]);
+  });
+
+  test('one line can finish several strokes, with the reaction to the last one', () => {
+    const some = strokesDone(alone(4), 3);
+    expect(some.state).toMatchObject({ stroke: 3, misses: 0, done: false });
+    expect(some.reaction.say).toEqual(['one-more']);
+    const all = strokesDone(alone(4), 4);
+    expect(all.state.done).toBe(true);
+    expect(all.reaction.effect).toBe('comeAlive');
+  });
 });

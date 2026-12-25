@@ -5,7 +5,7 @@ import { pathToPoints } from './path';
 
 /**
  * As in the step Sam: the first line big or normal, and as far away as the check allows in eight
- * directions, the others at the place that it found.
+ * directions, the others at the place that it found. At the limit the letter sticks out of the card.
  */
 export function inkAtLimits(strokes: Stroke[], tolerance: number): Point[][][] {
   const [first, ...others] = strokes;
@@ -20,7 +20,7 @@ export function inkAtLimits(strokes: Stroke[], tolerance: number): Point[][][] {
     for (let turn = 0; turn < 8; turn++) {
       const angle = (turn * Math.PI) / 4;
       // The farthest place that is still right.
-      for (let far = 39.9; far > 0; far -= 5) {
+      for (let far = 100; far >= 0; far -= 4) {
         const pen = line.map(({ x, y }) => ({
           x: middle.x + (x - middle.x) * size + Math.cos(angle) * far,
           y: middle.y + (y - middle.y) * size + Math.sin(angle) * far,

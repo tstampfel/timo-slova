@@ -112,3 +112,8 @@ test('ignored events are silent', () => {
   expect(react({ step: 'watch' }, good)).toEqual({ mood: 'show' });
   expect(react({ step: 'alone', stroke: 4, done: true }, good)).toEqual({ mood: 'cheer' });
 });
+
+test('alone the first miss gets a friendly "try again", and then there is a dot to start from', () => {
+  const say = [0, 1, 2].map((misses) => react({ step: 'alone', misses }, miss('direction')).say);
+  expect(say).toEqual([['help-shape'], ['help-start'], ['help-start']]);
+});
