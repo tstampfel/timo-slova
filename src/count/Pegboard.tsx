@@ -20,11 +20,12 @@ type Props = {
   value: number;
   height: number;
   cogs: number[]; // the pegs that hold a cog
+  lit?: number; // only this many cogs are yellow; without it all of them
   onTap: (peg: number) => void; // keep it stable, see the gesture config
 };
 
 /** Five pegs in one row, or ten in two. */
-export function Pegboard({ value, height, cogs, onTap }: Props) {
+export function Pegboard({ value, height, cogs, lit = cogs.length, onTap }: Props) {
   const count = pegCount(value);
   const inside = useMemo(
     () => ({ width: WIDTH - 2 * BORDER, height: height - 2 * BORDER }),
@@ -56,7 +57,7 @@ export function Pegboard({ value, height, cogs, onTap }: Props) {
             <Group key={peg} transform={[{ translateX: x }, { translateY: y }]}>
               <Circle r={52} color="#34495A" />
               <Circle r={9} color="#8FA6B5" />
-              {cogs.includes(peg) && <Cog />}
+              {cogs.includes(peg) && <Cog lit={cogs.indexOf(peg) < lit} />}
             </Group>
           ))}
         </Canvas>
@@ -65,10 +66,10 @@ export function Pegboard({ value, height, cogs, onTap }: Props) {
   );
 }
 
-function Cog() {
+function Cog({ lit }: { lit: boolean }) {
   return (
     <>
-      <Path path={COG} color="#FFC533" />
+      <Path path={COG} color={lit ? '#FFC533' : '#D3DEE4'} />
       <Path path={COG} color="#12304A" style="stroke" strokeWidth={4} strokeJoin="round" />
       <Circle r={10} color="#12304A" />
     </>

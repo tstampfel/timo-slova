@@ -1,0 +1,385 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ExpoRoot, Stack } from 'expo-router';
+import { act, type ComponentProps } from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
+import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
+
+import HowManyRoute from '../app/how-many';
+import NumbersScreen from '../app/numbers';
+import type { LessonCanvas } from '../src/canvas/LessonCanvas';
+import type { Pegboard } from '../src/count/Pegboard';
+import type * as CurrentProgress from '../src/storage/currentProgress';
+import { freshProgress, loadProgress, saveProgress } from '../src/storage/progress';
+import { pathToPoints } from '../src/strokes/path';
+import type { Point } from '../src/types';
+import { sayAll, stop } from '../src/voice';
+
+// The real map, game, router and storage. Only the drawings, the voice and the writing hand
+// are replaced.
+let mockCanvas: ComponentProps<typeof LessonCanvas>;
+const mockMounted = jest.fn();
+jest.mock('../src/canvas/LessonCanvas', () => ({
+  LessonCanvas: (props: typeof mockCanvas) => {
+    mockCanvas = props;
+    jest.requireActual('react').useEffect(mockMounted, []);
+    return null;
+  },
+}));
+let mockBoard: ComponentProps<typeof Pegboard> | undefined;
+jest.mock('../src/count/Pegboard', () => ({
+  Pegboard: (props: typeof mockBoard) => {
+    mockBoard = props;
+    return null;
+  },
+}));
+jest.mock('../src/reward/SparkBurst', () => ({ SparkBurst: () => 'sparks' }));
+jest.mock('../src/timo/Timo', () => ({
+  Timo: ({ letter }: { letter: string }) => `chest:${letter}`,
+}));
+jest.mock('../src/reward/RewardDrawings', () => ({}));
+jest.mock('../src/voice', () => ({
+  sayAll: jest.fn(async () => {}),
+  stop: jest.fn(),
+  isSpeaking: async () => true,
+}));
+jest.mock('@shopify/react-native-skia', () => ({
+  Canvas: () => null,
+  Group: () => null,
+  Path: () => null,
+}));
+jest.mock('react-native-worklets', () => ({ scheduleOnRN: jest.fn() }));
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: () => null },
+  Easing: { inOut: jest.fn(), quad: jest.fn() },
+  useAnimatedReaction: jest.fn(),
+  useAnimatedStyle: jest.fn(),
+  useDerivedValue: jest.fn(),
+  useFrameCallback: jest.fn(),
+  useReducedMotion: () => false,
+  useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),
+  withRepeat: jest.fn(),
+  withTiming: jest.fn(),
+}));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+// The progress of a run is kept in memory, so every test starts the app again.
+let mockRun: typeof CurrentProgress;
+let mockAppState: ((state: AppStateStatus) => void)[];
+jest.mock('../src/storage/currentProgress', () => ({
+  currentProgress: () => mockRun.currentProgress(),
+  finishGame: (id: string) => mockRun.finishGame(id),
+  finishGlyph: jest.fn(),
+  finishNumber: jest.fn(),
+}));
+
+const routes: Record<string, { default: () => React.ReactNode }> = {
+  './_layout.tsx': { default: () => <Stack screenOptions={{ headerShown: false }} /> },
+  './numbers.tsx': { default: NumbersScreen },
+  './how-many.tsx': { default: HowManyRoute },
+};
+const context = Object.assign((id: string) => routes[id], {
+  keys: () => Object.keys(routes),
+  resolve: (id: string) => id,
+  id: 'app',
+});
+
+let root: Root;
+
+/** `done` are counted, the first one longest ago. */
+async function openMap(done: number[]) {
+  const progress = { ...freshProgress(), numbers: done };
+  done
+    .flatMap((value) => String(value).split(''))
+    .forEach((id, day) => {
+      const lastSeen = new Date(Date.UTC(2030, 0, 1 + day)).toISOString();
+      progress.glyphs[id] = { done: true, missesPerStroke: [0], lastSeen };
+    });
+  await saveProgress(progress);
+  jest.isolateModules(() => {
+    jest.doMock('@react-native-async-storage/async-storage', () => AsyncStorage);
+    mockRun = jest.requireActual('../src/storage/currentProgress');
+  });
+  root = createRoot();
+  await act(async () => root.render(<ExpoRoot context={context} location="/numbers" />));
+  await settle();
+}
+
+const text = (node: TestInstance | string): string =>
+  typeof node === 'string' ? node : node.children.map(text).join('');
+// The map stays mounted below a lesson, so what counts is that nothing is open above it.
+const isMap = () => !find('Natrag na brojeve').length;
+
+/** Buttons by their label or text. */
+function find(name: string) {
+  return root.container.queryAll(
+    (node) =>
+      node.props.accessibilityRole === 'button' &&
+      (node.props.accessibilityLabel ?? text(node)) === name,
+  );
+}
+
+async function press(name: string, times = 1) {
+  const [button] = find(name);
+  await act(async () => {
+    for (let i = 0; i < times; i++) button.props.onClick();
+  });
+}
+
+/** How many cogs the board shows, which is what the child has to write. */
+const cogs = () => mockBoard!.cogs.length;
+
+async function draw(line: Point[]) {
+  await act(async () => mockCanvas.onLine(line));
+}
+
+/** Writes the right digit, from the line that is next. */
+async function write() {
+  const strokes = mockCanvas.glyph.strokes.slice(mockCanvas.lesson.stroke);
+  for (const { path } of strokes) await draw(pathToPoints(path));
+  await wait(1000);
+}
+
+const miss = () =>
+  draw([
+    { x: 0, y: 100 },
+    { x: 100, y: 100 },
+  ]);
+
+const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
+
+/** A screen that has just opened ignores touches for a moment. */
+const settle = () => act(async () => jest.advanceTimersByTime(500));
+
+const said = () => jest.mocked(sayAll).mock.calls.map(([ids]) => ids);
+
+beforeEach(async () => {
+  jest.useFakeTimers({ now: new Date('2030-02-01T10:00:00.000Z') });
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await AsyncStorage.clear();
+  jest.mocked(sayAll).mockClear();
+  mockBoard = undefined;
+  mockAppState = [];
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
+    mockAppState.push(listener);
+    return { remove: () => mockAppState.splice(mockAppState.indexOf(listener), 1) } as never;
+  });
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  jest.mocked(sayAll).mockImplementation(async () => {});
+  jest.useRealTimers();
+});
+
+const CARD = 'Koliko ih je?';
+const FIVE = [1, 2, 3, 4, 5];
+
+async function openGame(done = FIVE) {
+  await openMap(done);
+  await press(CARD);
+  await settle();
+}
+
+test('the card is on the map only after 5, and before that nothing else is', async () => {
+  await openMap([1, 2, 3, 4]);
+  expect(find(CARD)).toHaveLength(0);
+  expect(text(root.container)).not.toContain(CARD);
+  await act(async () => root.unmount());
+  await openMap(FIVE);
+  expect(find(CARD)).toHaveLength(1);
+});
+
+test('three rounds with three different numbers, then the map, and only the game is saved', async () => {
+  await openGame();
+  const before = await loadProgress();
+  const played = [];
+  for (let round = 1; round <= 3; round++) {
+    expect(said().at(-1)).toEqual(['how-many']);
+    expect(mockCanvas).toMatchObject({ takesInk: true, showWay: false });
+    expect(mockCanvas.lesson).toMatchObject({ step: 'alone', misses: 0 });
+    expect(mockCanvas.glyph.id).toBe(String(cogs()));
+    expect(text(root.container)).toContain('chest:?'); // the number would be the answer
+    played.push(cogs());
+    expect(find('Dalje')).toHaveLength(0);
+    expect(await loadProgress()).toEqual(before);
+    await write();
+    expect(said().at(-1)).toEqual([`how-many-${cogs()}`]);
+    expect(text(root.container)).toContain('sparks');
+    expect(mockCanvas.takesInk).toBe(false);
+    await press('Dalje', 2); // a double tap skips nothing
+    await settle();
+  }
+  expect(new Set(played).size).toBe(3);
+  expect(isMap()).toBe(true);
+  expect(await loadProgress()).toEqual({ ...before, games: ['how-many'] });
+  expect(find(CARD)).toHaveLength(1);
+});
+
+test('the game is saved when the third number is written, before the last "Dalje"', async () => {
+  await openGame();
+  for (let round = 1; round <= 2; round++) {
+    await write();
+    await press('Dalje');
+    await settle();
+  }
+  expect((await loadProgress()).games).toBeUndefined();
+  await write();
+  expect((await loadProgress()).games).toEqual(['how-many']);
+});
+
+test('after a miss one cog lights up with each number, then the dot and the arrow come', async () => {
+  await openGame();
+  const value = cogs();
+  expect(mockBoard!.lit).toBeUndefined();
+  await miss();
+  for (let number = 1; number <= value; number++) {
+    expect(said().at(-1)).toEqual([`number-${number}`]);
+    expect(mockBoard!.lit).toBe(number);
+    expect(mockCanvas).toMatchObject({ takesInk: false, showWay: false });
+    await wait(699); // also when the word cannot be heard
+    expect(mockBoard!.lit).toBe(number);
+    await wait(1);
+  }
+  expect(said().at(-1)).toEqual(['help-start']);
+  expect(mockBoard!.lit).toBeUndefined();
+  expect(mockCanvas).toMatchObject({ takesInk: true, showWay: true });
+  await write();
+  expect(said().at(-1)).toEqual([`how-many-${value}`]);
+});
+
+test('the next number waits until Timo has said the one before', async () => {
+  await openGame();
+  let endWord = () => {};
+  jest.mocked(sayAll).mockImplementation(() => new Promise((resolve) => (endWord = resolve)));
+  await miss();
+  await wait(1900);
+  expect(said().at(-1)).toEqual(['number-1']);
+  await act(async () => endWord());
+  expect(said().at(-1)).not.toEqual(['number-1']);
+});
+
+test('a number whose end is never reported takes 2 seconds', async () => {
+  await openGame();
+  const value = cogs();
+  jest.mocked(sayAll).mockImplementation(() => new Promise(() => {}));
+  await miss();
+  for (let number = 1; number <= value; number++) {
+    expect(said().at(-1)).toEqual([`number-${number}`]);
+    await wait(1999);
+    expect(said().at(-1)).toEqual([`number-${number}`]);
+    await wait(1);
+  }
+  expect(said().at(-1)).toEqual(['help-start']);
+});
+
+// "Dalje" lies on the card. A touch that begins while the card takes no ink never draws, also when
+// it slides on until the card takes ink: see WritingCanvas.
+test('the card takes no ink in the first half second of each round', async () => {
+  await openMap(FIVE);
+  await press(CARD);
+  for (let round = 1; round <= 3; round++) {
+    expect(said().at(-1)).toEqual(['how-many']);
+    expect(mockCanvas.takesInk).toBe(false);
+    await wait(499);
+    expect(mockCanvas.takesInk).toBe(false);
+    await wait(1);
+    expect(mockCanvas.takesInk).toBe(true);
+    await write();
+    if (round < 3) await press('Dalje');
+  }
+});
+
+test('the card stays the same one for all rounds, so it remembers that a pen is in use', async () => {
+  mockMounted.mockClear();
+  await openGame();
+  await write();
+  await press('Dalje');
+  await settle();
+  await write();
+  expect(mockMounted).toHaveBeenCalledTimes(1);
+});
+
+test('after four misses they draw it together, and the round ends like any other', async () => {
+  await openGame();
+  const value = cogs();
+  const counting = async () => {
+    for (let number = 1; number <= value; number++) await wait(700);
+  };
+  await miss();
+  await counting();
+  await miss();
+  await counting();
+  expect(mockCanvas).toMatchObject({ takesInk: false, showStroke: true });
+  await act(async () => mockCanvas.onShown());
+  expect(mockCanvas).toMatchObject({ takesInk: true, showStroke: false, showWay: true });
+  await miss();
+  await counting();
+  await miss();
+  await counting();
+  expect(said().at(-1)).toEqual(['help-together']);
+  expect(mockCanvas.showStroke).toBe(true);
+  await act(async () => mockCanvas.onShown());
+  if (mockCanvas.takesInk) await write(); // 4 and 5 have a second line
+  await wait(1000);
+  expect(said().at(-1)).toEqual([`how-many-${value}`]);
+  await press('Dalje');
+  await settle();
+  expect(said().at(-1)).toEqual(['how-many']);
+  expect(mockCanvas).toMatchObject({ takesInk: true, showWay: false, lines: [] });
+});
+
+test('"Dalje" comes only when Timo has finished', async () => {
+  await openGame();
+  let praiseOver = () => {};
+  jest.mocked(sayAll).mockImplementation(() => new Promise((resolve) => (praiseOver = resolve)));
+  await write();
+  expect(find('Dalje')).toHaveLength(0);
+  await act(async () => praiseOver());
+  expect(find('Dalje')).toHaveLength(1);
+});
+
+test('the background stops the counting, and coming back goes on with the same number', async () => {
+  await openGame();
+  await miss();
+  jest.mocked(stop).mockClear();
+  await act(async () => mockAppState.forEach((change) => change('background')));
+  expect(stop).toHaveBeenCalled();
+  const soFar = said().length;
+  await wait(5000);
+  expect(said()).toHaveLength(soFar);
+  expect(mockCanvas.takesInk).toBe(false);
+  await act(async () => mockAppState.forEach((change) => change('active')));
+  expect(said().at(-1)).toEqual(['number-1']);
+});
+
+test('leaving halfway stops Timo, goes to the map and saves nothing', async () => {
+  await openGame();
+  const before = await loadProgress();
+  await write();
+  await press('Dalje');
+  await settle();
+  await miss();
+  jest.mocked(stop).mockClear();
+  await press('Natrag na brojeve');
+  expect(isMap()).toBe(true);
+  expect(stop).toHaveBeenCalled();
+  const soFar = said().length;
+  await wait(5000);
+  expect(said()).toHaveLength(soFar);
+  expect(await loadProgress()).toEqual(before);
+});
+
+test('a second tap where the last "Dalje" was does not open the game again', async () => {
+  await openGame();
+  for (let round = 1; round <= 3; round++) {
+    await write();
+    await press('Dalje');
+    if (round < 3) await settle();
+  }
+  await press(CARD);
+  expect(isMap()).toBe(true);
+  await settle();
+  await press(CARD);
+  expect(isMap()).toBe(false);
+});

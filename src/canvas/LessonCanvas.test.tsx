@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { ComponentProps, ReactElement } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 
 import { letters } from '../../content/letters';
@@ -35,6 +35,7 @@ jest.mock('./WritingCanvas', () => ({ WritingCanvas: () => mockInk }));
 type Headless = typeof import('@shopify/react-native-skia/lib/typescript/src/headless');
 
 const ARROW = [91, 147, 181, 255].join();
+const DOT = [255, 197, 51, 255].join();
 const INK = [31, 138, 109, 255].join();
 
 const idle = { value: false, get: () => false } as SharedValue<boolean>;
@@ -49,8 +50,13 @@ beforeAll(async () => {
   headless = jest.requireMock('@shopify/react-native-skia');
 });
 
-/** The trace step at one stroke, with every stroke before it accepted if inked. */
-async function drawTrace(glyph: Glyph, stroke: number, inked: boolean) {
+/** One stroke, in the trace step unless told otherwise. If inked, every stroke before it is accepted. */
+async function drawTrace(
+  glyph: Glyph,
+  stroke: number,
+  inked: boolean,
+  props: Partial<ComponentProps<typeof LessonCanvas>> = {},
+) {
   const { Group, Path } = headless;
   mockInk = inked ? (
     <Group transform={[{ translateX: 184 }, { translateY: 104 }, { scale: 4.4 }]}>
@@ -77,6 +83,7 @@ async function drawTrace(glyph: Glyph, stroke: number, inked: boolean) {
       drawing={idle}
       showStroke={false}
       onShown={() => {}}
+      {...props}
     />,
   );
   const pixels = image.readPixels() as Uint8Array;
@@ -96,4 +103,17 @@ test.each(['T', '4'])('%s: accepted ink does not hide the arrow of stroke 2', as
   // Blue on green is hard to see, so the arrow keeps a light edge where its dots cross the ink.
   const around = arrow.flatMap((i) => [i - 3, i + 3, i - 3 * 808, i + 3 * 808]);
   expect(around.filter((i) => inked[i] === INK)).toEqual([]);
+});
+
+test('the dot and the arrow can be shown in the last step too, but not while the card takes no ink', async () => {
+  const three = digits.find(({ id }) => id === '3')!;
+  const lesson = { step: 'alone', stroke: 0, misses: 0 } as const;
+  const without = await drawTrace(three, 0, false, { lesson });
+  const shown = await drawTrace(three, 0, false, { lesson, showWay: true });
+  const waiting = await drawTrace(three, 0, false, { lesson, showWay: true, takesInk: false });
+  for (const colour of [DOT, ARROW]) {
+    expect(shown).toContain(colour);
+    expect(without).not.toContain(colour);
+    expect(waiting).not.toContain(colour);
+  }
 });

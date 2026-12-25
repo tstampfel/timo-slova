@@ -67,6 +67,7 @@ jest.mock('@shopify/react-native-skia', () => {
 // The library then closes the gesture itself. After a lift the canvas has to do it.
 let touches: TouchData[];
 let open: boolean;
+let pointerType: number; // of the touches to come: 0 a finger, 1 a pen
 
 const at = (id: number, x: number, y: number): TouchData => ({
   id,
@@ -77,7 +78,7 @@ const at = (id: number, x: number, y: number): TouchData => ({
 });
 function send(name: string, changedTouches: TouchData[], numberOfTouches = touches.length) {
   const state = open ? 2 : 0;
-  const event = { state, pointerType: 0, changedTouches, allTouches: touches, numberOfTouches };
+  const event = { state, pointerType, changedTouches, allTouches: touches, numberOfTouches };
   act(() => {
     mockCallbacks[name]?.(event);
     mockReactions.forEach((run) => run());
@@ -130,12 +131,16 @@ beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   touches = [];
   open = false;
+  pointerType = 0;
   isDrawing = false;
   pen = null;
   root = createRoot();
-  const props = { lines: [], onLine, onTouches, drawing, penAt };
-  act(() => root.render(<WritingCanvas {...props} />));
+  takeInk(true);
 });
+function takeInk(takesInk: boolean) {
+  const props = { lines: [], onLine, onTouches, drawing, penAt, takesInk };
+  act(() => root.render(<WritingCanvas {...props} />));
+}
 afterEach(() => {
   act(() => root.unmount());
   jest.useRealTimers();
@@ -251,4 +256,34 @@ test('a finished stroke still counts when a hand lands at its end and is cancell
   wait(JOIN_MS);
   expect(onLine).toHaveBeenCalledTimes(1);
   expect(onLine.mock.lastCall![0]).toHaveLength(2);
+});
+
+test('a touch that begins while the card takes no ink never draws, also when it slides on', () => {
+  takeInk(false);
+  down(0, 300, 200);
+  move(0, 300, 250);
+  takeInk(true);
+  move(0, 300, 400);
+  up(0);
+  expectNothingLeft();
+  expectNextFingerWrites();
+});
+
+test('a hand that rests after the pen does not draw, also when the card took no ink between', () => {
+  pointerType = 1;
+  down(0, 300, 200);
+  move(0, 300, 400);
+  up(0);
+  wait(JOIN_MS);
+  expect(onLine).toHaveBeenCalledTimes(1);
+  onLine.mockClear();
+  takeInk(false);
+  wait(1000);
+  takeInk(true);
+  pointerType = 0;
+  down(0, 300, 200);
+  move(0, 300, 400);
+  up(0);
+  wait(JOIN_MS);
+  expect(onLine).not.toHaveBeenCalled();
 });

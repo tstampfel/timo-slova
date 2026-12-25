@@ -16,11 +16,16 @@ export function sideText(value: number): string {
   return voiceLines[`count-${value}`].text;
 }
 
+/** 3 is "Jedan, dva, tri". */
+export function countedWords(upTo: number): string {
+  const words = Array.from({ length: upTo }, (_, i) => word(i + 1)).join(', ');
+  return words[0].toUpperCase() + words.slice(1);
+}
+
 export function bubbleText(value: number, placed: number): string {
   if (value === 0) return 'Nula!';
   if (placed === 0) return `Stavi ${value} ${value === 1 ? 'kotačić' : 'kotačića'}!`;
-  const words = Array.from({ length: placed }, (_, i) => word(i + 1)).join(', ');
-  const counted = words[0].toUpperCase() + words.slice(1);
+  const counted = countedWords(placed);
   return placed === value ? `${counted}! Bravo!` : `${counted}… Još!`;
 }
 
