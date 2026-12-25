@@ -171,6 +171,7 @@ test('with reduced motion there are only a few still stars, beside the scene', a
 
 test.each([
   [4, 128],
+  [5, 115.2],
   [6, 90],
 ])('the cards of a word of %i letters are %i wide and fit under the scene', async (count, size) => {
   mockSizes = [];

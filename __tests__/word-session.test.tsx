@@ -252,6 +252,44 @@ test('the star goes through all words and then starts again', async () => {
   expect(await savedWords()).toEqual(['MAMA', 'TIMO', 'ATOM', 'TATA']);
 });
 
+test('the star brings each word after its last letter', async () => {
+  const made = ['TATA', 'MAMA', 'TIMO', 'ATOM'];
+  const opened = async (done: string) => {
+    await openMap([...done], made);
+    await press(STAR);
+    const { word } = mockScene;
+    await act(async () => root.unmount());
+    return word;
+  };
+  for (const [done, ...news] of [
+    ['ITAMOEU', 'AUTO'],
+    ['ITAMOEUSLN', 'SLON'],
+    ['ITAMOEUSLNV', 'LAV', 'AVION'],
+    ['ITAMOEUSLNVK', 'KIT', 'VUK', 'VLAK'],
+  ]) {
+    expect(await opened(done.slice(0, -1))).toBe('TATA'); // nothing new yet
+    for (const word of news) {
+      expect(await opened(done)).toBe(word);
+      made.push(word);
+    }
+  }
+  await openMap([]); // for afterEach
+});
+
+test('AVION, a word of five letters, is written and sounded out to the end', async () => {
+  await openMap(['A', 'V', 'I', 'O', 'N']);
+  await press(STAR);
+  expect(mockScene).toMatchObject({ word: 'AVION', finished: false });
+  expect(text(root.container)).toContain('Napiši riječ AVION!');
+  for (let i = 0; i < 5; i++) await writeLetter();
+  await listen();
+  const row = ['sound-a', 'sound-v', 'sound-i', 'sound-o', 'sound-n'];
+  expect(saidAtTheEnd()).toEqual([...row, 'magic-avion', 'bravo']);
+  expect(mockScene.finished).toBe(true);
+  expect(text(root.container)).toContain('Avion! Bravo!');
+  expect(await savedWords()).toEqual(['AVION']);
+});
+
 test('the private word comes only when all its letters are done', async () => {
   await openMap(['T', 'R', 'O']);
   expect(find(STAR)).toHaveLength(0);
