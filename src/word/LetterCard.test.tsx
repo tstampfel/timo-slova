@@ -9,6 +9,7 @@ import { LetterCard } from './LetterCard';
 let mockCard: { backgroundColor?: string };
 const mockPath = jest.fn();
 let mockLessMotion = false;
+const mockScale = { get: jest.fn(), set: jest.fn() }; // the same one in every render, like the real one
 jest.mock('../reward/RewardDrawings', () => ({ inkPath: () => 'ink' }));
 jest.mock('@shopify/react-native-skia', () => ({
   Canvas: ({ children }: { children: React.ReactNode }) => children,
@@ -25,7 +26,7 @@ jest.mock('react-native-reanimated', () => ({
   },
   useAnimatedStyle: () => ({}),
   useReducedMotion: () => mockLessMotion,
-  useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),
+  useSharedValue: () => mockScale,
   withSequence: jest.fn(),
   withTiming: jest.fn(),
 }));
