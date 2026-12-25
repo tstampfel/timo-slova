@@ -112,6 +112,11 @@ describe('numbers', () => {
     expect(pickNumbers(two, lessons)).toEqual([2, 1]);
   });
 
+  test('a single finished number, with nothing new, is a session of its own', () => {
+    const seen = progress({ '1': easy(at(1)) }, { numbers: [1] });
+    expect(pickNumbers(seen, lessons.slice(1, 2))).toEqual([1]);
+  });
+
   test('letters and numbers do not affect each other', () => {
     const seen = progress({ I: hard(at(1)), T: hard(at(2)), '1': hard(at(3)) }, { numbers: [1] });
     expect(pickNumbers(seen, lessons)).toEqual([1, 2]);

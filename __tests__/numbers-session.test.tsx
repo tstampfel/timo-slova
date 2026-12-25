@@ -84,14 +84,14 @@ const context = Object.assign((id: string) => routes[id], {
 
 let root: Root;
 
-/** `done` are counted, the first one longest ago. */
-async function openMap(done: number[]) {
+/** `done` are counted, the first one longest ago. The digits in `hard` had many misses. */
+async function openMap(done: number[], hard: string[] = []) {
   const progress = { ...freshProgress(), numbers: done };
   done
     .flatMap((value) => String(value).split(''))
     .forEach((id, day) => {
       const lastSeen = new Date(Date.UTC(2030, 0, 1 + day)).toISOString();
-      progress.glyphs[id] = { done: true, missesPerStroke: [0], lastSeen };
+      progress.glyphs[id] = { done: true, missesPerStroke: [hard.includes(id) ? 4 : 0], lastSeen };
     });
   await saveProgress(progress);
   jest.isolateModules(() => {
@@ -177,6 +177,49 @@ test('after 3 the map offers no new number, and the finished ones can still be p
     await press('Natrag');
     expect(isMap()).toBe(true);
   }
+});
+
+test('with nothing new left a tap on Timo starts two finished numbers, then the map', async () => {
+  await openMap([2, 1, 3]); // 2 was seen longest ago
+  await press('Timo', 2); // a double tap opens it once
+  for (const value of [2, 1]) {
+    expect(mockCanvas.glyph.id).toBe(String(value));
+    expect(mockCanvas.lesson).toMatchObject({ step: 'watch', done: false });
+    await write();
+    await press('Dalje');
+    await count(value);
+    await press('Dalje');
+  }
+  expect(isMap()).toBe(true);
+  const { numbers, glyphs } = await loadProgress();
+  expect([...numbers].sort()).toEqual([1, 2, 3]);
+  expect(glyphs['1'].lastSeen).toMatch(/^2030-02-01/);
+  expect(glyphs['3'].lastSeen).toMatch(/^2030-01-03/);
+});
+
+test('Timo starts with a hard number, also when another was seen longer ago', async () => {
+  await openMap([1, 2, 3], ['3']);
+  await press('Timo');
+  expect(mockCanvas.glyph.id).toBe('3');
+  await write();
+  await press('Dalje');
+  await count(3);
+  await press('Dalje');
+  expect(mockCanvas.glyph.id).toBe('1');
+});
+
+test('while a number is yellow, Timo starts the same session as that number', async () => {
+  await openMap([1]);
+  await press('Timo');
+  expect(mockCanvas.glyph.id).toBe('2');
+});
+
+test('Timo ignores a tap when the map has only just come back', async () => {
+  await openMap([1, 2, 3]);
+  await press('Broj 1');
+  await press('Natrag');
+  await press('Timo');
+  expect(isMap()).toBe(true);
 });
 
 test.each([1, 2, 3, 4, 5])('%i goes from the map to saved progress', async (value) => {
