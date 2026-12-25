@@ -72,6 +72,16 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 - The board has 5 pegs for 1-5 and 10 pegs for 6-10. Counting ends by itself at the right amount. Extra taps do nothing.
 - For 0 the board stays empty: "Nula! Nema nijednog kotačića."
 
+## Confetti
+
+- Small, 2 seconds and 40 pieces: a finished letter, or a number that is written and counted.
+- Big, 4 seconds and 120 pieces: a magic word, or the letter or number that completes its world or stage for the first time. It plays instead of the small one, never with it.
+- None after a stroke, a step or a digit that still has to be counted.
+- It is behind everything that matters, takes no taps, makes no sound and delays nothing. It plays once and ends when the child goes on.
+- With reduced motion: a few still stars around the picture for 2 seconds.
+
+`confettiFor` in `src/engine/confetti.ts` chooses the size from the progress before the lesson.
+
 ## Structure
 
 ```
@@ -81,7 +91,8 @@ src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
 src/timo/       robot drawing and moods
 src/canvas/     ink, guides
-src/reward/     the picture a finished letter turns into, sparks
+src/reward/     the picture a finished letter turns into
+src/confetti/   the confetti, one component for all screens
 src/voice/      line lookup and playback
 src/storage/    saved progress
 content/        letters, numbers, words, voice lines

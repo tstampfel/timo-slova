@@ -7,6 +7,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { voiceLines } from '../../content/voice-lines';
 import { LessonCanvas } from '../canvas/LessonCanvas';
+import { useConfetti } from '../confetti/useConfetti';
 import { RewardScreen } from '../reward/RewardScreen';
 import { Timo } from '../timo/Timo';
 import type { Glyph, Point, Step } from '../types';
@@ -34,6 +35,7 @@ type LessonScreenProps = {
 export function LessonScreen({ glyph, onNext }: LessonScreenProps) {
   const { scene, dispatch, onShown, line, allSaid, takesInk } = useLesson(glyph);
   const { busy, lesson, shown, lines, mood } = scene;
+  const confetti = useConfetti(glyph);
   const drawing = useSharedValue(false);
   const penAt = useSharedValue<Point | null>(null);
   const leave = useLeave();
@@ -46,6 +48,7 @@ export function LessonScreen({ glyph, onNext }: LessonScreenProps) {
       <RewardScreen
         glyph={glyph}
         ink={lines}
+        confetti={confetti}
         says={says}
         onAgain={allSaid ? () => dispatch({ type: 'sayWord' }) : undefined}
         onNext={allSaid ? (onNext ?? leave) : undefined}

@@ -64,8 +64,8 @@ function still(i: number, around: Point): Piece {
     ...look(i),
     shape: 'star',
     from: {
-      x: around.x + side * (row % 2 ? 370 : 320),
-      y: around.y - 200 + row * 130,
+      x: around.x + side * (row % 2 ? 350 : 300),
+      y: around.y - 185 + row * 130,
     },
     burst: { x: 0, y: 0 },
     fall: 0,
