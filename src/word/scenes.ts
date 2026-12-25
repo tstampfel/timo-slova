@@ -1,4 +1,4 @@
-import { bounce, flap, type Move, rock } from '../reward/moves';
+import { bounce, drift, flap, flash, hop, hopTwice, type Move, nod, rock } from '../reward/moves';
 import type { Part } from '../reward/pictures';
 
 // What each word brings to life. Drawn by the owner, with final colours and line widths. At 0 ms
@@ -14,8 +14,12 @@ const YELLOW = '#FFC533';
 const RED = '#E5533D';
 const LIGHT_BLUE = '#BFE4F2';
 
+function ellipse(cx: number, cy: number, rx: number, ry: number): string {
+  return `M${cx - rx} ${cy} a${rx} ${ry} 0 0 1 ${2 * rx} 0 a${rx} ${ry} 0 0 1 ${-2 * rx} 0 Z`;
+}
+
 function circle(cx: number, cy: number, r: number): string {
-  return `M${cx - r} ${cy} a${r} ${r} 0 0 1 ${2 * r} 0 a${r} ${r} 0 0 1 ${-2 * r} 0 Z`;
+  return ellipse(cx, cy, r, r);
 }
 
 /** With its middle at x = 0. */
@@ -606,6 +610,356 @@ const avion: Part[] = [
   },
 ];
 
+const GRASS: Part = { path: 'M0 206 H420 V240 H0 Z', fill: '#B7DF8C' };
+const PINK = '#F7A8B8';
+
+const line = (path: string, stroke = OUTLINE, width = 5): Part => ({ path, stroke, width });
+/** A round bar with an outline: a tail, a horn or an arm. */
+const bar = (path: string, color: string, outer: number, inner: number): Part[] => [
+  line(path, OUTLINE, outer),
+  line(path, color, inner),
+];
+
+/** The mouth goes from side to side. */
+const chew = (width: number): Move => ({
+  at: (ms) => {
+    'worklet';
+    return { transform: [{ translateX: width * Math.sin(ms / 220) }] };
+  },
+});
+
+const COW_LEGS = [184, 222, 304, 326].map((x) => `M${x} 158 h20 v54 h-20 Z`).join(' ');
+const krava: Part[] = [
+  GRASS,
+  {
+    move: rock(340, 104, 0.14, 380),
+    parts: [line('M340 104 Q372 120 362 164'), { path: circle(361, 170, 9), fill: OUTLINE }],
+  },
+  outlined('M262 170 Q264 194 284 194 Q304 194 304 170 Z', PINK),
+  outlined(COW_LEGS, '#FFFFFF'),
+  outlined('M170 172 Q164 84 226 84 H308 Q352 86 350 172 Q258 186 170 172 Z', '#FFFFFF'),
+  {
+    path: 'M236 88 Q230 124 262 124 Q290 122 284 88 Z M348 128 Q316 124 318 150 Q322 170 348 168 Z',
+    fill: OUTLINE,
+  },
+  ...bar('M92 54 Q70 46 76 20 M178 54 Q200 46 194 20', '#FFF1C4', 15, 6),
+  outlined(
+    'M90 66 Q50 54 42 78 Q56 100 90 88 Z M180 66 Q220 54 228 78 Q214 100 180 88 Z',
+    '#FFFFFF',
+  ),
+  outlined('M135 44 Q188 44 184 96 L176 150 H94 L86 96 Q82 44 135 44 Z', '#FFFFFF'),
+  { path: 'M144 47 Q184 48 181 96 Q176 112 158 104 Q142 88 144 47 Z', fill: OUTLINE },
+  {
+    move: chew(5),
+    parts: [
+      outlined(ellipse(135, 142, 52, 30), PINK),
+      { path: `${circle(117, 136, 6)} ${circle(153, 136, 6)}`, fill: '#B4566C' },
+      line('M118 156 Q135 164 152 156'),
+    ],
+  },
+  { path: circle(110, 92, 6), fill: DARK },
+  { path: circle(162, 92, 8), fill: '#FFFFFF' },
+  { path: circle(162, 92, 5), fill: DARK },
+];
+
+/** One flap of an ear, then a break. */
+const flapOnce = (x: number, y: number, angle: number): Move => ({
+  origin: { x, y },
+  at: (ms) => {
+    'worklet';
+    const t = Math.min(Math.max((ms % 2400) - 500, 0) / 600, 1);
+    return { transform: [{ rotate: angle * Math.sin(t * Math.PI) }] };
+  },
+});
+
+const pant: Move = {
+  origin: { x: 150, y: 128 }, // where the tongue leaves the mouth
+  at: (ms) => {
+    'worklet';
+    return { transform: [{ scaleY: 1 + 0.18 * Math.sin(ms / 110) }] };
+  },
+};
+
+const DOG = '#C98A4B';
+const DOG_EAR = '#8A5A2B';
+const pas: Part[] = [
+  GRASS,
+  { move: rock(312, 146, 0.2, 90), parts: bar('M312 146 Q352 136 350 92', DOG, 20, 10) },
+  outlined('M190 160 H214 V212 H190 Z M284 160 H308 V212 H284 Z', DOG),
+  outlined('M176 176 Q172 120 226 120 H290 Q326 122 322 176 Q250 190 176 176 Z', DOG),
+  { move: place(149, 0, 1), parts: [outlined(box(30, 130, 122, 54), '#E3B27A')] },
+  {
+    move: flapOnce(98, 44, 0.4),
+    parts: [outlined('M100 40 Q58 42 58 100 Q60 128 84 122 Q102 100 100 40 Z', DOG_EAR)],
+  },
+  {
+    move: flapOnce(200, 44, -0.4),
+    parts: [outlined('M198 40 Q240 42 240 100 Q238 128 214 122 Q196 100 198 40 Z', DOG_EAR)],
+  },
+  { path: `${circle(124, 82, 6)} ${circle(174, 82, 6)}`, fill: DARK },
+  { move: pant, parts: [outlined('M140 128 Q149 154 160 128 Z', PINK)] },
+  { path: ellipse(149, 104, 13, 9), fill: DARK },
+  line('M149 112 Q147 130 128 126 M149 112 Q151 130 170 126'),
+  line('M108 150 Q149 170 192 150', RED, 12),
+  outlined(circle(150, 166, 9), YELLOW),
+];
+
+const BEAR = '#A8703A';
+const BEAR_LIGHT = '#E3B27A';
+const medo: Part[] = [
+  GRASS,
+  {
+    move: rock(210, 212, 0.04, 420),
+    parts: [
+      outlined('M118 212 Q108 120 210 118 Q312 120 302 212 Z', BEAR),
+      { path: 'M162 212 Q160 150 210 148 Q260 150 258 212 Z', fill: BEAR_LIGHT },
+      outlined(`${circle(146, 42, 26)} ${circle(274, 42, 26)}`, BEAR),
+      { path: `${circle(146, 42, 12)} ${circle(274, 42, 12)}`, fill: BEAR_LIGHT },
+      outlined(ellipse(210, 88, 82, 66), BEAR),
+      { path: ellipse(210, 112, 38, 30), fill: BEAR_LIGHT },
+      { path: `${circle(176, 80, 6)} ${circle(244, 80, 6)} M201 98 H219 L210 108 Z`, fill: DARK },
+      line('M210 108 Q208 119 196 116 M210 108 Q212 119 224 116'),
+      outlined('M306 156 H376 Q388 184 374 210 H308 Q294 184 306 156 Z', YELLOW), // the honey
+      outlined('M300 146 H382 V160 H300 Z', RED),
+      { path: 'M326 184 Q341 172 356 184 Q354 200 341 200 Q328 200 326 184 Z', fill: '#FFF1C4' },
+      ...bar('M286 150 Q312 158 312 182', BEAR, 30, 20), // the arm around it
+    ],
+  },
+];
+
+const bubble = (x: number, y: number, r: number, height: number): Part => ({
+  move: rise(x, y, 1, height),
+  parts: [{ path: circle(0, 0, r), fill: '#FFFFFF', stroke: SEA, width: 4 }],
+});
+const riba: Part[] = [
+  { path: 'M0 0 H420 V240 H0 Z', fill: LIGHT_BLUE },
+  { path: 'M0 214 Q105 196 210 214 T420 212 V240 H0 Z', fill: '#FFD65C' },
+  line('M356 214 Q342 184 358 160 Q374 138 360 112 M382 214 Q374 190 386 172', '#4FA35B', 9),
+  {
+    move: drift,
+    parts: [
+      {
+        move: rock(270, 118, 0.14, 180),
+        parts: [outlined('M264 116 Q300 66 334 66 Q318 116 334 170 Q300 168 264 120 Z', YELLOW)],
+      },
+      outlined('M150 72 Q184 26 232 48 L224 86 Z', YELLOW),
+      outlined(
+        'M66 122 Q104 58 180 60 Q250 64 284 118 Q250 176 180 180 Q104 182 66 122 Z',
+        '#F4813D',
+      ),
+      line('M142 66 Q170 120 142 176'),
+      outlined('M180 116 Q216 104 220 132 Q200 152 180 134 Z', YELLOW),
+      outlined(circle(112, 108, 13), '#FFFFFF'),
+      { path: circle(110, 109, 6), fill: DARK },
+      line('M80 138 Q94 146 104 138'),
+    ],
+  },
+  bubble(50, 84, 9, 26),
+  bubble(36, 54, 6, 22),
+  bubble(54, 30, 8, 18),
+];
+
+/** Blinks. The white one under it hides what is behind the lamp. */
+const lamp = (path: string, color: string): Part[] => [
+  outlined(path, '#FFFFFF'),
+  { move: flash, parts: [outlined(path, color)] },
+];
+
+/** The robots of ROBOT, with the middle of the head above 0. */
+const toyRobot = (color: string, top: string): Part[] => [
+  line('M0 -62 V-84'),
+  ...lamp(circle(0, -90, 9), top),
+  { path: 'M-24 84 V104 M24 84 V104', stroke: OUTLINE, width: 16, cap: 'butt' },
+  outlined('M-44 104 H-8 V116 H-44 Z M8 104 H44 V116 H8 Z', '#8FA6B5'),
+  outlined(box(10, 92, 76, 14), color),
+  ...lamp(circle(0, 48, 17), YELLOW),
+  { path: circle(0, 48, 5), fill: OUTLINE },
+  outlined(box(-62, 112, 72, 20), color),
+  { path: box(-48, 84, 44, 14), fill: DARK },
+  { path: `${circle(-18, -28, 9)} ${circle(18, -28, 9)}`, fill: LIGHT_BLUE },
+  line('M-10 -13 Q0 -6 10 -13', LIGHT_BLUE, 4),
+];
+const robots: Part[] = [
+  { path: 'M0 206 H420 V240 H0 Z', fill: '#C3D0D8' },
+  {
+    move: rock(260, 142, 0.16, 170), // the raised arm, at the shoulder
+    parts: [
+      line('M260 142 Q296 134 300 96', OUTLINE, 13),
+      line('M288 88 Q300 66 314 88', OUTLINE, 9),
+    ],
+  },
+  line('M160 142 Q134 156 138 180', OUTLINE, 13),
+  { move: place(210, 105, 0.97), parts: toyRobot('#C3D0D8', RED) },
+  {
+    move: hop(18, 300),
+    parts: [{ move: place(74, 153, 0.5), parts: toyRobot(PINK, YELLOW) }],
+  },
+  {
+    move: hop(18, 1700),
+    parts: [{ move: place(352, 153, 0.5), parts: toyRobot(WHALE, YELLOW) }],
+  },
+];
+
+const HOP_SLOWNESS = 260;
+
+/**
+ * The ears of the rabbit reach the top edge, so they fold as much as it hops. They also tilt, a
+ * little later than the hop.
+ */
+const earFollows = (x: number, angle: number): Move => ({
+  origin: { x, y: 66 },
+  at: (ms) => {
+    'worklet';
+    const up = Math.abs(Math.sin(ms / HOP_SLOWNESS));
+    const later = Math.sin(Math.max(ms - 120, 0) / HOP_SLOWNESS) ** 2;
+    return { transform: [{ rotate: angle * later }, { scaleY: 1 - 0.22 * up }] };
+  },
+});
+
+const RABBIT = '#E8D5C0';
+const zec: Part[] = [
+  GRASS,
+  {
+    move: bounce(12, HOP_SLOWNESS),
+    parts: [
+      outlined(circle(316, 168, 22), '#FFFFFF'),
+      outlined('M150 210 Q148 122 230 122 Q312 126 312 210 Z', RABBIT),
+      {
+        move: earFollows(152, -0.16),
+        parts: [
+          outlined('M138 66 Q112 -6 138 6 Q164 10 166 62 Z', RABBIT),
+          { path: 'M144 54 Q132 16 142 20 Q152 24 154 54 Z', fill: PINK },
+        ],
+      },
+      {
+        move: earFollows(200, 0.16),
+        parts: [
+          outlined('M186 62 Q188 10 214 6 Q240 -6 214 66 Z', RABBIT),
+          { path: 'M198 54 Q200 24 210 20 Q220 16 208 54 Z', fill: PINK },
+        ],
+      },
+      outlined(ellipse(176, 104, 60, 54), RABBIT),
+      { path: `${circle(154, 96, 6)} ${circle(198, 96, 6)}`, fill: DARK },
+      { path: 'M167 110 H185 L176 120 Z', fill: RED },
+      line('M176 120 Q174 131 162 128 M176 120 Q178 131 190 128'),
+      outlined('M168 131 H184 V145 H168 Z', '#FFFFFF'),
+      outlined(`${ellipse(184, 208, 30, 11)} ${ellipse(268, 208, 30, 11)}`, RABBIT),
+    ],
+  },
+  line('M60 128 L44 98 M62 126 L66 92 M66 128 L88 104', '#4FA35B', 9),
+  outlined('M46 130 Q64 116 84 130 Q82 176 66 206 Q48 176 46 130 Z', '#F4813D'),
+];
+
+const puffUp: Move = {
+  origin: { x: 248, y: 122 },
+  at: (ms) => {
+    'worklet';
+    return { transform: [{ scale: 1 + 0.04 * Math.sin(ms / 500) ** 2 }] };
+  },
+};
+
+const SKIN = '#F9D9C2';
+const SHEEP_LEGS = [176, 214, 268, 304].map((x) => `M${x} 164 h14 v48 h-14 Z`).join(' ');
+const ovca: Part[] = [
+  GRASS,
+  outlined(SHEEP_LEGS, OUTLINE),
+  {
+    move: puffUp,
+    parts: [
+      outlined(
+        'M160 104 Q158 74 190 76 Q206 50 236 66 Q264 48 286 70 Q320 62 326 94 Q354 106 340 134 Q346 164 314 168 Q296 190 268 176 Q240 194 214 176 Q184 188 172 164 Q142 156 154 130 Q142 112 160 104 Z',
+        '#FFFFFF',
+      ),
+    ],
+  },
+  {
+    move: nod,
+    parts: [
+      outlined(
+        'M84 92 Q48 88 46 110 Q62 124 88 110 Z M176 92 Q212 88 214 110 Q198 124 172 110 Z',
+        SKIN,
+      ),
+      outlined('M130 62 Q178 62 176 110 Q172 158 130 160 Q88 158 84 110 Q82 62 130 62 Z', SKIN),
+      outlined(
+        'M88 80 Q78 58 100 54 Q108 34 130 42 Q154 32 162 54 Q184 60 172 80 Q158 92 144 80 Q130 92 116 80 Q102 92 88 80 Z',
+        '#FFFFFF',
+      ),
+      { path: `${circle(112, 106, 6)} ${circle(148, 106, 6)}`, fill: DARK },
+      { path: 'M121 122 H139 L130 132 Z', fill: '#B4566C' },
+      {
+        move: chew(3),
+        parts: [line('M130 132 Q128 143 116 140 M130 132 Q132 143 144 140')],
+      },
+    ],
+  },
+];
+
+/** Closes the eyes slowly and opens them again, then a break. */
+const slowBlink: Move = {
+  origin: { x: 194, y: 84 },
+  at: (ms) => {
+    'worklet';
+    const t = Math.min(Math.max((ms % 3200) - 500, 0) / 1400, 1);
+    return { transform: [{ scaleY: 1 - 0.92 * Math.sin(t * Math.PI) ** 2 }] };
+  },
+};
+
+const CAT = '#F4A259';
+const CAT_TAIL = 'M286 196 Q364 206 362 140';
+const CAT_TAIL_END = 'M362 140 Q360 108 338 116';
+const curl = flap(362, 140, -0.5, 700);
+const macak: Part[] = [
+  { path: 'M0 206 H420 V240 H0 Z', fill: CAT },
+  // Both outlines are under both colours, so the tail has no line where it bends.
+  line(CAT_TAIL, OUTLINE, 24),
+  { move: curl, parts: [line(CAT_TAIL_END, OUTLINE, 24)] },
+  line(CAT_TAIL, CAT, 14),
+  { move: curl, parts: [line(CAT_TAIL_END, CAT, 14)] },
+  outlined('M150 210 Q140 116 214 116 Q300 118 304 210 Z', CAT),
+  line('M282 146 L262 152 M294 170 L270 174', MANE, 7),
+  line('M176 206 V178 M214 206 V178'),
+  outlined('M128 72 L122 12 L170 42 Z M260 72 L266 12 L218 42 Z', CAT),
+  outlined(ellipse(194, 92, 76, 62), CAT),
+  line('M180 34 V54 M194 32 V58 M208 34 V54', MANE, 7),
+  {
+    move: slowBlink,
+    parts: [
+      outlined(`${circle(164, 84, 13)} ${circle(224, 84, 13)}`, '#B7DF8C'),
+      { path: `${circle(164, 84, 5)} ${circle(224, 84, 5)}`, fill: DARK },
+    ],
+  },
+  { path: 'M185 104 H203 L194 114 Z', fill: RED },
+  line('M194 114 Q192 125 180 122 M194 114 Q196 125 208 122'),
+  line('M142 108 L104 100 M142 118 L106 124 M246 108 L284 100 M246 118 L282 124'),
+];
+
+const MOUSE = '#A9BCC8';
+const mis: Part[] = [
+  { path: 'M0 206 H420 V240 H0 Z', fill: DOG },
+  line('M280 196 Q340 210 350 170 Q356 142 384 152', PINK, 8),
+  outlined('M112 208 Q112 108 206 104 Q300 108 298 208 Z', MOUSE),
+  outlined(`${circle(120, 76, 38)} ${circle(228, 76, 38)}`, MOUSE),
+  { path: `${circle(120, 76, 22)} ${circle(228, 76, 22)}`, fill: PINK },
+  outlined('M174 72 Q232 76 226 124 Q214 162 174 164 Q134 162 122 124 Q116 76 174 72 Z', '#C3D0D8'),
+  { path: `${circle(152, 112, 6)} ${circle(196, 112, 6)}`, fill: DARK },
+  {
+    move: bounce(3, 130), // it sniffs
+    parts: [
+      { path: circle(174, 136, 9), fill: RED },
+      line(
+        'M174 145 Q166 156 156 150 M174 145 Q182 156 192 150 M138 134 L100 128 M138 144 L102 150 M210 134 L248 128 M210 144 L246 150',
+      ),
+    ],
+  },
+  {
+    move: hopTwice,
+    parts: [
+      outlined('M28 206 L30 168 L98 150 L104 206 Z', YELLOW),
+      { path: `${circle(56, 188, 7)} ${circle(84, 176, 6)}`, fill: GOLD },
+    ],
+  },
+];
+
 const confettiBits = (move: Move, bits: [number, number, string][]): Part => ({
   move,
   parts: bits.map(([x, y, fill]) => ({
@@ -654,5 +1008,14 @@ export const scenes: Record<string, Part[]> = {
   KIT: kit,
   VUK: vuk,
   VLAK: vlak,
+  KRAVA: krava,
+  PAS: pas,
+  MEDO: medo,
+  RIBA: riba,
+  ROBOT: robots,
+  ZEC: zec,
+  OVCA: ovca,
+  MAČAK: macak,
+  MIŠ: mis,
   private: party,
 };
