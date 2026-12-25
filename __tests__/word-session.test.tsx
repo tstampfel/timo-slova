@@ -65,6 +65,8 @@ jest.mock('react-native-reanimated', () => ({
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+// An invented private word. Its letters are not done in the other tests.
+jest.mock('../content/privateGlyphs', () => ({ privateGlyphs: ['T', 'R', 'O', 'NJ'] }));
 // The progress of a run is kept in memory, so every test starts the app again.
 let mockRun: typeof CurrentProgress;
 jest.mock('../src/storage/currentProgress', () => ({
@@ -249,6 +251,39 @@ test('the star goes through all words and then starts again', async () => {
   expect(await savedWords()).toEqual(['MAMA', 'TIMO', 'ATOM', 'TATA']);
 });
 
+test('the private word comes only when all its letters are done', async () => {
+  await openMap(['T', 'R', 'O']);
+  expect(find(STAR)).toHaveLength(0);
+});
+
+test('the private word is played like the others, and saved without telling what it is', async () => {
+  await openMap(['T', 'R', 'O', 'NJ']);
+  await press(STAR);
+  expect(mockScene).toMatchObject({ word: 'private', finished: false });
+  expect(text(root.container)).toContain('Napiši riječ TRONJ!');
+  await writeWord();
+  await listen();
+  const row = ['sound-t', 'sound-r', 'sound-o', 'sound-nj'];
+  expect(saidAtTheEnd()).toEqual([...row, 'magic-private', 'bravo']);
+  expect(mockScene.finished).toBe(true);
+  expect(text(root.container)).toContain('Tronj! Bravo!');
+  const labels = root.container.queryAll((node) => node.props.accessibilityLabel === 'TRONJ');
+  expect(labels.length).toBeGreaterThan(0);
+  expect(await savedWords()).toEqual(['private']);
+});
+
+test('a private word that was made and then removed does not stop the others', async () => {
+  await openMap(['I', 'T', 'A'], ['private', 'OLD']);
+  await press(STAR);
+  expect(mockScene.word).toBe('TATA');
+});
+
+test('a changed private word that was made before still gets its turn', async () => {
+  await openMap(['T', 'A', 'R', 'O', 'NJ'], ['private', 'TATA']);
+  await press(STAR);
+  expect(mockScene.word).toBe('private');
+});
+
 test('a word left halfway is not saved and starts again, and the letters stay as they were', async () => {
   await openMap(['I', 'T', 'A']);
   const before = await loadProgress();
@@ -288,6 +323,20 @@ test('the bubble shows what Timo says while the child writes', async () => {
   await act(async () => mockCanvas.onLine(bad));
   expect(text(root.container)).not.toContain('Napiši riječ TATA!');
   expect(text(root.container)).toContain('Kreni');
+});
+
+test('"Idemo zajedno!" goes away when they have drawn the line together', async () => {
+  await openMap(['I', 'T', 'A']);
+  await press(STAR);
+  for (let misses = 0; misses < 4; misses++) {
+    await act(async () => mockCanvas.onLine(bad));
+    if (misses < 3 && mockCanvas.showStroke) await act(async () => mockCanvas.onShown());
+  }
+  expect(text(root.container)).toContain('Idemo zajedno!');
+  await act(async () => mockCanvas.onShown());
+  expect(mockCanvas).toMatchObject({ glyph: { id: 'T' }, takesInk: true, lesson: { stroke: 1 } });
+  expect(text(root.container)).not.toContain('Idemo zajedno!');
+  expect(text(root.container)).toContain('Napiši riječ TATA!');
 });
 
 test('the speaker says the word again, without a miss and without clearing the card', async () => {

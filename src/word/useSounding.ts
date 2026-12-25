@@ -21,20 +21,23 @@ async function sayOrWait(id: string) {
 
 /**
  * Sounds out a finished word: each letter, then the whole word, then "Bravo!". `sounds` has one
- * line for each letter; keep it the same between renders.
+ * line for each letter; keep it the same between renders. `onAgain` sounds out the letters and the
+ * word once more, without "Bravo!"; it is missing while Timo speaks.
  */
 export function useSounding(sounds: string[], wholeWord: string) {
   const [lit, setLit] = useState<number[]>([]); // the cards of what is being said
   const [alive, setAlive] = useState(false); // the whole word has been said
   const [over, setOver] = useState(false); // and "Bravo!" too
+  const [again, setAgain] = useState(false); // sounded out once more, after a tap
+  const sounding = !alive || again;
   const away = useAway();
 
   useEffect(() => {
-    if (away || alive) return; // from the start again when the child comes back
+    if (away || !sounding) return; // from the start again when the child comes back
     let going = true;
     async function run() {
       for (const [i, sound] of sounds.entries()) {
-        await wait(i === 0 ? PAUSE_MS : GAP_MS);
+        await wait(i > 0 ? GAP_MS : again ? 0 : PAUSE_MS); // a tap is answered at once
         if (!going) return;
         setLit([i]);
         await sayOrWait(sound);
@@ -48,6 +51,7 @@ export function useSounding(sounds: string[], wholeWord: string) {
       if (!going) return;
       setLit([]);
       setAlive(true);
+      setAgain(false);
     }
     run();
     return () => {
@@ -55,7 +59,7 @@ export function useSounding(sounds: string[], wholeWord: string) {
       stop();
       setLit([]);
     };
-  }, [sounds, wholeWord, away, alive]);
+  }, [sounds, wholeWord, away, sounding, again]);
 
   useEffect(() => {
     if (away || !alive || over) return;
@@ -66,5 +70,6 @@ export function useSounding(sounds: string[], wholeWord: string) {
     };
   }, [away, alive, over]);
 
-  return { lit, alive, over };
+  const done = over && !again;
+  return { lit, alive, over: done, onAgain: done ? () => setAgain(true) : undefined };
 }

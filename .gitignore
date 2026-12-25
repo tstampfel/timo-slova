@@ -26,6 +26,11 @@ expo-env.d.ts
 # family voice recordings: never committed
 /assets/voice/
 
+# the private magic word: never committed, also not a copy, a backup or a file in the wrong folder
+# So our own files must not be named private-word*: git would leave them out.
+*[Pp]rivate[-_. ][Ww]ord*
+!/content/private-word.example.json
+
 # misc
 *.log
 *.tsbuildinfo

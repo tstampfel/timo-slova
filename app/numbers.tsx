@@ -1,5 +1,5 @@
 import { useIsFocused, useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { GameCard } from '../src/map/GameCard';
 import { numbersMap, ROWS } from '../src/map/numbersMap';
@@ -34,9 +34,15 @@ export default function NumbersScreen() {
       </Text>
       {map && (
         <>
-          <View style={styles.timo}>
+          {/* As on the letters map, Timo starts the session, also when no number is yellow. */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Timo"
+            onPress={() => open(map.session)}
+            style={({ pressed }) => [styles.timo, pressed && styles.pressed]}
+          >
             <BobbingTimo mood="show" letter={String(map.session[0])} />
-          </View>
+          </Pressable>
           <View style={styles.numbers}>
             {ROWS.map((row) => (
               <View key={row[0]} style={styles.row}>
@@ -88,6 +94,7 @@ const styles = StyleSheet.create({
   },
   // His raised claws reach past this box, so nothing here may clip.
   timo: { position: 'absolute', left: 36, top: 366, width: 250 },
+  pressed: { transform: [{ scale: 0.96 }] },
   // The free space: right of Timo, from below the title down to the floor.
   numbers: {
     position: 'absolute',
