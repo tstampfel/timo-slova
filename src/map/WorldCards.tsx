@@ -1,15 +1,37 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { WORLDS, type LettersMap } from './lettersMap';
+import { isOpen, WORLDS, type LettersMap, type World } from './lettersMap';
 
-/** All seven worlds with their letters. The shown world is dark, finished letters are green. */
-export function WorldCards({ map }: { map: LettersMap }) {
+type Props = { map: LettersMap; shown: World; onShow: (world: World) => void };
+
+/**
+ * All seven worlds with their letters. The shown world is dark, the current one has a yellow frame
+ * and finished letters are green. A tap shows a world, if it is open.
+ */
+export function WorldCards({ map, shown, onShow }: Props) {
   return (
     <View style={styles.row}>
-      {WORLDS.map(({ name, letters }) => {
-        const color = name === map.world.name ? '#FFFFFF' : '#12304A';
+      {WORLDS.map((world) => {
+        const { name, letters } = world;
+        const isShown = name === shown.name;
+        const open = isOpen(world, map);
+        const color = isShown ? '#FFFFFF' : '#12304A';
         return (
-          <View key={name} style={[styles.card, name === map.world.name && styles.shown]}>
+          <Pressable
+            key={name}
+            accessibilityRole="button"
+            accessibilityLabel={`Svijet ${name}`}
+            accessibilityState={{ selected: isShown }}
+            disabled={!open}
+            onPress={() => onShow(world)}
+            style={({ pressed }) => [
+              styles.card,
+              isShown && styles.shown,
+              name === map.world.name && styles.current,
+              !open && styles.closed,
+              pressed && styles.pressed,
+            ]}
+          >
             <Text style={[styles.name, { color }]}>{name}</Text>
             <View style={styles.letters}>
               {letters.map((letter) => (
@@ -21,7 +43,7 @@ export function WorldCards({ map }: { map: LettersMap }) {
                 </Text>
               ))}
             </View>
-          </View>
+          </Pressable>
         );
       })}
     </View>
@@ -40,6 +62,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   shown: { backgroundColor: '#12304A' },
+  current: { borderWidth: 5, borderColor: '#FFC533' },
+  closed: { opacity: 0.6 },
+  pressed: { transform: [{ scale: 0.96 }] },
   name: { fontFamily: 'Baloo2_700Bold', fontSize: 22, lineHeight: 30 },
   letters: { flexDirection: 'row', gap: 2 },
   letter: {

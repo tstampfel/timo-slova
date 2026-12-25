@@ -4,6 +4,7 @@ import { act, type ComponentProps } from 'react';
 import { StyleSheet } from 'react-native';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
+import LessonRoute from '../app/lesson/[glyph]';
 import LettersScreen from '../app/letters';
 import WordRoute from '../app/word/[id]';
 import WordsScreen from '../app/words';
@@ -83,6 +84,7 @@ const routes: Record<string, { default: () => React.ReactNode }> = {
   // Like app/_layout.tsx: the map stays open below a word.
   './_layout.tsx': { default: () => <Stack screenOptions={{ headerShown: false }} /> },
   './letters.tsx': { default: LettersScreen },
+  './lesson/[glyph].tsx': { default: LessonRoute },
   './word/[id].tsx': { default: WordRoute },
   './words.tsx': { default: WordsScreen },
 };
@@ -595,6 +597,50 @@ test('two words tapped at once open only the first one', async () => {
   const taps = ['MAMA', 'TATA'].map((name) => find(name)[0]);
   await act(async () => taps.forEach((button) => button.props.onClick()));
   expect(said()).toEqual([['magic-mama-start']]);
+});
+
+test.each([
+  ['Slovo T', ALBUM],
+  [ALBUM, 'Slovo T'],
+])('%s and then %s, tapped before the map is covered: only the first opens', async (...names) => {
+  await openMap([...'ITAMOEUSL'], ids);
+  await press('Svijet Raketa');
+  const taps = names.map((name) => find(name)[0]);
+  await act(async () => taps.forEach((button) => button.props.onClick()));
+  await settle();
+  const lesson = names[0] === 'Slovo T';
+  expect(said()).toEqual(lesson ? [['step-watch']] : []);
+  expect(find('Natrag')).toHaveLength(lesson ? 1 : 0);
+  expect(find('Natrag na slova')).toHaveLength(lesson ? 0 : 1);
+
+  await press(lesson ? 'Natrag' : 'Natrag na slova');
+  await settle();
+  expect(find('Slovo T')).toHaveLength(1); // the map, with the picked world
+  await press(ALBUM); // it takes taps again
+  expect(isAlbum()).toBe(true);
+});
+
+test('a picked letter goes back to its world, and a picked word to its page of the album', async () => {
+  await openMap([...'ITAMOEUSL'], ids);
+  await press('Svijet Raketa');
+  await press('Slovo T');
+  await press('Natrag');
+  expect(isMap()).toBe(true);
+  expect(find('Slovo T')).toHaveLength(1);
+  await settle();
+
+  await press(ALBUM);
+  await settle();
+  await press(NEXT);
+  await settle();
+  await press('KRAVA');
+  await press('Natrag');
+  expect(isAlbum()).toBe(true);
+  expect(cards()).toEqual(labels.slice(8, 16));
+  await settle();
+  await press('Natrag na slova');
+  expect(isAlbum()).toBe(false);
+  expect(find('Slovo T')).toHaveLength(1); // still the picked world
 });
 
 test('the private word is in the album after ATOM, with its general scene', async () => {
