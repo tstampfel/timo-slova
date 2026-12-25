@@ -1,22 +1,23 @@
-import { Canvas, Group } from '@shopify/react-native-skia';
-import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { letters } from '../../content/letters';
 import { voiceLines } from '../../content/voice-lines';
+import { Confetti } from '../confetti/Confetti';
 import { Hills } from '../lesson/LessonScreen';
-import { Sparks } from '../reward/RewardDrawings';
 import { Timo } from '../timo/Timo';
 import type { Point, Word } from '../types';
 import { HOUSE, Icon } from '../ui/Icon';
 import { NextButton } from '../ui/NextButton';
 import { LetterCard } from './LetterCard';
-import { useClock } from './useClock';
 import { useSounding } from './useSounding';
 import { WordScene } from './WordScene';
 
 // Laid out like the reward of a letter, but on the land of the lesson: the yellow cards would be
 // lost on the yellow of the reward.
+
+const MIDDLE = { x: 840, y: 326 }; // of the scene
+const BESIDE: [number, number] = [384, 396]; // the scene goes 360 to each side
 
 type Props = {
   word: Word;
@@ -34,10 +35,17 @@ export function WordDone({ word, ink, onLeave }: Props) {
   const { lit, alive, over } = useSounding(sounds, word.sound);
   const whole = alive || lit.length === glyphs.length;
 
+  // The screen may still be seen for a moment while it closes, but without confetti.
+  const [leaving, setLeaving] = useState(false);
+  function leave() {
+    setLeaving(true);
+    onLeave();
+  }
+
   return (
     <View style={styles.screen}>
       <Hills />
-      {alive && <SparkBurst />}
+      {alive && !leaving && <Confetti size="big" around={MIDDLE} starsAt={BESIDE} />}
       {whole && (
         <View style={styles.bubble}>
           <Text style={styles.bubbleText}>
@@ -69,26 +77,13 @@ export function WordDone({ word, ink, onLeave }: Props) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Natrag"
-        onPress={onLeave}
+        onPress={leave}
         style={styles.home}
       >
         <Icon paths={[HOUSE]} size={38} color="#12304A" />
       </Pressable>
-      {over && <NextButton onPress={onLeave} style={styles.next} />}
+      {over && <NextButton onPress={leave} style={styles.next} />}
     </View>
-  );
-}
-
-/** From the middle of the scene. */
-function SparkBurst() {
-  const { width, height } = useWindowDimensions();
-  const clock = useClock(true);
-  return (
-    <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Group transform={[{ scaleX: width / 1280 }, { scaleY: height / 800 }]}>
-        <Sparks from={{ x: 840, y: 326 }} {...clock} />
-      </Group>
-    </Canvas>
   );
 }
 

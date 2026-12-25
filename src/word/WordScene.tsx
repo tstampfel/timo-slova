@@ -11,7 +11,7 @@ import { useClock } from './useClock';
  * Fills the width of its parent.
  */
 export function WordScene({ word, finished }: { word: string; finished: boolean }) {
-  const { ms } = useClock(finished);
+  const ms = useClock(finished);
   const size = useSharedValue<SkSize>({ width: 0, height: 0 });
   const fit = useDerivedValue(() => [{ scale: size.get().width / SCENE.width }]);
   return (

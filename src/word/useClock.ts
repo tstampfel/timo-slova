@@ -12,5 +12,5 @@ export function useClock(running: boolean) {
   // Not with the argument above: the hook reads that only in the first render.
   const active = running && !still;
   useEffect(() => loop.setActive(active), [loop, active]);
-  return { ms, still };
+  return ms;
 }

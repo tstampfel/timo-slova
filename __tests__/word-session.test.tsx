@@ -28,10 +28,10 @@ jest.mock('../src/word/WordScene', () => ({
     return null;
   },
 }));
+jest.mock('../src/confetti/Confetti', () => ({ Confetti: () => null }));
 jest.mock('../src/timo/Timo', () => ({ Timo: () => null }));
 jest.mock('../src/reward/RewardDrawings', () => ({
   Backdrop: () => null,
-  Sparks: () => null,
   inkPath: () => 'ink',
 }));
 const mockSayAll = async (ids: string[], onLine: (id: string) => void) => ids.forEach(onLine);
