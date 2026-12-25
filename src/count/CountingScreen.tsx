@@ -81,8 +81,8 @@ export function CountingScreen({ value, confetti, onNext, onHome }: Props) {
   return (
     <View style={styles.screen}>
       <View style={styles.floor} />
-      {counted && confetti && !leaving && (
-        <Confetti size={confetti} around={MIDDLE} stars={STARS} />
+      {counted && confetti && (
+        <Confetti size={confetti} around={MIDDLE} stars={STARS} hidden={leaving} />
       )}
       <Pressable
         accessibilityRole="button"

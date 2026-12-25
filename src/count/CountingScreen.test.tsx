@@ -24,10 +24,12 @@ jest.mock('../voice', () => ({
 }));
 jest.mock('../storage/currentProgress', () => ({ finishNumber: jest.fn() }));
 let mockStars: Touch[];
+let mockHidden: boolean;
 const mockOpened = jest.fn();
 const mockClosed = jest.fn();
 jest.mock('../confetti/Confetti', () => ({
-  Confetti: ({ size, stars }: { size: string; stars: Touch[] }) => {
+  Confetti: ({ size, stars, hidden }: { size: string; stars: Touch[]; hidden: boolean }) => {
+    mockHidden = hidden;
     mockStars = stars;
     mockUseEffect(() => {
       mockOpened(size);
@@ -311,14 +313,21 @@ test('there may be no confetti', () => {
 test.each([
   ['Dalje', () => mockPress(), onNext],
   ['the house', () => mockGoHome(), onHome],
-])('%s ends the confetti and leaves at once', async (_, press, leave) => {
-  open(0, 'big');
-  await wait(1000);
-  await act(async () => mockEndVoice());
-  await act(async () => press());
-  expect(leave).toHaveBeenCalledTimes(1);
-  expect(mockClosed).toHaveBeenCalledTimes(1);
-});
+])(
+  '%s hides the confetti and leaves at once, and it is gone with the screen',
+  async (_, press, leave) => {
+    open(0, 'big');
+    await wait(1000);
+    await act(async () => mockEndVoice());
+    expect(mockHidden).toBe(false);
+    await act(async () => press());
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(mockHidden).toBe(true);
+    expect(mockClosed).not.toHaveBeenCalled(); // removed now, Android would draw it in front
+    act(() => root.unmount());
+    expect(mockClosed).toHaveBeenCalledTimes(1);
+  },
+);
 
 // Left, top, right and bottom on the 1280 x 800 screen, with the bubble and the words at their highest.
 const others = [
