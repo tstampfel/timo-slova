@@ -1,10 +1,10 @@
 // The reward screen's Skia drawings. `ms` is the time since the screen opened or the child tapped the picture.
-import { Circle, Group, Path, type SkSize } from '@shopify/react-native-skia';
+import { Circle, DashPathEffect, Group, Path, type SkSize } from '@shopify/react-native-skia';
 import { type SharedValue, useDerivedValue } from 'react-native-reanimated';
 
 import type { Point } from '../types';
 import type { Move } from './moves';
-import { LETTER_WIDTH, type Part, type Picture, PICTURE, type Shape } from './pictures';
+import { LETTER_WIDTH, type Part, type Picture, PICTURE, type Place, type Shape } from './pictures';
 
 const LETTER_COLOR = '#1F8A6D'; // like accepted ink on the writing card
 
@@ -44,7 +44,7 @@ export function RewardPicture({ picture, ink, ms, still }: PictureProps) {
   // It widens as the picture grows, so at first the letter is alone.
   const edgeWidth = useDerivedValue(() => (letter.edge?.width ?? 0) * size.get());
   const origin = { x: PICTURE.width / 2, y: PICTURE.height / 2 };
-  const path = ink.map((line) => inkPath(line, letter)).join(' ');
+  const path = ink.map((line, i) => inkPath(line, placeOf(letter, i))).join(' ');
   const written = (
     <>
       {letter.fill && <Path path={path} color={letter.fill} opacity={size} />}
@@ -73,8 +73,13 @@ export function RewardPicture({ picture, ink, ms, still }: PictureProps) {
   );
 }
 
+/** Where a stroke of the letter goes. The ink has one line for every stroke, in the same order. */
+export function placeOf(letter: Picture['letter'], stroke: number): Place {
+  return letter.ownPlace?.[stroke] ?? letter;
+}
+
 /** Rounded like the ink on the writing card, but a real corner, such as in L, stays sharp. */
-export function inkPath(line: Point[], { x, y, width, height }: Picture['letter']): string {
+export function inkPath(line: Point[], { x, y, width, height }: Place): string {
   const points = line.map((point) => ({
     x: x + (point.x * width) / 100,
     y: y + (point.y * height) / 100,
@@ -101,15 +106,24 @@ function isCorner(before: Point, point: Point, after: Point): boolean {
 }
 
 function Parts({ parts, ms }: { parts: Part[]; ms: SharedValue<number> }) {
-  return parts.map((part, i) =>
-    'move' in part ? (
-      <Moving key={i} move={part.move} ms={ms}>
-        <Parts parts={part.parts} ms={ms} />
-      </Moving>
-    ) : (
-      <Drawn key={i} {...part} />
-    ),
-  );
+  return parts.map((part, i) => {
+    if ('move' in part) {
+      return (
+        <Moving key={i} move={part.move} ms={ms}>
+          <Parts parts={part.parts} ms={ms} />
+        </Moving>
+      );
+    }
+    if ('place' in part) {
+      const { x, y, scale } = part.place;
+      return (
+        <Group key={i} transform={[{ translateX: x }, { translateY: y }, { scale }]}>
+          <Parts parts={part.parts} ms={ms} />
+        </Group>
+      );
+    }
+    return <Drawn key={i} {...part} />;
+  });
 }
 
 type MovingProps = { move: Move; ms: SharedValue<number>; children: React.ReactNode };
@@ -124,11 +138,15 @@ function Moving({ move: { origin, at }, ms, children }: MovingProps) {
   );
 }
 
-function Drawn({ path, fill, stroke, width, cap = 'round' }: Shape) {
+function Drawn({ path, fill, stroke, width, cap = 'round', dash }: Shape) {
   return (
     <>
       {fill && <Path path={path} color={fill} />}
-      {stroke && <Path path={path} {...round} strokeCap={cap} strokeWidth={width} color={stroke} />}
+      {stroke && (
+        <Path path={path} {...round} strokeCap={cap} strokeWidth={width} color={stroke}>
+          {dash && <DashPathEffect intervals={dash} />}
+        </Path>
+      )}
     </>
   );
 }

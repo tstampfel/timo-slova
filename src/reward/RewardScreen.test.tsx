@@ -100,10 +100,11 @@ test('a letter with a picture', async () => {
 });
 
 test('a letter without a picture has the word, the sparks, Timo and the button', async () => {
-  await show(glyph('LJ', 'LJULJAČKA'));
+  // Every real letter has a picture, so this one is made up.
+  await show(glyph('XY', 'XYLOFON'));
   expect(drawn()).toEqual(new Set(['timo cheer', 'sparks']));
-  const [word] = root.container.queryAll((n) => n.props.accessibilityLabel === 'LJULJAČKA');
-  expect(word.children.map(text)).toEqual(['LJ', 'ULJAČKA']); // the dark tile, then the rest
+  const [word] = root.container.queryAll((n) => n.props.accessibilityLabel === 'XYLOFON');
+  expect(word.children.map(text)).toEqual(['XY', 'LOFON']); // the dark tile, then the rest
 
   const [next] = root.container.queryAll(
     (n) => n.props.accessibilityRole === 'button' && text(n) === 'Dalje',
