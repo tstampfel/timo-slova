@@ -60,10 +60,20 @@ export const lookAround: Move = {
   },
 };
 
-export const bounce: Move = {
+/** Up and down all the time, like a ball. A higher `slowness` takes longer. */
+export const bounce = (height: number, slowness: number): Move => ({
   at: (ms) => {
     'worklet';
-    return { transform: [{ translateY: -5 * Math.abs(Math.sin(ms / 240)) }] };
+    return { transform: [{ translateY: -height * Math.abs(Math.sin(ms / slowness)) }] };
+  },
+});
+
+/** Up and down twice, then a break. */
+export const hopTwice: Move = {
+  at: (ms) => {
+    'worklet';
+    const up = pulse(ms, 2600, 450) + pulse(ms + 450, 2600, 450);
+    return { transform: [{ translateY: -9 * up }] };
   },
 };
 
@@ -173,3 +183,37 @@ export const uncover: Move = {
     return { transform: [], opacity: 1 - Math.min(1.6 * pulse(ms, 3600, 2600), 1) };
   },
 };
+
+/** Shakes and lifts a little, then comes down again. */
+export const liftOff: Move = {
+  at: (ms) => {
+    'worklet';
+    return {
+      transform: [
+        { translateX: 1.5 * Math.sin(ms / 45) },
+        { translateY: -12 * Math.sin(ms / 800) ** 2 },
+      ],
+    };
+  },
+};
+
+/** Swings out by `angle` and back, never to the other side: an ear or a flipper. */
+export const flap = (x: number, y: number, angle: number, slowness: number): Move => ({
+  origin: { x, y },
+  at: (ms) => {
+    'worklet';
+    return { transform: [{ rotate: angle * Math.sin(ms / slowness) ** 2 }] };
+  },
+});
+
+/** Falls, lies there for a moment and goes back up. */
+export const dropAndReturn = (distance: number): Move => ({
+  at: (ms) => {
+    'worklet';
+    const t = ms % 4400;
+    const fallen = Math.min(Math.max((t - 1200) / 500, 0), 1);
+    const back = Math.min(Math.max((t - 2500) / 1000, 0), 1);
+    const down = fallen ** 2 - (1 - Math.cos(back * Math.PI)) / 2;
+    return { transform: [{ translateY: distance * down }] };
+  },
+});

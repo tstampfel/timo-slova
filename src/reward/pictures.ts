@@ -4,8 +4,12 @@ import {
   bounceAndTurn,
   comeCloser,
   drift,
+  dropAndReturn,
+  flap,
   flash,
   flicker,
+  hopTwice,
+  liftOff,
   lookAround,
   lookDown,
   type Move,
@@ -19,7 +23,7 @@ import {
   wave,
 } from './moves';
 
-// What each letter turns into. The owner approved the shapes: see issues #11, #53 and #54.
+// What each letter turns into. The owner approved the shapes: see issues #11, #53, #54 and #78.
 // A letter without a picture here still gets its reward, with the word alone.
 
 /** All pictures are drawn in a box of this size. */
@@ -39,7 +43,8 @@ export type Picture = {
   /**
    * Where the letter goes: the writing box, 0-100, is stretched over this. The child's own ink is
    * drawn here, so there is no letter among the parts. With `move` it moves like the part it is on.
-   * `edge` is a wider line under the ink.
+   * `edge` is a wider line under the ink. `fill` is the colour inside the lines of the ink. Both
+   * follow the ink, because a fixed shape would show as a second letter when the ink strays.
    */
   letter: {
     x: number;
@@ -48,6 +53,7 @@ export type Picture = {
     height: number;
     move?: Move;
     edge?: { color: string; width: number };
+    fill?: string;
   };
   behind: Part[];
   inFront?: Part[]; // over the letter
@@ -152,7 +158,7 @@ const auto: Picture = {
     { path: box(124, 288, 26, 26, 7), fill: '#12304A' },
     { path: box(210, 288, 26, 26, 7), fill: '#12304A' },
     {
-      move: bounce,
+      move: bounce(5, 240),
       parts: [
         {
           path: 'M136 260 L148 230 Q150 224 157 224 H203 Q210 224 212 230 L224 260 Z',
@@ -444,6 +450,372 @@ const jabuka: Picture = {
   ],
 };
 
+const raketa: Picture = {
+  letter: { x: 109.5, y: 112, width: 135.5, height: 132, move: liftOff }, // on the body
+  behind: [
+    {
+      move: liftOff,
+      parts: [
+        {
+          move: flicker(180, 268),
+          parts: [
+            {
+              path: 'M150 268 Q152 312 180 326 Q208 312 210 268 Z',
+              fill: '#FFC533',
+              stroke: '#E5533D',
+              width: 6,
+            },
+          ],
+        },
+        {
+          path: 'M112 176 L62 250 L68 286 L122 262 Z M248 176 L298 250 L292 286 L238 262 Z',
+          fill: '#E5533D',
+          stroke: OUTLINE,
+          width: 6,
+        },
+        {
+          path: 'M180 6 C246 58 266 150 246 270 H114 C94 150 114 58 180 6 Z',
+          fill: '#EAF6FB',
+          stroke: OUTLINE,
+          width: 6,
+        },
+        {
+          path: 'M180 6 C206 26 225 52 237 82 H123 C135 52 154 26 180 6 Z',
+          fill: '#E5533D',
+          stroke: OUTLINE,
+          width: 6,
+        },
+      ],
+    },
+  ],
+};
+
+const headTilt = rock(180, 300, 0.05, 700);
+const pas: Picture = {
+  // The patch around the eye. The bowl of the approved P reaches lower than the one that is
+  // written, so this puts the bowl around the eye and the end of the stem under the nose.
+  letter: { x: 133.65, y: 91, width: 178.26, height: 158, move: headTilt },
+  behind: [
+    {
+      move: headTilt,
+      parts: [
+        {
+          move: flap(84, 90, 0.22, 330),
+          parts: [
+            {
+              path: 'M92 72 Q34 60 28 134 Q26 196 62 206 Q88 200 92 150 Z',
+              fill: '#8A5A12',
+              stroke: OUTLINE,
+              width: 6,
+            },
+          ],
+        },
+        {
+          move: flap(276, 90, -0.22, 330),
+          parts: [
+            {
+              path: 'M268 72 Q326 60 332 134 Q334 196 298 206 Q272 200 268 150 Z',
+              fill: '#8A5A12',
+              stroke: OUTLINE,
+              width: 6,
+            },
+          ],
+        },
+        {
+          path: 'M180 40 C264 40 290 96 284 170 C278 250 238 306 180 306 C122 306 82 250 76 170 C70 96 96 40 180 40 Z',
+          fill: '#F0C987',
+          stroke: OUTLINE,
+          width: 6,
+        },
+        {
+          move: rock(180, 284, 0.16, 260),
+          parts: [
+            {
+              path: 'M164 284 V304 Q164 322 180 322 Q196 322 196 304 V284 Z',
+              fill: '#F0705A',
+              stroke: OUTLINE,
+              width: 4,
+            },
+          ],
+        },
+        {
+          path: 'M180 262 V276 M140 270 Q156 292 180 278 Q204 292 220 270',
+          stroke: '#12304A',
+          width: 6,
+        },
+        { path: oval(128, 130, 17, 21), fill: '#FFFFFF', stroke: OUTLINE, width: 4 },
+        { path: oval(216, 130, 17, 21), fill: '#FFFFFF', stroke: OUTLINE, width: 4 },
+        { path: oval(131, 134, 10), fill: '#12304A' },
+        { path: oval(213, 134, 10), fill: '#12304A' },
+      ],
+    },
+  ],
+  inFront: [
+    { move: headTilt, parts: [{ path: oval(180, 244, 28, 19), fill: '#12304A' }] }, // the nose
+  ],
+};
+
+const crownSway = rock(180, 228, 0.035, 800);
+const apple = (x: number, y: number): Shape => ({
+  path: oval(x, y, 15),
+  fill: '#E5533D',
+  stroke: OUTLINE,
+  width: 4,
+});
+const drvo: Picture = {
+  letter: { x: 101, y: 56, width: 150, height: 138, move: crownSway }, // in the crown
+  behind: [
+    {
+      path: 'M150 218 L142 316 H222 L212 218 Z',
+      fill: '#A8703A',
+      stroke: OUTLINE,
+      width: 6,
+    },
+    {
+      move: crownSway,
+      parts: [
+        {
+          path: 'M180 10 Q230 4 256 42 Q312 50 316 106 Q340 156 296 194 Q270 240 216 228 Q180 250 144 228 Q88 240 64 194 Q20 156 44 106 Q48 50 104 42 Q130 4 180 10 Z',
+          fill: '#C9E89A',
+          stroke: '#5FAE5A',
+          width: 6,
+        },
+        apple(80, 128),
+        apple(180, 122),
+        { move: dropAndReturn(170), parts: [apple(284, 128)] },
+      ],
+    },
+  ],
+};
+
+const boatRock = rock(180, 300, 0.04, 650);
+const brod: Picture = {
+  letter: { x: 77, y: 29, width: 229, height: 200, move: boatRock, fill: '#FFF1C4' }, // the sails
+  behind: [
+    {
+      move: boatRock,
+      parts: [
+        { path: 'M132 18 V6 L96 14 L132 26 Z', fill: '#E5533D', stroke: '#E5533D', width: 4 },
+        {
+          path: 'M56 240 H310 Q300 300 252 304 H118 Q70 300 56 240 Z',
+          fill: '#E5533D',
+          stroke: OUTLINE,
+          width: 6,
+        },
+        { path: oval(130, 270, 11), fill: '#FFF1C4', stroke: OUTLINE, width: 4 },
+        { path: oval(182, 270, 11), fill: '#FFF1C4', stroke: OUTLINE, width: 4 },
+        { path: oval(234, 270, 11), fill: '#FFF1C4', stroke: OUTLINE, width: 4 },
+      ],
+    },
+  ],
+  inFront: [
+    {
+      move: drift, // the sea does not rock with the boat
+      parts: [
+        {
+          path: 'M14 306 Q42 286 70 306 T126 306 T182 306 T238 306 T294 306 T346 306',
+          stroke: '#2E8FC0',
+          width: 14,
+        },
+      ],
+    },
+  ],
+};
+
+const kiteSway = rock(180, 136, 0.06, 700);
+const tailWave = rock(180, 264, 0.2, 330);
+const zmaj: Picture = {
+  letter: { x: 99, y: 80.5, width: 164, height: 98.5, move: kiteSway }, // on the kite
+  behind: [
+    {
+      move: kiteSway,
+      parts: [
+        {
+          move: tailWave,
+          parts: [
+            { path: 'M180 262 Q214 284 190 302 Q168 316 196 326', stroke: OUTLINE, width: 5 },
+          ],
+        },
+        {
+          path: 'M180 8 L314 128 L180 264 L46 128 Z',
+          fill: '#FFC533',
+          stroke: OUTLINE,
+          width: 6,
+        },
+        { path: 'M180 8 L314 128 H46 Z', fill: '#FFD65C' },
+        { path: 'M180 8 V264 M46 128 H314', stroke: '#E0A22E', width: 5, cap: 'butt' },
+        { path: 'M180 8 L314 128 L180 264 L46 128 Z', stroke: OUTLINE, width: 6 },
+        {
+          move: tailWave,
+          parts: [
+            {
+              path: 'M204 284 L182 272 V298 Z M204 284 L228 276 V300 Z',
+              fill: '#E5533D',
+              stroke: OUTLINE,
+              width: 4,
+            },
+            {
+              path: 'M176 312 L154 302 V326 Z M176 312 L200 304 V326 Z',
+              fill: '#2E8FC0',
+              stroke: OUTLINE,
+              width: 4,
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+const capDots: Part[] = [
+  [180, 58, 25],
+  [96, 94, 19],
+  [264, 94, 19],
+  [140, 124, 12],
+  [222, 124, 12],
+].map(([x, y, r]) => ({
+  move: twinkle(x, y),
+  parts: [{ path: oval(x, y, r), fill: '#FFFFFF' }],
+}));
+const gljiva: Picture = {
+  letter: { x: 115, y: 182.5, width: 124.5, height: 114.5 }, // on the stem, which stays still
+  behind: [
+    {
+      path: 'M116 150 Q124 220 104 286 Q104 318 180 318 Q256 318 256 286 Q236 220 244 150 Z',
+      fill: '#FFF1C4',
+      stroke: OUTLINE,
+      width: 6,
+    },
+    {
+      move: hopTwice,
+      parts: [
+        {
+          path: 'M180 8 C278 8 334 74 336 134 Q336 160 300 160 H60 Q24 160 24 134 C26 74 82 8 180 8 Z',
+          fill: '#E5533D',
+          stroke: OUTLINE,
+          width: 6,
+        },
+        ...capDots,
+      ],
+    },
+  ],
+};
+
+const flowerSway = rock(180, 318, 0.035, 800);
+const petals: Shape[] = [
+  [264, 128],
+  [239, 187],
+  [180, 212],
+  [121, 187],
+  [96, 128],
+  [121, 69],
+  [180, 44],
+  [239, 69],
+].map(([x, y]) => ({ path: oval(x, y, 36), fill: '#F7A8B8', stroke: OUTLINE, width: 5 }));
+const cvijet: Picture = {
+  letter: { x: 109, y: 70, width: 140, height: 116, move: flowerSway }, // in the middle
+  behind: [
+    {
+      move: flowerSway, // the flower is on the stem, so it goes along
+      parts: [
+        { path: 'M180 210 V318', stroke: '#5FAE5A', width: 16 },
+        {
+          path: 'M180 300 Q116 306 100 254 Q164 246 180 300 Z M180 300 Q244 306 260 254 Q196 246 180 300 Z',
+          fill: '#8CC66B',
+          stroke: OUTLINE,
+          width: 5,
+        },
+        { move: turn(180, 128), parts: petals },
+        { path: oval(180, 128, 80), fill: '#FFD65C', stroke: OUTLINE, width: 5 },
+      ],
+    },
+  ],
+};
+
+const tentacles = [
+  { path: 'M100 170 Q70 250 24 236', move: rock(100, 170, 0.1, 420) },
+  { path: 'M262 170 Q290 250 336 236', move: rock(262, 170, -0.1, 420) },
+  { path: 'M112 190 Q104 300 52 306', move: rock(112, 190, 0.1, 540) },
+  { path: 'M248 190 Q256 300 308 306', move: rock(248, 190, -0.1, 540) },
+];
+// All outlines are under all colours, so there is no line where two tentacles meet.
+const tentacleLines = (stroke: string, width: number): Part[] =>
+  tentacles.map(({ path, move }) => ({ move, parts: [{ path, stroke, width }] }));
+const hobotnica: Picture = {
+  letter: { x: 116.67, y: 156, width: 126.67, height: 152 }, // two more tentacles, which stay still
+  behind: [
+    ...tentacleLines(OUTLINE, 38),
+    ...tentacleLines('#B59BE0', 27),
+    {
+      path: 'M180 6 C260 6 296 66 290 128 Q288 212 180 216 Q72 212 70 128 C64 66 100 6 180 6 Z',
+      fill: '#B59BE0',
+      stroke: OUTLINE,
+      width: 6,
+    },
+    {
+      move: blink(180, 84),
+      parts: [
+        { path: oval(134, 84, 23), fill: '#FFFFFF', stroke: OUTLINE, width: 4 },
+        { path: oval(226, 84, 23), fill: '#FFFFFF', stroke: OUTLINE, width: 4 },
+        { path: oval(138, 88, 12), fill: '#12304A' },
+        { path: oval(222, 88, 12), fill: '#12304A' },
+      ],
+    },
+    { path: 'M156 116 Q180 136 204 116', stroke: '#12304A', width: 7 },
+  ],
+};
+
+const foka: Picture = {
+  letter: { x: 114, y: 168.5, width: 133, height: 122.5 }, // on the belly, which stays still
+  behind: [
+    {
+      move: flap(100, 270, 0.35, 260),
+      parts: [
+        {
+          path: 'M84 250 Q30 252 18 304 Q70 322 112 292 Z',
+          fill: '#7F96A6',
+          stroke: OUTLINE,
+          width: 6,
+        },
+      ],
+    },
+    {
+      move: flap(260, 270, -0.35, 260),
+      parts: [
+        {
+          path: 'M276 250 Q330 252 342 304 Q290 322 248 292 Z',
+          fill: '#7F96A6',
+          stroke: OUTLINE,
+          width: 6,
+        },
+      ],
+    },
+    {
+      path: 'M180 54 C236 54 246 100 246 132 C280 180 290 316 180 316 C70 316 80 180 114 132 C114 100 124 54 180 54 Z',
+      fill: '#A9BECB',
+      stroke: OUTLINE,
+      width: 6,
+    },
+    {
+      move: bounce(20, 380),
+      parts: [
+        { path: oval(180, 28, 25), fill: '#E5533D', stroke: OUTLINE, width: 5 },
+        { path: 'M157 20 Q180 34 203 20', stroke: '#FFC533', width: 7, cap: 'butt' },
+      ],
+    },
+    { path: oval(150, 98, 11), fill: '#12304A' },
+    { path: oval(210, 98, 11), fill: '#12304A' },
+    { path: oval(153, 94, 4), fill: '#FFFFFF' },
+    { path: oval(213, 94, 4), fill: '#FFFFFF' },
+    { path: oval(180, 68, 14, 9), fill: '#12304A' },
+    {
+      path: 'M132 118 L94 110 M132 128 L96 132 M228 118 L266 110 M228 128 L264 132',
+      stroke: OUTLINE,
+      width: 5,
+    },
+  ],
+};
+
 /** By letter. The picture shows the first of the letter's words in content/letters.ts. */
 export const pictures: Record<string, Picture> = {
   I: iglu,
@@ -459,4 +831,13 @@ export const pictures: Record<string, Picture> = {
   V: vlak,
   K: kuca,
   J: jabuka,
+  R: raketa,
+  P: pas,
+  D: drvo,
+  B: brod,
+  Z: zmaj,
+  G: gljiva,
+  C: cvijet,
+  H: hobotnica,
+  F: foka,
 };
