@@ -6,9 +6,10 @@ import { pickNext } from './pick';
 import { recordings } from './recordings';
 import { chooseVoice, PITCH } from './tabletVoice';
 
-// Longer than any line. After it a line counts as over, so a voice that never reports its end
-// cannot stop the lesson.
+// Longer than any line of the tablet voice. After it a line counts as over, so a voice that never
+// reports its end cannot stop the lesson. A recording may be longer: it goes on while it plays.
 const LINE_LIMIT_MS = 6000;
+const STILL_PLAYING_MS = 250;
 
 // The silence between a recorded sound and its word: "C" ... "kao cvijet!". The tablet voice needs
 // a moment to start as well, so what is heard is a little longer. To be judged by ear.
@@ -68,7 +69,10 @@ export async function say(id: string): Promise<void> {
 /** Starts something and waits until it calls `end`, is stopped, fails or takes too long. */
 function part(id: string, start: (end: () => void) => Promise<void>): Promise<void> {
   return new Promise((resolve) => {
-    const limit = setTimeout(resolve, LINE_LIMIT_MS);
+    let limit = setTimeout(function check() {
+      if (player?.playing) limit = setTimeout(check, STILL_PLAYING_MS);
+      else resolve();
+    }, LINE_LIMIT_MS);
     const end = () => {
       clearTimeout(limit);
       resolve();
@@ -82,11 +86,11 @@ function part(id: string, start: (end: () => void) => Promise<void>): Promise<vo
 }
 
 /** Says the lines one after the other. A new line, a new list or stop() ends the whole list. */
-export async function sayAll(ids: string[], onLine: (id: string) => void): Promise<void> {
+export async function sayAll(ids: string[], onLine?: (id: string) => void): Promise<void> {
   for (const id of ids) {
     const over = say(id);
     const line = current;
-    onLine(id);
+    onLine?.(id);
     await over;
     if (line !== current) return;
   }

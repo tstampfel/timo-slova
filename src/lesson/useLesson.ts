@@ -1,27 +1,33 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { AppState } from 'react-native';
 
 import { finishGlyph } from '../storage/currentProgress';
-import type { Glyph } from '../types';
+import type { Glyph, Step } from '../types';
 import { sayAll, stop } from '../voice';
 import { afterSpeech } from '../voice/afterSpeech';
+import { useAway } from '../voice/useAway';
 import { nextScene, startScene, takesInk } from './scene';
 
 /** How long a finished letter stays on the card before the next step. */
 const FINISHED_MS = 1000;
 
+export type LessonOptions = {
+  start?: Step; // the first step, watch without it
+  doneSound?: string; // said in place of the sound of the glyph when the lesson is done
+};
+
 /** Runs a lesson: carries out what the scene asks for and tells it when that is over. */
-export function useLesson(glyph: Glyph) {
-  const [scene, dispatch] = useReducer(nextScene, glyph, startScene);
+export function useLesson(glyph: Glyph, { start, doneSound = glyph.sound }: LessonOptions = {}) {
+  const [scene, dispatch] = useReducer(nextScene, null, () => startScene(glyph, start));
   const { busy, lesson, say } = scene;
 
   const [line, setLine] = useState(say[0]);
   const spoken = useRef<Promise<void>>(Promise.resolve());
   const [heard, setHeard] = useState<string[]>(); // the last list that is over
   const away = useAway();
+  const sound = lesson.done ? doneSound : glyph.sound;
   useEffect(() => {
     if (away) return; // said again from the start when the child comes back
-    const ids = say.map((id) => (id === 'glyph-sound' ? glyph.sound : id));
+    const ids = say.map((id) => (id === 'glyph-sound' ? sound : id));
     spoken.current = sayAll(ids, setLine);
     const cancel = afterSpeech(spoken.current, () => setHeard(say));
     return () => {
@@ -29,7 +35,7 @@ export function useLesson(glyph: Glyph) {
       stop();
       setHeard(undefined); // the same list may be said again
     };
-  }, [say, glyph, away]);
+  }, [say, sound, away]);
 
   // Timo is done when he has drawn and also finished talking, so the next line never cuts him off.
   // The voice has a time limit, so this always comes.
@@ -69,14 +75,4 @@ export function useLesson(glyph: Glyph) {
     // Not while away: a half-drawn line is dropped, and the child starts that stroke again.
     takesInk: takesInk(scene) && !away,
   };
-}
-
-/** True while the app is in the background or the screen is off. */
-function useAway(): boolean {
-  const [away, setAway] = useState(false);
-  useEffect(() => {
-    const change = AppState.addEventListener('change', (state) => setAway(state === 'background'));
-    return () => change.remove();
-  }, []);
-  return away;
 }

@@ -1,6 +1,6 @@
 import { Canvas, Group, Path } from '@shopify/react-native-skia';
 import { useRouter } from 'expo-router';
-import { type ComponentProps, useRef, useState } from 'react';
+import { type ComponentProps, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { type SharedValue, useAnimatedReaction, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -9,11 +9,13 @@ import { voiceLines } from '../../content/voice-lines';
 import { LessonCanvas } from '../canvas/LessonCanvas';
 import { useConfetti } from '../confetti/useConfetti';
 import { RewardScreen } from '../reward/RewardScreen';
+import { SparkBurst } from '../reward/SparkBurst';
 import { Timo } from '../timo/Timo';
 import type { Glyph, Point, Step } from '../types';
-import { ARROW, HOUSE, Icon } from '../ui/Icon';
+import { HOUSE, Icon } from '../ui/Icon';
+import { NextButton } from '../ui/NextButton';
 import { hasReward } from './scene';
-import { useLesson } from './useLesson';
+import { type LessonOptions, useLesson } from './useLesson';
 
 // Sizes and colours from docs/design/Main.dc.html, on its 1280 x 800 screen.
 
@@ -24,21 +26,27 @@ const STEPS: [Step, string][] = [
   ['alone', 'Sam'],
 ];
 
+const CARD_MIDDLE = { x: 844, y: 420 };
+
 const SPEAKER = 'M4 9.5h3.5L12 5.5v13l-4.5-4H4z';
 const SOUND_WAVES = 'M15.5 9a4.5 4.5 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11';
 
-type LessonScreenProps = {
+type LessonScreenProps = LessonOptions & {
   glyph: Glyph;
-  onNext?: () => void; // goes on to the next lesson of the session; without it, "Dalje" goes back
+  before?: Point[][]; // ink that stays on the card beside the glyph, in writing box units
+  // Goes on after the lesson, with the ink of the child; without it, "Dalje" goes back.
+  onNext?: (ink: Point[][]) => void;
 };
 
-export function LessonScreen({ glyph, onNext }: LessonScreenProps) {
-  const { scene, dispatch, onShown, line, allSaid, takesInk } = useLesson(glyph);
+export function LessonScreen({ glyph, before, onNext, ...options }: LessonScreenProps) {
+  const { scene, dispatch, onShown, line, allSaid, takesInk } = useLesson(glyph, options);
   const { busy, lesson, shown, lines, mood } = scene;
   const confetti = useConfetti(glyph);
   const drawing = useSharedValue(false);
   const penAt = useSharedValue<Point | null>(null);
   const leave = useLeave();
+  const goOn = () => (onNext ? onNext(lines) : leave());
+  const kept = useMemo(() => [...(before ?? []), ...lines], [before, lines]);
   // A swipe brings the navigation bar back over the bottom 60, so everything ends 12 above it.
   const bottom = 72;
 
@@ -51,7 +59,7 @@ export function LessonScreen({ glyph, onNext }: LessonScreenProps) {
         confetti={confetti}
         says={says}
         onAgain={allSaid ? () => dispatch({ type: 'sayWord' }) : undefined}
-        onNext={allSaid ? (onNext ?? leave) : undefined}
+        onNext={allSaid ? goOn : undefined}
         onLeave={leave}
       />
     );
@@ -97,7 +105,7 @@ export function LessonScreen({ glyph, onNext }: LessonScreenProps) {
       <LessonCanvas
         glyph={glyph}
         lesson={shown}
-        lines={lines}
+        lines={kept}
         onLine={(drawn) => dispatch({ type: 'line', line: drawn })}
         takesInk={takesInk}
         showStroke={busy === 'replay' || busy === 'together'}
@@ -106,16 +114,10 @@ export function LessonScreen({ glyph, onNext }: LessonScreenProps) {
         penAt={penAt}
         style={[styles.card, { bottom }]}
       />
-      {/* A digit has no word, so no reward picture. */}
-      {lesson.done && !busy && (
-        <Pressable
-          accessibilityRole="button"
-          onPress={onNext ?? leave}
-          style={[styles.next, { bottom: bottom + 28 }]}
-        >
-          <Text style={styles.nextText}>Dalje</Text>
-          <Icon paths={[ARROW]} size={34} color="#FFFFFF" />
-        </Pressable>
+      {/* A digit has no word, so no reward picture, only the sparks. */}
+      {lesson.done && !busy && <SparkBurst from={CARD_MIDDLE} />}
+      {lesson.done && !busy && allSaid && (
+        <NextButton onPress={goOn} style={[styles.next, { bottom: bottom + 28 }]} />
       )}
     </View>
   );
@@ -237,16 +239,5 @@ const styles = StyleSheet.create({
     borderRadius: 44,
     backgroundColor: '#FFFFFF',
   },
-  next: {
-    position: 'absolute',
-    right: 60,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    height: 80,
-    paddingHorizontal: 34,
-    borderRadius: 40,
-    backgroundColor: '#F0563F',
-  },
-  nextText: { ...text, fontSize: 34, lineHeight: 44, color: '#FFFFFF' },
+  next: { position: 'absolute', right: 60 },
 });

@@ -68,7 +68,8 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 | 2 | 6 7 8 9 0 | Koji nedostaje? Write the missing number |
 | 3 | 10 | Count to ten and start Timo's machine |
 
-- 10 is written as the digits 1 and 0.
+- 10 is written as the digits 1 and 0, each with only the last two steps, Pomozi and Sam. The finished 1 stays to the left of the 0. Then Timo says "Nula! Jedan i nula: deset!" and "Bravo!".
+- The yellow number on the map starts the whole session. A finished number is played alone.
 - The board has 5 pegs for 1-5 and 10 pegs for 6-10. Counting ends by itself at the right amount. Extra taps do nothing.
 - For 0 the board stays empty: "Nula! Nema nijednog kotačića."
 
@@ -85,7 +86,7 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, count
+app/            screens: start, letters map, numbers map, lesson, word, number
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests

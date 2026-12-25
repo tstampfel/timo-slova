@@ -13,13 +13,13 @@ jest.mock('../../src/voice/recordings', () => ({ recordings: mockRecordings }));
 // Lines end at once, unless a test takes over with `mockLinesEnd = false`.
 let mockLinesEnd = true;
 let mockPauseFails = false;
+let mockPlaying = false;
 let mockPlayerStatus: (status: { didJustFinish: boolean; error?: string | null }) => void;
 let mockSpeech: Speech.SpeechOptions;
 jest.mock('expo-audio', () => ({
   createAudioPlayer: jest.fn((source: number) => {
     mockCalls.push(`load ${source}`);
     return {
-      playing: false,
       addListener: (_: string, listener: typeof mockPlayerStatus) => (mockPlayerStatus = listener),
       play: () => {
         mockCalls.push('play');
@@ -30,6 +30,9 @@ jest.mock('expo-audio', () => ({
         if (mockPauseFails) throw new Error('player is gone');
       },
       release: () => mockCalls.push('release'),
+      get playing() {
+        return mockPlaying;
+      },
     };
   }),
 }));
@@ -58,6 +61,7 @@ beforeEach(() => {
   mockRecordings.clear();
   mockLinesEnd = true;
   mockPauseFails = false;
+  mockPlaying = false;
   mockVoices = async () => [english, croatian];
   // A fresh module per test: it remembers the player, the voice and the last recording.
   jest.isolateModules(() => {
@@ -302,6 +306,33 @@ describe('the end of a line', () => {
     await jest.advanceTimersByTimeAsync(5_900);
     expect(line.ended).toBe(false);
     await jest.advanceTimersByTimeAsync(200);
+    expect(line.ended).toBe(true);
+    jest.useRealTimers();
+  });
+
+  test('a long recording is played to its end, and only then comes the next line', async () => {
+    mockRecordings.set('count-4', [7]);
+    mockPlaying = true;
+    jest.useFakeTimers();
+    const list = follow(voice.sayAll(['count-4', 'bravo']));
+    await jest.advanceTimersByTimeAsync(9_000);
+    expect(mockCalls).not.toContain('speak Bravo!');
+    mockPlayerStatus({ didJustFinish: true });
+    await jest.advanceTimersByTimeAsync(0);
+    expect(mockCalls).toContain('speak Bravo!');
+    expect(list.ended).toBe(false);
+    jest.useRealTimers();
+  });
+
+  test('a long recording that goes quiet without reporting its end is over', async () => {
+    mockRecordings.set('count-4', [7]);
+    mockPlaying = true;
+    jest.useFakeTimers();
+    const line = follow(voice.say('count-4'));
+    await jest.advanceTimersByTimeAsync(9_000);
+    expect(line.ended).toBe(false);
+    mockPlaying = false;
+    await jest.advanceTimersByTimeAsync(250);
     expect(line.ended).toBe(true);
     jest.useRealTimers();
   });

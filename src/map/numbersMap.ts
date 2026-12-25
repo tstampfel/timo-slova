@@ -9,19 +9,19 @@ export const ROWS = [[1, 2, 3, 4, 5], [6, 7, 8, 9, 10], [0]];
 export type NumberStatus = 'done' | 'next' | 'later';
 
 export type NumbersMap = {
-  first: number; // starts the next session; Timo shows it
+  session: number[]; // the numbers of the next session; Timo shows the first one
   status: (value: number) => NumberStatus;
 };
 
 /** As on the letters map, a hard number is next again, and nothing is next when all are done. */
 export function numbersMap(progress: Progress): NumbersMap {
   const done = [...progress.numbers];
-  const [first] = pickNumbers(progress, numbers);
+  const session = pickNumbers(progress, numbers);
   const allDone = numbers.every(({ value }) => done.includes(value));
   return {
-    first,
+    session,
     status: (value) => {
-      if (value === first && !allDone) return 'next';
+      if (value === session[0] && !allDone) return 'next';
       return done.includes(value) ? 'done' : 'later';
     },
   };

@@ -38,6 +38,14 @@ test('a lesson starts at watch with one 0 per stroke', () => {
   });
 });
 
+test('a lesson can start at help, and then has only the last two steps', () => {
+  const start = startLesson(glyph('1', 1), 'help');
+  expect(start).toMatchObject({ step: 'help', stroke: 0, done: false });
+  const alone = next(start, good).state;
+  expect(alone).toMatchObject({ step: 'alone', done: false });
+  expect(next(alone, good).state.done).toBe(true);
+});
+
 test.each(['T', '4'])('a perfect lesson for %s goes through every step stroke by stroke', (id) => {
   let state = startLesson(glyph(id, 2));
   const seen: string[] = [];

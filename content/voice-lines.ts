@@ -223,5 +223,49 @@ export const voiceLines: Record<string, VoiceLine> = {
   'number-8': { text: 'osam' },
   'number-9': { text: 'devet' },
   'number-10': { text: 'deset' },
+
+  // Before counting. A full line for each number, never put together from pieces.
+  'count-1': {
+    text: 'Ovo je broj 1! Sad stavi toliko kotačića na ploču.',
+    spoken: 'Ovo je broj jedan! Sad stavi toliko kotačića na ploču.',
+  },
+  'count-2': {
+    text: 'Ovo je broj 2! Sad stavi toliko kotačića na ploču.',
+    spoken: 'Ovo je broj dva! Sad stavi toliko kotačića na ploču.',
+  },
+  'count-3': {
+    text: 'Ovo je broj 3! Sad stavi toliko kotačića na ploču.',
+    spoken: 'Ovo je broj tri! Sad stavi toliko kotačića na ploču.',
+  },
+  'count-4': {
+    text: 'Ovo je broj 4! Sad stavi toliko kotačića na ploču.',
+    spoken: 'Ovo je broj četiri! Sad stavi toliko kotačića na ploču.',
+  },
+  'count-5': {
+    text: 'Ovo je broj 5! Sad stavi toliko kotačića na ploču.',
+    spoken: 'Ovo je broj pet! Sad stavi toliko kotačića na ploču.',
+  },
+  'count-6': {
+    text: 'Ovo je broj 6! Sad stavi toliko kotačića na ploču.',
+    spoken: 'Ovo je broj šest! Sad stavi toliko kotačića na ploču.',
+  },
+  'count-7': {
+    text: 'Ovo je broj 7! Sad stavi toliko kotačića na ploču.',
+    spoken: 'Ovo je broj sedam! Sad stavi toliko kotačića na ploču.',
+  },
+  'count-8': {
+    text: 'Ovo je broj 8! Sad stavi toliko kotačića na ploču.',
+    spoken: 'Ovo je broj osam! Sad stavi toliko kotačića na ploču.',
+  },
+  'count-9': {
+    text: 'Ovo je broj 9! Sad stavi toliko kotačića na ploču.',
+    spoken: 'Ovo je broj devet! Sad stavi toliko kotačića na ploču.',
+  },
+  'count-10': {
+    text: 'Ovo je broj 10! Sad stavi toliko kotačića na ploču.',
+    spoken: 'Ovo je broj deset! Sad stavi toliko kotačića na ploču.',
+  },
+  // Both digits of 10 are written.
+  'ten-written': { text: 'Nula! Jedan i nula: deset!' },
   'count-zero': { text: 'Nula! Nema nijednog kotačića.' },
 };
