@@ -175,7 +175,7 @@ test('with T and A the star opens TATA, pale and still, with an empty card for T
   await press(STAR);
   expect(isMap()).toBe(false);
   expect(mockScene).toMatchObject({ word: 'TATA', finished: false });
-  expect(mockCanvas).toMatchObject({ glyph: { id: 'T' }, inWord: true, takesInk: true, lines: [] });
+  expect(mockCanvas).toMatchObject({ glyph: { id: 'T' }, takesInk: true, lines: [] });
   expect(said()).toEqual([['magic-tata-start']]);
 });
 
@@ -362,7 +362,9 @@ test('the bubble shows what Timo says while the child writes', async () => {
   expect(text(root.container)).toContain('Napiši riječ TATA!');
   await act(async () => mockCanvas.onLine(bad));
   expect(text(root.container)).not.toContain('Napiši riječ TATA!');
-  expect(text(root.container)).toContain('Kreni');
+  expect(text(root.container)).toContain('Skoro! Probaj još jednom.');
+  await act(async () => mockCanvas.onLine(bad));
+  expect(text(root.container)).toContain('Kreni od žute točke!');
 });
 
 test('"Idemo zajedno!" goes away when they have drawn the line together', async () => {

@@ -217,7 +217,7 @@ test('three rounds with three different numbers, then the map, and only the game
   const played = [];
   for (let round = 1; round <= 3; round++) {
     expect(said().at(-1)).toEqual(['how-many']);
-    expect(mockCanvas).toMatchObject({ takesInk: true, showWay: false });
+    expect(mockCanvas).toMatchObject({ takesInk: true });
     expect(mockCanvas.lesson).toMatchObject({ step: 'alone', misses: 0 });
     expect(mockCanvas.glyph.id).toBe(String(cogs()));
     expect(text(root.container)).toContain('chest:?'); // the number would be the answer
@@ -249,7 +249,7 @@ test('the game is saved when the third number is written, before the last "Dalje
   expect((await loadProgress()).games).toEqual(['how-many']);
 });
 
-test('after a miss one cog lights up with each number, then the dot and the arrow come', async () => {
+test('after a miss one cog lights up with each number, then the child tries again', async () => {
   await openGame();
   const value = cogs();
   expect(mockBoard!.lit).toBeUndefined();
@@ -257,14 +257,14 @@ test('after a miss one cog lights up with each number, then the dot and the arro
   for (let number = 1; number <= value; number++) {
     expect(said().at(-1)).toEqual([`number-${number}`]);
     expect(mockBoard!.lit).toBe(number);
-    expect(mockCanvas).toMatchObject({ takesInk: false, showWay: false });
+    expect(mockCanvas).toMatchObject({ takesInk: false });
     await wait(699); // also when the word cannot be heard
     expect(mockBoard!.lit).toBe(number);
     await wait(1);
   }
-  expect(said().at(-1)).toEqual(['help-start']);
+  expect(said().at(-1)).toEqual(['help-shape']);
   expect(mockBoard!.lit).toBeUndefined();
-  expect(mockCanvas).toMatchObject({ takesInk: true, showWay: true });
+  expect(mockCanvas).toMatchObject({ takesInk: true, lesson: { misses: 1 } });
   await write();
   expect(said().at(-1)).toEqual([`how-many-${value}`]);
 });
@@ -291,7 +291,7 @@ test('a number whose end is never reported takes 2 seconds', async () => {
     expect(said().at(-1)).toEqual([`number-${number}`]);
     await wait(1);
   }
-  expect(said().at(-1)).toEqual(['help-start']);
+  expect(said().at(-1)).toEqual(['help-shape']);
 });
 
 // "Dalje" lies on the card. A touch that begins while the card takes no ink never draws, also when
@@ -333,15 +333,13 @@ test('after four misses they draw it together, and the round ends like any other
   const counting = async () => {
     for (let number = 1; number <= value; number++) await wait(700);
   };
-  await miss();
-  await counting();
-  await miss();
-  await counting();
+  for (let misses = 1; misses <= 3; misses++) {
+    await miss();
+    await counting();
+  }
   expect(mockCanvas).toMatchObject({ takesInk: false, showStroke: true });
   await act(async () => mockCanvas.onShown());
-  expect(mockCanvas).toMatchObject({ takesInk: true, showStroke: false, showWay: true });
-  await miss();
-  await counting();
+  expect(mockCanvas).toMatchObject({ takesInk: true, showStroke: false });
   await miss();
   await counting();
   expect(said().at(-1)).toEqual(['help-together']);
@@ -353,7 +351,7 @@ test('after four misses they draw it together, and the round ends like any other
   await press('Dalje');
   await settle();
   expect(said().at(-1)).toEqual(['how-many']);
-  expect(mockCanvas).toMatchObject({ takesInk: true, showWay: false, lines: [] });
+  expect(mockCanvas).toMatchObject({ takesInk: true, lines: [] });
 });
 
 test('"Dalje" comes only when Timo has finished', async () => {
@@ -450,7 +448,7 @@ describe('Koji nedostaje?', () => {
     const missing = [];
     for (let round = 1; round <= 3; round++) {
       expect(said().at(-1)).toEqual(['which-missing']);
-      expect(mockCanvas).toMatchObject({ takesInk: true, showWay: false });
+      expect(mockCanvas).toMatchObject({ takesInk: true });
       expect(mockCanvas.glyph.id).toBe(String(mockRow.missing));
       expect(mockRow.lit).toBe(0);
       expect(text(root.container)).toContain('chest:?');
@@ -507,20 +505,20 @@ describe('Koji nedostaje?', () => {
     expect(mockMoving).toBeUndefined();
   });
 
-  test('after a miss Timo reads up to the gap and stops, then the dot and the arrow come', async () => {
+  test('after a miss Timo reads up to the gap and stops, then the child tries again', async () => {
     await openRow();
     const { row, missing } = mockRow;
     await miss();
     for (const [i, value] of row.slice(0, row.indexOf(missing)).entries()) {
       expect(said().at(-1)).toEqual([`number-${value}`]);
       expect(mockRow.lit).toBe(i + 1);
-      expect(mockCanvas).toMatchObject({ takesInk: false, showWay: false });
+      expect(mockCanvas).toMatchObject({ takesInk: false });
       await wait(700);
     }
-    expect(said().at(-1)).toEqual(['help-start']);
+    expect(said().at(-1)).toEqual(['help-shape']);
     expect(said()).not.toContainEqual([`number-${missing}`]);
     expect(mockRow.lit).toBe(0);
-    expect(mockCanvas).toMatchObject({ takesInk: true, showWay: true });
+    expect(mockCanvas).toMatchObject({ takesInk: true });
   });
 
   test('in the background the digit waits, and coming back brings it into the row', async () => {

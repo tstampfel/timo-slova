@@ -225,8 +225,8 @@ async function draw(drawing: ReactElement, { width, height } = PICTURE) {
   };
   return { pixels, at };
 }
-const drawPicture = (id: string, ms: number, still = false) =>
-  draw(<RewardPicture picture={pictures[id]} ink={ink(id)} ms={time(ms)} still={still} />);
+const drawPicture = (id: string, ms: number, still = false, lines = ink(id)) =>
+  draw(<RewardPicture picture={pictures[id]} ink={lines} ms={time(ms)} still={still} />);
 
 const movesOf = (parts: Part[]): Move[] =>
   parts.flatMap((part) => {
@@ -487,8 +487,23 @@ test.each(ids)('%s stays inside its canvas while it moves', async (id) => {
 
 test.each(ids)('%s: ink that strays as far as the checker allows is not cut off', async (id) => {
   const written = inkAtLimits(letters.find((letter) => letter.id === id)!.strokes, TOLERANCE);
-  expect(written.length).toBeGreaterThanOrEqual(12);
+  expect(written.length).toBeGreaterThanOrEqual(10);
   for (const lines of written) expect(await paintedOnEdge(id, lines, 0)).toBe(0);
+});
+
+test('a D and Ž drawn with fewer lines look the same, and the mark keeps its place', async () => {
+  const [stem, bowl, z, mark] = ink('DŽ');
+  const apart = await drawPicture('DŽ', 0);
+  const [stemUp, inOneGo] = [[...stem].reverse(), [...stem].reverse().concat(bowl)];
+  const others = [
+    [stemUp, bowl, z, mark],
+    [inOneGo, [], z, mark],
+  ];
+  for (const lines of others) {
+    const { pixels } = await drawPicture('DŽ', 0, false, lines);
+    const other = pixels.filter((value, i) => Math.abs(value - apart.pixels[i]) > 60).length;
+    expect(other).toBeLessThan(apart.pixels.length / 5000); // only the round ends of the lines
+  }
 });
 
 test('no move takes ink off the canvas', () => {

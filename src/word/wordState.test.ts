@@ -88,8 +88,10 @@ test('misses bring help as in the lesson, and a stroke drawn together counts', (
   let state = after(startWord(TATA, letters), bad);
   expect(state.scene.lesson.misses).toBe(1);
   state = after(state, bad);
+  expect(state.scene).toMatchObject({ busy: null, shown: { misses: 2 }, say: ['help-start'] });
+  state = after(state, bad);
   expect(state.scene.busy).toBe('replay');
-  state = after(state, shown, bad, bad);
+  state = after(state, shown, bad);
   expect(state.scene.busy).toBe('together');
   state = after(state, shown);
   expect(state.scene).toMatchObject({ busy: null, lesson: { stroke: 1 } });
@@ -97,7 +99,7 @@ test('misses bring help as in the lesson, and a stroke drawn together counts', (
 });
 
 test('a letter is finished only when Timo has drawn its last stroke with the child', () => {
-  let state = after(stroke(startWord(TATA, letters)), bad, bad, shown, bad, bad);
+  let state = after(stroke(startWord(TATA, letters)), bad, bad, bad, shown, bad);
   expect(state.scene).toMatchObject({ busy: 'together', lesson: { done: true } });
   expect(state.written).toEqual([]);
   state = after(state, shown);
@@ -115,8 +117,8 @@ test('the speaker says the word to write again, and changes nothing else', () =>
 
 test('the speaker does nothing while the card takes no ink', () => {
   const start = startWord(TATA, letters);
-  const replay = after(start, bad, bad);
-  const together = after(replay, shown, bad, bad);
+  const replay = after(start, bad, bad, bad);
+  const together = after(replay, shown, bad);
   const finished = writeLetter(start);
   const over = after(writeLetter(writeLetters(start, 3)), pauseOver);
   expect([replay, together, finished].map(({ scene }) => scene.busy)).toEqual([

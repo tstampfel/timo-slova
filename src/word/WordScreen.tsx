@@ -7,6 +7,7 @@ import { voiceLines } from '../../content/voice-lines';
 import { LessonCanvas } from '../canvas/LessonCanvas';
 import { bubbleLine } from '../lesson/bubble';
 import { Hills, WatchingTimo } from '../lesson/LessonScreen';
+import { placeOfHelp } from '../lesson/scene';
 import type { Point, Word } from '../types';
 import { HOUSE, Icon } from '../ui/Icon';
 import { ListenButton } from '../ui/ListenButton';
@@ -81,8 +82,7 @@ function WordWriting({ word, onWritten, onLeave }: WritingProps) {
       <LessonCanvas
         glyph={glyph}
         lesson={shown}
-        place={state.scene.places[0]}
-        inWord
+        place={placeOfHelp(state.scene)}
         lines={lines}
         onLine={(drawn) => dispatch({ type: 'line', line: drawn })}
         takesInk={takesInk}

@@ -116,6 +116,7 @@ export function shrinkOf(letter: Picture['letter'], ink: Point[][]): (place: Pla
 
 /** Rounded like the ink on the writing card, but a real corner, such as in L, stays sharp. */
 export function inkPath(line: Point[], { x, y, width, height }: Place): string {
+  if (line.length === 0) return ''; // its stroke was written in one go with the one before
   const points = line.map((point) => ({
     x: x + (point.x * width) / 100,
     y: y + (point.y * height) / 100,

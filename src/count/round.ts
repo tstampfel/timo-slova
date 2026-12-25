@@ -1,8 +1,8 @@
 // One round of a game in which the child writes a digit or a letter. Joins the stroke checker and
 // the lesson engine with the moments when Timo counts, reads or draws. Pure functions, used as a
 // React reducer.
-import { next, startLesson } from '../engine/lesson';
-import { TOLERANCE } from '../lesson/scene';
+import { next, startLesson, strokesDone } from '../engine/lesson';
+import { inkOf, placeOfHelp, TOLERANCE } from '../lesson/scene';
 import { checkFree, HOME, type Place, placeStroke } from '../strokes/free';
 import { pathToPoints } from '../strokes/path';
 import type { Glyph, LessonState, Point } from '../types';
@@ -20,7 +20,6 @@ export type Round = {
   lit: number; // how many of them he has said, with the one he is saying
   afterCount: 'write' | Drawing | 'done';
   inRow: boolean; // the written digit has left the card for its row
-  helped: boolean; // the dot and the arrow stay until the glyph is written
   say: string[]; // a new array is a new list to say; the numbers of the count phase are not in it
 };
 type Drawing = 'replay' | 'together'; // Timo draws the current stroke
@@ -37,7 +36,7 @@ export function startRound(task: Task): Round {
   const { glyph, ask, sound, hint } = task;
   const lesson = startLesson(glyph, 'alone');
   return {
-    ...{ task, glyph, lesson, shown: lesson, lines: [], helped: false, inRow: false },
+    ...{ task, glyph, lesson, shown: lesson, lines: [], inRow: false },
     ...{ places: [HOME], phase: 'write', counted: hint, lit: 0, afterCount: 'write' },
     say: sound ? [ask, sound] : [ask],
   };
@@ -68,10 +67,21 @@ export function nextRound(round: Round, event: RoundEvent): Round {
 
 function afterLine(round: Round, line: Point[]): Round {
   const { glyph, lesson } = round;
-  const { result, places } = checkFree(line, glyph.strokes, lesson.stroke, round.places, TOLERANCE);
+  const { result, places, covered, ignored } = checkFree(
+    line,
+    glyph.strokes,
+    lesson.stroke,
+    round.places,
+    TOLERANCE,
+  );
+  if (ignored === 'tap') return round;
+  if (ignored) return { ...round, say: ['help-shape'] };
+  if (result.ok) {
+    const { state, reaction } = strokesDone(lesson, covered);
+    const say = reaction.say ?? [];
+    return accept({ ...round, places, lesson: state, say }, inkOf(line, covered));
+  }
   const { state, reaction } = next(lesson, { type: 'STROKE', result });
-  if (result.ok) return accept({ ...round, places, lesson: state, say: reaction.say ?? [] }, line);
-
   const { drawTogether, replayStroke } = reaction;
   const missed: Round = {
     ...round,
@@ -92,23 +102,23 @@ function afterCounting(round: Round): Round {
 }
 
 function tryAgain(round: Round): Round {
-  return { ...round, phase: 'write', helped: true, say: ['help-start'] };
+  // The dot is there from the second miss on.
+  return { ...round, phase: 'write', say: [round.lesson.misses > 1 ? 'help-start' : 'help-shape'] };
 }
 
 /** The stroke they drew together counts as written. The engine has already moved on. */
 function afterTogether(round: Round): Round {
-  const { glyph, lesson, shown, places } = round;
+  const { glyph, lesson, shown } = round;
   const last = lesson.stroke === glyph.strokes.length - 1;
   // The next line, if there is one, is written alone again.
-  return accept(
-    { ...round, helped: true, say: [last ? 'one-more' : 'your-turn'] },
-    pathToPoints(placeStroke(glyph.strokes[shown.stroke], places[0]).path),
-  );
+  return accept({ ...round, say: [last ? 'one-more' : 'your-turn'] }, [
+    pathToPoints(placeStroke(glyph.strokes[shown.stroke], placeOfHelp(round)).path),
+  ]);
 }
 
-function accept(round: Round, line: Point[]): Round {
+function accept(round: Round, ink: Point[][]): Round {
   const { task, lesson } = round;
-  const accepted = { ...round, lines: [...round.lines, line], shown: lesson };
+  const accepted = { ...round, lines: [...round.lines, ...ink], shown: lesson };
   if (!lesson.done) return { ...accepted, phase: 'write' };
   return task.row ? { ...accepted, phase: 'move', inRow: true, say: [] } : praise(accepted);
 }

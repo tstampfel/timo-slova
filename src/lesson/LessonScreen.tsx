@@ -15,7 +15,7 @@ import { HOUSE, Icon } from '../ui/Icon';
 import { ListenButton } from '../ui/ListenButton';
 import { NextButton } from '../ui/NextButton';
 import { bubbleLine, bubbleText } from './bubble';
-import { hasReward } from './scene';
+import { hasReward, placeOfHelp } from './scene';
 import { type LessonOptions, useLesson } from './useLesson';
 
 // Sizes and colours from docs/design/Main.dc.html, on its 1280 x 800 screen.
@@ -96,7 +96,7 @@ export function LessonScreen({ glyph, before, onNext, ...options }: LessonScreen
       <LessonCanvas
         glyph={glyph}
         lesson={shown}
-        place={scene.places[0]}
+        place={placeOfHelp(scene)}
         lines={kept}
         onLine={(drawn) => dispatch({ type: 'line', line: drawn })}
         takesInk={takesInk}
