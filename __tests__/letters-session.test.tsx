@@ -395,3 +395,22 @@ test('"Idemo zajedno!" goes away when they have drawn the line together', async 
   expect(text(root.container)).toContain('Kreni od žute točke!');
   expect(sayAll).toHaveBeenCalledTimes(before); // only the text changes
 });
+
+test('in Sam a U may be written in the two lines of before', async () => {
+  await openMap([...'ITAMOE']);
+  await press('Slovo U');
+  expect(mockCanvas.glyph.id).toBe('U');
+  await act(async () => mockCanvas.onShown());
+  for (let i = 0; i < 2; i++) {
+    await act(async () => mockCanvas.onLine(pathToPoints(mockCanvas.glyph.strokes[0].path)));
+    await act(async () => jest.advanceTimersByTime(1000));
+  }
+  expect(mockCanvas.lesson.step).toBe('alone');
+  const [first, second] = mockCanvas.glyph.otherWays![0].map(({ path }) => pathToPoints(path));
+  await act(async () => mockCanvas.onLine(first));
+  expect(mockCanvas).toMatchObject({ lines: [first], lesson: { stroke: 1 } });
+  expect(mockCanvas.glyph.strokes).toHaveLength(2); // the dot of the help is on the second one
+  await act(async () => mockCanvas.onLine(second));
+  await act(async () => jest.advanceTimersByTime(1000));
+  expect((await saved()).U).toMatchObject({ done: true, missesPerStroke: [0, 0] });
+});

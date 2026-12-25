@@ -53,7 +53,7 @@ export function GameScreen({
   const drawing = useSharedValue(false);
   const penAt = useSharedValue<Point | null>(null);
   const done = phase === 'done';
-  const next = tasks.at(tasks.findIndex((one) => one.glyph === glyph) + 1);
+  const next = tasks.at(tasks.findIndex((one) => one.glyph === task.glyph) + 1);
   const played = done && next === undefined;
   useEffect(() => {
     if (played) onDone();

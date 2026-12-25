@@ -186,6 +186,7 @@ export type Glyph = {
   kind: 'letter' | 'digit';
   sound: string;                      // voice line ID
   strokes: Stroke[];
+  otherWays?: Stroke[][];             // also right, but only when writing alone
   words: string[];                    // picture words, the first one is the reward; empty for digits
 };
 export type Word = {
@@ -249,6 +250,7 @@ In `say`, the reserved ID `glyph-sound` stands for the sound of the current glyp
 - Check start, direction, shape and coverage. Order is implicit: only the next stroke is expected.
 - Writing alone (Sam, magic words, games) has its own rules: see below.
 - In Prati and Pomozi, after 2 misses Timo shows the stroke again. After 4 they draw it together and move on; the glyph is then hard: see "What a session contains".
+- A U is a miss (`shape`) if less than 45 % of its width at the top is left at 75 % of its depth: that is a V. Measured with a wobble of 1.5 units: a V has up to 43 %, a round or narrow U 52 % or more. A U that is almost pointed is in between and may be a miss.
 - One pointer draws. While a pen is in use, touches are ignored. A short lift mid-stroke is joined.
 
 ### Writing alone
@@ -263,7 +265,7 @@ Without the dot, in Sam, the magic words and the games, the result should look l
 - The 0 of a 10 stands to the right of the finished 1. Its ink may touch the ink of the 1; only its centre line must not reach the centre line of the 1. If it does, it is like a letter that does not fit on the card.
 - A box that is too thin is a miss: at the size of the model, its shorter side is less than half of the model's and more than the tolerance too small. So an L needs about half of its foot.
 - A closed stroke (O, 0, 8) may start anywhere: the model is turned to begin at its point nearest to the pen. Where the 8 crosses itself the child may go on along either part.
-- The first line finds up to three places (`Place`, a move and a size) where the letter may be: the one of its own box; the same middle in the normal size, because a child often makes one line too short or too long; and the normal place. The last two count only if the first line fits them too, so the normal place is never more than 40 units away. What is right at the normal place is never refused.
+- The first line finds up to three places (`Place`, a move and a size) where the letter may be: the one of its own box; the same middle in the normal size, because a child often makes one line too short or too long; and the normal place. The last two count only if the first line fits them too, so the normal place is never more than 40 units away. What is right at the normal place is never refused, as long as the line fits on the card: a J written 20 units lower does not.
 - Every later line is good if it fits any of these places, each line by itself. Each letter of a word and each digit has its own places.
 
 **Direction and lines in one go**
@@ -272,6 +274,11 @@ Without the dot, in Sam, the magic words and the games, the result should look l
 - One line may cover the expected stroke and the ones after it, if their ends touch (a gap of up to 10 units): V, N, M, 4, 5, P, D and B, or a part, such as the legs of A. Each part may run in either direction. The joined path is made from the letter data and checked like any other. All covered strokes are done.
 - Where two strokes meet the pen must turn at least three quarters as sharply as the model, measured over 20 units before and after. Without this an O passes for a D and an S for a 5. A D with very round corners is refused too, but its lines one by one are fine.
 - The ink keeps one line for every stroke. After a line that covers more there are empty ones, so a mark still finds its own place in the reward picture.
+
+**Other ways to write a letter**
+
+- `Glyph.otherWays` lists other strokes that are right too. Only U has them: the two lines of the school books, the same with the second line going on up from the first (the pen was lifted), and one line that goes back down at the end.
+- If a line does not fit, the other ways that begin with the lines written so far are tried in turn, and the letter stays with the one that fits. Its number of lines, the help and the saved misses are then those of that way. See `checkAlone` in `src/lesson/scene.ts`.
 
 **Help**
 
@@ -298,7 +305,9 @@ The misses are counted for each line, and a good line sets them back to 0. A tou
 - A slanted I passes, up to about 20 degrees. A J passes for an I too, because its box is thinner than that of a slanted I.
 - A D in one go passes for an O, and a 5 in one go for an S. The corners are checked only where strokes are joined.
 - A P in one go is also the first two lines of a B or an R: then the other lines are still missing. The first three lines of an M can pass for an N.
-- A U in one go is refused: its two strokes do not touch.
+- A U whose right side stops at three quarters passes when it is drawn more than 1.2 times as big, because it is then nearly as high as a U of the normal size. It also passes at the normal size when it is written 5 to 15 units higher, because its right side then ends near the top line.
+- A shaky or slanted L can pass for the first of the two lines of U, and an LJ then for both, as when U had only these two lines. A V that goes back down on its right side can pass for the U that does.
+- A U that goes only a part of the way back down is a miss. So is one whose pen is lifted at half of the right side or higher: up to there it is a U that stops too early.
 - The right line of an H or an N, written first, counts as the left one, because a letter may start anywhere and the order stays. The left line is then a miss, and the help stands to the right.
 
 ## Voice
@@ -324,7 +333,7 @@ Lines avoid forms that only fit a boy or a girl.
 
 Stroke order and direction must follow the Croatian school standard (Bežen, Reberski, 2014). The app offers a new letter or number only when its stroke order is confirmed by a school source or is a written design decision. The list, with the source of each, is `content/stroke-order.ts`. To confirm one, add it there; nothing else changes.
 
-All 30 letters and 10 digits are in the list now. Where the source shows only the direction of each line, the order is a design decision: the stem first, small bars and marks last. 4 is the slanted line with the bar, then the upright line; 5 is down and the belly, then the roof. The right side of N goes down, in N and in NJ, as in the Alfa workbook; "Nina i Tino 1" has it going up.
+All 30 letters and 10 digits are in the list now. Where the source shows only the direction of each line, the order is a design decision: the stem first, small bars and marks last. 4 is the slanted line with the bar, then the upright line; 5 is down and the belly, then the roof. The right side of N goes down, in N and in NJ, as in the Alfa workbook; "Nina i Tino 1" has it going up. U is one line, down, round and up, by decision of the owner; both school books show two lines.
 
 The rule stays, for a letter or number that is not in the list:
 

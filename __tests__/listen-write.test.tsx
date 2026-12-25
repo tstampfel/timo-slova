@@ -394,3 +394,27 @@ test('leaving halfway stops Timo, goes to the letters map and saves nothing', as
   expect(stop).toHaveBeenCalled();
   expect(await loadProgress()).toEqual(before);
 });
+
+test('a U in the two lines of before is one round, and the others still come', async () => {
+  await openMap(['I', 'T', 'M', 'O', 'U']); // I, O and U can be said
+  await press(CARD);
+  await wait(500);
+  const played = [];
+  for (let round = 1; round <= 3; round++) {
+    const { id, otherWays } = mockCanvas.glyph;
+    played.push(id);
+    if (otherWays) {
+      const [first, second] = otherWays[0].map(({ path }) => pathToPoints(path));
+      const soFar = said().length;
+      await draw(first);
+      expect(mockCanvas).toMatchObject({ takesInk: true, lesson: { stroke: 1 } });
+      expect(said().slice(soFar).flat()).not.toContain('listen-write'); // not asked again
+      await draw(second);
+      await wait(1000);
+    } else await write();
+    await press('Dalje');
+    await wait(500);
+  }
+  expect(played.sort()).toEqual(['I', 'O', 'U']);
+  expect(isMap()).toBe(true);
+});

@@ -2,22 +2,15 @@
 // the lesson engine with the moments when Timo counts, reads or draws. Pure functions, used as a
 // React reducer.
 import { next, startLesson, strokesDone } from '../engine/lesson';
-import {
-  FREE_START,
-  hasHelp,
-  inkOf,
-  placeOfHelp,
-  placesAfterHelp,
-  TOLERANCE,
-} from '../lesson/scene';
-import { type Box, CARD, checkFree, type Place, placeStroke } from '../strokes/free';
+import { checkAlone, FREE_START, inkOf, placeOfHelp, placesAfterHelp } from '../lesson/scene';
+import { type Box, CARD, type Place, placeStroke } from '../strokes/free';
 import { pathToPoints } from '../strokes/path';
 import type { Glyph, LessonState, Point } from '../types';
 import type { Task } from './tasks';
 
 export type Round = {
   task: Task;
-  glyph: Glyph;
+  glyph: Glyph; // of the task, with the strokes of the way the child writes it: see checkAlone
   lesson: LessonState; // only the last lesson step, alone
   shown: LessonState; // what the card shows: behind `lesson` until they have drawn together
   lines: Point[][]; // accepted strokes
@@ -75,16 +68,7 @@ export function nextRound(round: Round, event: RoundEvent): Round {
 }
 
 function afterLine(round: Round, line: Point[], card = CARD): Round {
-  const { glyph, lesson } = round;
-  const { result, places, covered, ignored } = checkFree(
-    line,
-    glyph.strokes,
-    lesson.stroke,
-    round.places,
-    TOLERANCE,
-    card,
-    hasHelp(lesson),
-  );
+  const { glyph, lesson, result, places, covered, ignored } = checkAlone(round, line, card);
   if (ignored === 'tap') return round;
   const offCard = ignored === 'offCard';
   const now = { ...round, card, offCard };
@@ -93,7 +77,7 @@ function afterLine(round: Round, line: Point[], card = CARD): Round {
   if (result.ok) {
     const { state, reaction } = strokesDone(lesson, covered);
     const say = reaction.say ?? [];
-    return accept({ ...now, places, lesson: state, say }, inkOf(line, covered));
+    return accept({ ...now, glyph, places, lesson: state, say }, inkOf(line, covered));
   }
   const { state, reaction } = next(lesson, { type: 'STROKE', result });
   const { drawTogether, replayStroke } = reaction;

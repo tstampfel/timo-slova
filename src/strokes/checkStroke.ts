@@ -25,6 +25,11 @@ const SHORT_END = 40;
 const LONG_LINE = 50;
 const LEAST_HOOK = 4; // units to the side. Kind rather than strict: a small round hook must pass
 
+// Two long sides with a curve between them are a U. A V has about 25 % of its width left at 75 % of
+// its depth, and a little shaky up to 43 %; a narrow or round U has 52 % or more.
+const WIDTH_DEPTH = 0.75;
+const LEAST_WIDTH = 0.45; // of the width at the top
+
 /**
  * Compares one pen line with the one expected stroke.
  * `tolerance` is how far the pen may stray, in writing box units (the box is 100 wide).
@@ -54,7 +59,7 @@ export function checkStroke(pen: Point[], stroke: Stroke, tolerance: number): St
     const fine = resampleFinely(pen);
     const why = short
       ? shortMistake(drawn, expected)
-      : (startMistake(fine, path) ?? endMistake(fine, path));
+      : (startMistake(fine, path) ?? endMistake(fine, path) ?? widthMistake(fine, path));
     return why ? { ok: false, why } : { ok: true };
   }
   // The pen followed the stroke correctly, but stopped before its end.
@@ -183,6 +188,25 @@ function endMistake(drawn: Point[], path: Point[]): 'coverage' | null {
   const half = drawn.find((p) => along(p) >= along(end) / 2) ?? end;
   const side = Math.sign(aside(path[path.length - 1], from, to));
   return aside(end, start, half) * side < LEAST_HOOK ? 'coverage' : null;
+}
+
+/** Finds a V in place of a U, which the tolerance alone lets through. */
+function widthMistake(drawn: Point[], stroke: Point[]): 'shape' | null {
+  // Strokes joined in one go have the point between them twice, which would hide the corner.
+  const path = stroke.filter((p, i) => i === 0 || distance(p, stroke[i - 1]) > 0);
+  const [a, b, c, d] = [path[0], path[1], path[path.length - 2], path[path.length - 1]];
+  const opposite = (b.x - a.x) * (d.x - c.x) + (b.y - a.y) * (d.y - c.y) < 0;
+  if (!opposite || distance(a, b) < LONG_LINE || distance(c, d) < LONG_LINE) return null;
+  if (path.some((_, i) => i > 0 && i < path.length - 1 && turnsAt(path, i))) return null;
+
+  // From the lower one of the two ends, because one side is often shorter.
+  const top = Math.max(drawn[0].y, drawn[drawn.length - 1].y);
+  const bottom = Math.max(...drawn.map(({ y }) => y));
+  const widthAt = (depth: number) => {
+    const below = drawn.filter(({ y }) => y >= top + (bottom - top) * depth);
+    return below[below.length - 1].x - below[0].x;
+  };
+  return widthAt(WIDTH_DEPTH) < widthAt(0) * LEAST_WIDTH ? 'shape' : null;
 }
 
 /** How far the point is from the straight line through a and b: positive on one side of it. */

@@ -353,6 +353,90 @@ describe('the help for a letter written alone', () => {
   });
 });
 
+describe('a U in the two lines of before', () => {
+  const drawn = (line: Point[]): SceneEvent => ({ type: 'line', line });
+  const points = pathToPoints(glyph('U').strokes[0].path);
+  const [first, second] = glyph('U').otherWays![0].map(({ path }) => pathToPoints(path));
+
+  test('is right alone, and its misses are counted for each line', () => {
+    const half = after(miss(at('U', 'alone'), 2), drawn(first));
+    expect(half).toMatchObject({ busy: null, lines: [first], say: ['one-more'] });
+    expect(half.lesson).toMatchObject({ stroke: 1, misses: 0, missesPerStroke: [1, 0] });
+    const done = after(half, drawn(second));
+    expect(done).toMatchObject({ busy: 'finished', lines: [first, second] });
+    expect(done.lesson).toMatchObject({ done: true, missesPerStroke: [1, 0] });
+  });
+
+  test('gets the help for its second line, also when they draw it together', () => {
+    const missed = miss(after(at('U', 'alone'), drawn(first)), 4);
+    expect(missed).toMatchObject({ busy: 'together', shown: { stroke: 1 } });
+    const done = after(missed, shown);
+    expect(done.lines).toEqual([first, second]);
+    expect(done.lesson).toMatchObject({ done: true, missesPerStroke: [0, 4] });
+  });
+
+  test('may also end with a line that goes on up, and the misses stay', () => {
+    const up = [
+      { x: 78, y: 74 },
+      { x: 78, y: 0 },
+    ];
+    const missed = miss(after(at('U', 'alone'), drawn(first)), 2);
+    const done = after(missed, drawn(up));
+    expect(done).toMatchObject({ busy: 'finished', lines: [first, up] });
+    expect(done.lesson).toMatchObject({ done: true, missesPerStroke: [0, 1] });
+  });
+
+  test('is a miss in the steps with help', () => {
+    for (const step of ['trace', 'help'] as const) {
+      expect(after(at('U', step), drawn(first)).lesson.misses).toBe(1);
+    }
+  });
+
+  test('at a place where it would leave the card it is no miss', () => {
+    const scene = at('U', 'alone');
+    const far = first.map(({ x, y }) => ({ x: x + 80, y }));
+    const once = after(scene, drawn(far));
+    expect(once).toEqual({ ...scene, offCard: true, mood: 'encourage', say: ['help-shape'] });
+    // On the wider card of a game it fits.
+    const card = { left: -88, right: 188, top: -24, bottom: 124 };
+    expect(after(scene, { type: 'line', line: far, card }).lesson.stroke).toBe(1);
+  });
+
+  test('again and again where it would leave the card, it ends with the U in one line', () => {
+    const far = drawn(first.map(({ x, y }) => ({ x: x + 80, y })));
+    let scene = after(at('U', 'alone'), far, far);
+    expect(scene.lesson).toMatchObject({ stroke: 0, misses: 1, missesPerStroke: [0] });
+    scene = after(scene, far, far, shown, far);
+    expect(scene).toMatchObject({ busy: 'together', glyph: glyph('U') });
+    scene = after(scene, shown);
+    expect(scene).toMatchObject({ busy: 'finished', lesson: { done: true, missesPerStroke: [4] } });
+    expect(scene.lines).toEqual([points]);
+  });
+
+  test('the help near the edge may be followed down, or up from the first line', () => {
+    for (const [dx, dy] of [
+      [60, 0],
+      [0, 30],
+      [55, 28],
+    ]) {
+      const to = (line: Point[]) => line.map(({ x, y }) => ({ x: x + dx, y: y + dy }));
+      const half = miss(after(at('U', 'alone'), drawn(to(first))), 2);
+      expect(half).toMatchObject({ lesson: { stroke: 1, misses: 2 } });
+      const { x, y } = placeOfHelp(half);
+      const helped = second.map((p) => ({ x: p.x + x, y: p.y + y }));
+      const up = [{ x: 78 + dx, y: 74 + dy }, helped[0]];
+      for (const line of [helped, to(second), up]) {
+        expect(after(half, drawn(line))).toMatchObject({
+          busy: 'finished',
+          lines: [to(first), line],
+        });
+      }
+      const together = after(miss(half, 1), bad);
+      expect(after(together, shown).lines).toEqual([to(first), helped]);
+    }
+  });
+});
+
 describe('good lines that do not fit on the card', () => {
   const T = pathToPoints(glyph('T').strokes[0].path);
   const far: SceneEvent = { type: 'line', line: T.map(({ x, y }) => ({ x: x + 80, y })) };

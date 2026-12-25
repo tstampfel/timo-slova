@@ -204,3 +204,17 @@ test('a letter in one go is written, and the next one begins', () => {
   expect(next.written[3]).toEqual([line, []]);
   expect(after(next, pauseOver).scene.glyph.id).toBe('A');
 });
+
+test.each(['AUTO', 'VUK'])('%s: the U may be written in any of its ways', (id) => {
+  const word = words.find((one) => one.id === id)!;
+  const start = writeLetters(startWord(word, letters), word.glyphs.indexOf('U'));
+  const { strokes, otherWays } = start.scene.glyph;
+  for (const way of [strokes, ...otherWays!]) {
+    const lines = way.map(({ path }) => pathToPoints(path));
+    const written = after(start, ...lines.map((line) => ({ type: 'line', line }) as const));
+    expect(written.written.at(-1)).toEqual(lines);
+    const next = after(written, pauseOver);
+    expect(next.scene.glyph.id).toBe(word.glyphs[word.glyphs.indexOf('U') + 1]);
+    expect(isOver(writeLetters(next, word.glyphs.length - next.written.length))).toBe(true);
+  }
+});
