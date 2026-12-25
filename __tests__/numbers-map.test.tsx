@@ -1,5 +1,6 @@
-import { ExpoRoot, Stack } from 'expo-router';
+import { ExpoRoot, router, Stack } from 'expo-router';
 import { act, type ComponentProps } from 'react';
+import { BackHandler } from 'react-native';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
 import MachineRoute from '../app/machine';
@@ -54,6 +55,7 @@ const context = Object.assign((id: string) => routes[id], {
 });
 
 let root: Root;
+let onBack: (() => boolean | null | undefined)[];
 
 const text = (node: TestInstance | string): string =>
   typeof node === 'string' ? node : node.children.map(text).join('');
@@ -70,6 +72,11 @@ beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   mockOpened = undefined;
   mockProgress = { ...freshProgress(), numbers: [1] };
+  onBack = [];
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, listener) => {
+    onBack.push(listener as (typeof onBack)[number]);
+    return { remove: jest.fn() };
+  });
   root = createRoot();
   await act(async () => root.render(<ExpoRoot context={context} location="/numbers" />));
   await act(async () => jest.advanceTimersByTime(500)); // the first moment ignores touches
@@ -112,4 +119,45 @@ test("the card of Timo's machine is there only after 10, and a tap opens the mac
   expect(mockLeave).toBeDefined();
   await act(async () => mockLeave!());
   expect(labelled('Timov stroj')).toHaveLength(1);
+});
+
+/** The map with all its cards, able to take taps. */
+async function finishAll() {
+  await act(async () => labelled('Broj 2')[0].props.onClick());
+  mockProgress.numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 10];
+  await act(async () => mockOpened?.onHome());
+  await act(async () => jest.advanceTimersByTime(500));
+  mockOpened = undefined;
+  mockLeave = undefined;
+}
+const openedNumber = () => mockOpened?.number.value;
+
+test.each([
+  ['Broj 1', 'Broj 2'],
+  ['Broj 1', 'Timov stroj'],
+  ['Timov stroj', 'Broj 1'],
+])('%s and then %s, tapped before the map is covered: only the first opens', async (...names) => {
+  await finishAll();
+  const taps = names.map((name) => labelled(name)[0]);
+  await act(async () => taps.forEach((button) => button.props.onClick()));
+  const machine = names[0] === 'Timov stroj';
+  expect(openedNumber()).toBe(machine ? undefined : 1);
+  expect(mockLeave !== undefined).toBe(machine);
+
+  // Shown again, the map takes taps again.
+  await act(async () => (machine ? mockLeave!() : mockOpened!.onHome()));
+  await act(async () => jest.advanceTimersByTime(500));
+  await act(async () => labelled('Broj 3')[0].props.onClick());
+  expect(openedNumber()).toBe(3);
+});
+
+test('Android back before the number is drawn does not lock the map', async () => {
+  await act(async () => {
+    labelled('Broj 1')[0].props.onClick();
+    onBack.forEach((listener) => expect(listener()).toBe(false));
+    router.back(); // what the router does then
+  });
+  expect(mockOpened).toBeUndefined();
+  await act(async () => labelled('Broj 2')[0].props.onClick());
+  expect(openedNumber()).toBe(2);
 });

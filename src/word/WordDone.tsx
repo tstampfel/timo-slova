@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useMemo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { letters } from '../../content/letters';
 import { voiceLines } from '../../content/voice-lines';
@@ -9,6 +9,7 @@ import { Timo } from '../timo/Timo';
 import type { Point, Word } from '../types';
 import { HOUSE, Icon } from '../ui/Icon';
 import { NextButton } from '../ui/NextButton';
+import { useLeaving } from '../ui/useLeaving';
 import { LetterCard } from './LetterCard';
 import { useSounding } from './useSounding';
 import { WordScene } from './WordScene';
@@ -49,19 +50,7 @@ export function WordDone({ word, ink, onLeave }: Props) {
   const { lit, alive, over, onAgain } = useSounding(sounds, word.sound);
   const whole = alive || lit.length === glyphs.length;
 
-  // The screen may still be seen for a moment while it closes, but without confetti.
-  const [leaving, setLeaving] = useState(false);
-  function leave() {
-    setLeaving(true);
-    onLeave();
-  }
-  useEffect(() => {
-    const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      setLeaving(true);
-      return false; // the navigation closes the screen
-    });
-    return () => back.remove();
-  }, []);
+  const { leaving, go } = useLeaving();
 
   return (
     <View style={styles.screen}>
@@ -104,12 +93,12 @@ export function WordDone({ word, ink, onLeave }: Props) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Natrag"
-        onPress={leave}
+        onPress={go(onLeave)}
         style={styles.home}
       >
         <Icon paths={[HOUSE]} size={38} color="#12304A" />
       </Pressable>
-      {over && <NextButton onPress={leave} style={styles.next} />}
+      {over && <NextButton onPress={go(onLeave)} style={styles.next} />}
     </View>
   );
 }

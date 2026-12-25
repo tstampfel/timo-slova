@@ -1,14 +1,17 @@
-import { useIsFocused, useRouter } from 'expo-router';
+import { type Href, useIsFocused } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { letters } from '../content/letters';
 import { words } from '../content/words';
 import { listenWriteOpen } from '../src/engine/listenWrite';
-import { LETTER_ORDER } from '../src/engine/session';
+import { LETTER_ORDER, madeWords } from '../src/engine/session';
+import { AlbumButton } from '../src/map/AlbumButton';
 import { GameCard } from '../src/map/GameCard';
 import { LetterPath } from '../src/map/LetterPath';
-import { lettersMap, type LettersMap } from '../src/map/lettersMap';
+import { lettersMap, type LettersMap, type World } from '../src/map/lettersMap';
 import { Scenery } from '../src/map/Scenery';
+import { useLeaveFor } from '../src/map/useLeaveFor';
 import { useMap } from '../src/map/useMap';
 import { WordStar } from '../src/map/WordStar';
 import { WorldCards } from '../src/map/WorldCards';
@@ -23,43 +26,66 @@ import { canSay } from '../src/voice/canSay';
 const available = letters.map(({ id }) => id);
 const toMap = (progress: Progress) => ({
   ...lettersMap(progress, available, words),
+  album: madeWords(progress, words).length > 0,
   listenWrite: listenWriteOpen(progress, letters, canSay), // the game has its card
 });
 
 export default function LettersScreen() {
-  const router = useRouter();
   const map = useMap(toMap);
-  const justOpened = useJustOpened(useIsFocused()); // a late tap of the child must not open the word
+  const justOpened = useJustOpened(useIsFocused()); // a late tap of the child must not open anything
+  const { leaving, leaveFor } = useLeaveFor();
+  // The world the child has picked, also while its letter is played. Without one, the current world.
+  const [picked, setPicked] = useState<World>();
+  const shown = picked ?? map?.world;
+
+  /** Not for a late tap. For everything on the map except Timo and the yellow letter. */
+  const open = (href: Href) => !justOpened() && leaveFor(href);
 
   function startSession([glyph, ...rest]: string[]) {
-    router.navigate({ pathname: '/lesson/[glyph]', params: { glyph, rest: rest.join() } });
+    const params = { glyph, rest: rest.join() };
+    if (leaveFor({ pathname: '/lesson/[glyph]', params })) setPicked(undefined);
   }
 
-  function openWord(id: string) {
-    if (!justOpened()) router.navigate({ pathname: '/word/[id]', params: { id } });
+  /** A finished letter alone. Its lesson may change the current world, but not the shown one. */
+  function openLetter(glyph: string) {
+    if (open({ pathname: '/lesson/[glyph]', params: { glyph } })) setPicked(shown);
   }
 
-  function openListenWrite() {
-    if (!justOpened()) router.navigate('/listen-write');
+  function showWorld(world: World) {
+    if (!leaving.current && !justOpened()) setPicked(world);
   }
 
   return (
     <View style={styles.screen}>
-      <Scenery rocket={map?.world.name === 'Raketa'} />
+      <Scenery rocket={shown?.name === 'Raketa'} />
       <Text accessibilityRole="header" style={styles.title}>
         Pomozi Timu pronaći slova!
       </Text>
-      {map && (
+      {map && shown && (
         <>
-          <Count map={map} />
-          <WorldCards map={map} />
-          {map.word && <WordStar onPress={() => openWord(map.word!.id)} />}
+          <Count map={map} shown={shown} />
+          <WorldCards map={map} shown={shown} onShow={showWorld} />
+          {map.word && (
+            <WordStar
+              onPress={() => open({ pathname: '/word/[id]', params: { id: map.word!.id } })}
+            />
+          )}
+          {map.album && <AlbumButton onOpen={() => open('/words')} />}
           {map.listenWrite && (
-            <View style={styles.game}>
-              <GameCard name="Slušaj i napiši" icon={LOUDSPEAKER} onOpen={openListenWrite} />
+            <View style={[styles.game, map.album && styles.besideAlbum]}>
+              <GameCard
+                name="Slušaj i napiši"
+                icon={LOUDSPEAKER}
+                onOpen={() => open('/listen-write')}
+              />
             </View>
           )}
-          <LetterPath map={map} onStart={() => startSession(map.session)} />
+          <LetterPath
+            map={map}
+            shown={shown}
+            onStart={() => startSession(map.session)}
+            onPick={openLetter}
+          />
         </>
       )}
       <HomeButton />
@@ -68,11 +94,11 @@ export default function LettersScreen() {
 }
 
 /** One dot for each letter of the shown world, and the number of all finished letters. */
-function Count({ map }: { map: LettersMap }) {
+function Count({ map, shown }: { map: LettersMap; shown: World }) {
   return (
     <View style={styles.count}>
       <View style={styles.dots}>
-        {map.world.letters.map((letter) => (
+        {shown.letters.map((letter) => (
           <View key={letter} style={[styles.dot, map.done.includes(letter) && styles.doneDot]} />
         ))}
       </View>
@@ -103,6 +129,7 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   game: { position: 'absolute', right: 32, top: 24 }, // beside the title, above the path
+  besideAlbum: { right: 144 },
   dots: { flexDirection: 'row', gap: 8 },
   dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 3, borderColor: '#12304A' },
   doneDot: { borderColor: '#F0563F', backgroundColor: '#F0563F' },

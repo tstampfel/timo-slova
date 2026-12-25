@@ -1,0 +1,214 @@
+import { act, useEffect as mockUseEffect } from 'react';
+import { StyleSheet } from 'react-native';
+import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
+
+import LettersScreen from '../app/letters';
+import { LETTER_ORDER } from '../src/engine/session';
+import { currentProgress } from '../src/storage/currentProgress';
+import type { Progress } from '../src/types';
+
+let mockFocused: boolean;
+const mockNavigate = jest.fn();
+jest.mock('expo-router', () => ({
+  useIsFocused: () => mockFocused,
+  useFocusEffect: (effect: () => () => void) =>
+    mockUseEffect(() => (mockFocused ? effect() : undefined), [mockFocused, effect]),
+  useRouter: () => ({ navigate: mockNavigate, dismissTo: jest.fn() }),
+}));
+jest.mock('@shopify/react-native-skia', () => ({
+  Canvas: () => null,
+  Circle: () => null,
+  Group: () => null,
+  Path: () => null,
+}));
+jest.mock('../src/timo/BobbingTimo', () => ({ BobbingTimo: () => 'timo' }));
+jest.mock('../src/voice/canSay', () => ({ canSay: () => true }));
+jest.mock('../src/storage/currentProgress', () => ({ currentProgress: jest.fn() }));
+
+const DAY = 24 * 60 * 60 * 1000;
+let day: number;
+let now: number;
+let progress: Progress;
+let root: Root;
+
+/** As at the end of a lesson. */
+function finish(letter: string, misses = 0) {
+  const lastSeen = new Date(Date.UTC(2030, 0, 1) + day++ * DAY).toISOString();
+  progress.glyphs[letter] = { done: true, missesPerStroke: [misses], lastSeen };
+}
+async function render(focused = true) {
+  mockFocused = focused;
+  await act(async () => root.render(<LettersScreen />));
+}
+/** The first `count` letters are finished, and the map has been open for a while. */
+async function open(count: number, change = () => {}) {
+  LETTER_ORDER.slice(0, count).forEach((letter) => finish(letter));
+  change();
+  await render();
+  now += 1000;
+}
+/** The lesson covers the map, and then the child comes back. */
+async function playAndReturn(change = () => {}) {
+  await render(false);
+  change();
+  await render();
+  now += 1000;
+}
+
+const text = (node: TestInstance | string): string =>
+  typeof node === 'string' ? node : node.children.map(text).join('');
+const labelled = (label: string) =>
+  root.container.queryAll((n) => n.props.accessibilityLabel === label)[0];
+const style = (node: TestInstance) => StyleSheet.flatten(node.props.style);
+const tap = (label: string) => act(async () => labelled(label).props.onClick?.());
+
+const card = (world: string) => labelled(`Svijet ${world}`);
+/** The world with the dark card. */
+const shown = () =>
+  ['Raketa', 'Garaža', 'Šuma', 'Farma', 'Zmajevo brdo', 'Selo kapa', 'Blizanci'].filter(
+    (world) => style(card(world)).backgroundColor === '#12304A',
+  );
+const buttons = () =>
+  root.container
+    .queryAll((n) => /^(Slovo|Timo)/.test(n.props.accessibilityLabel ?? ''))
+    .map((n) => n.props.accessibilityLabel);
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  day = 0;
+  now = 10_000;
+  jest.spyOn(performance, 'now').mockImplementation(() => now);
+  progress = { version: 1, glyphs: {}, words: [], numbers: [], hand: 'right' };
+  jest.mocked(currentProgress).mockImplementation(async () => progress);
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  root = createRoot();
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  jest.restoreAllMocks();
+});
+
+const lesson = (glyph: string, rest?: string) => ({
+  pathname: '/lesson/[glyph]',
+  params: rest === undefined ? { glyph } : { glyph, rest },
+});
+
+test('with 9 finished letters T is played alone and the map returns to its world', async () => {
+  await open(9);
+  expect(shown()).toEqual(['Šuma']);
+
+  await tap('Svijet Raketa');
+  expect(shown()).toEqual(['Raketa']);
+  expect(buttons()).toEqual(['Slovo I', 'Slovo T', 'Slovo A', 'Slovo M', 'Slovo O']);
+  expect(text(root.container)).not.toContain('timo');
+
+  await tap('Slovo T');
+  expect(mockNavigate.mock.calls).toEqual([[lesson('T')]]);
+  await playAndReturn(() => finish('T'));
+  expect(shown()).toEqual(['Raketa']);
+
+  await tap('Svijet Šuma'); // the framed card goes back
+  expect(shown()).toEqual(['Šuma']);
+  await tap('Slovo N');
+  expect(mockNavigate).toHaveBeenLastCalledWith(lesson('N', 'I'));
+});
+
+test('the current world keeps its yellow frame, and only closed worlds are pale', async () => {
+  await open(9);
+  await tap('Svijet Garaža');
+  const frames = ['Raketa', 'Garaža', 'Šuma', 'Farma'].map((world) => {
+    const { borderWidth, borderColor, opacity } = style(card(world));
+    return [borderWidth, borderColor, opacity];
+  });
+  expect(frames).toEqual([
+    [undefined, undefined, undefined],
+    [undefined, undefined, undefined],
+    [5, '#FFC533', undefined],
+    [undefined, undefined, 0.6],
+  ]);
+});
+
+test('a closed world does nothing', async () => {
+  await open(9);
+  await tap('Svijet Farma');
+  expect(shown()).toEqual(['Šuma']);
+});
+
+test('a finished letter in the current world is played alone too', async () => {
+  await open(3);
+  await tap('Slovo T');
+  expect(mockNavigate).toHaveBeenLastCalledWith(lesson('T'));
+});
+
+test('a picked letter that moves the current world does not move the map', async () => {
+  await open(LETTER_ORDER.length, () => ['I', 'T', 'A', 'M'].forEach((id) => finish(id)));
+  expect(shown()).toEqual(['Raketa']); // O was seen longest ago, then E
+  await tap('Slovo O');
+  await playAndReturn(() => finish('O'));
+  expect(style(card('Garaža')).borderColor).toBe('#FFC533');
+  expect(shown()).toEqual(['Raketa']);
+});
+
+test('after a whole session the map shows the current world again', async () => {
+  await open(9);
+  await tap('Svijet Garaža');
+  await tap('Slovo U');
+  await playAndReturn(() => finish('U', 4)); // hard now, so its world is the current one
+  expect(shown()).toEqual(['Garaža']);
+  expect(style(card('Garaža')).borderColor).toBe('#FFC533');
+
+  await tap('Slovo U'); // yellow now: the whole session
+  expect(mockNavigate).toHaveBeenLastCalledWith(lesson('U', 'N'));
+  await playAndReturn(() => {
+    finish('U');
+    finish('N');
+  });
+  expect(shown()).toEqual(['Šuma']);
+});
+
+test('an earlier world shows only its finished letters', async () => {
+  await open(7, () => finish('T', 4));
+  expect(shown()).toEqual(['Raketa']);
+  await tap('Svijet Garaža');
+  expect(buttons()).toEqual(['Slovo E', 'Slovo U']);
+});
+
+test('with all letters finished Timo starts the session and the letter below him opens alone', async () => {
+  await open(LETTER_ORDER.length);
+  expect(buttons()).toEqual(['Slovo I', 'Timo', 'Slovo T', 'Slovo A', 'Slovo M', 'Slovo O']);
+  await tap('Slovo I');
+  expect(mockNavigate).toHaveBeenLastCalledWith(lesson('I'));
+  await playAndReturn();
+  await tap('Timo');
+  expect(mockNavigate).toHaveBeenLastCalledWith(lesson('I', 'T'));
+});
+
+test.each(['Slovo T', 'Timo', 'Čarobna riječ', 'Moje riječi', 'Slušaj i napiši'])(
+  'after a tap on %s the map takes no other tap until it is shown again',
+  async (first) => {
+    await open(LETTER_ORDER.length, () => {
+      progress.words.push('TATA');
+    });
+    const games = ['Čarobna riječ', 'Moje riječi', 'Slušaj i napiši'];
+    const others = ['Slovo A', 'Timo', ...games, 'Svijet Garaža'];
+    await tap(first);
+    for (const other of others) await tap(other);
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    expect(shown()).toEqual(['Raketa']);
+
+    await playAndReturn();
+    await tap('Slovo A');
+    expect(mockNavigate).toHaveBeenCalledTimes(2);
+  },
+);
+
+test('a late tap on the way back opens no letter and no world', async () => {
+  await open(9);
+  await tap('Svijet Raketa');
+  await playAndReturn();
+  now -= 600; // 400 ms after the return
+  await tap('Slovo T');
+  await tap('Svijet Šuma');
+  expect(mockNavigate).not.toHaveBeenCalled();
+  expect(shown()).toEqual(['Raketa']);
+});

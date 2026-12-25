@@ -33,6 +33,16 @@ Letters: Timo says the sound and a word ("M kao MAČKA!") and the letter turns i
 
 Numbers: see Numbers. A session is one new number and one review number.
 
+### The letters map
+
+- The yellow letter, or a tap on Timo, starts the whole session. A tap on a green letter plays only that letter, Gledaj to Sam, then back to the map.
+- The current world is the one of the first letter of the session. Its card always has a yellow frame. The card of the shown world is dark.
+- A tap on a world card shows that world, if it has a finished letter or is the current one. The other worlds are closed: pale, and a tap does nothing.
+- Any world but the current one shows only its finished letters, without Timo and a yellow letter. The dots count the shown world. The star and the game card stay.
+- After a tap that opens something, the map takes no other tap until it is shown again, except on the house. The numbers map does the same: `src/map/useLeaveFor.ts`.
+- After a picked letter the map shows the world it was picked in, also when the current world has changed. After a session, or from the start screen, it shows the current world.
+- A picked letter is saved like any other: its misses and date are new, and it stays finished. Stopped in the middle, nothing is saved. So it can become hard, or stop being hard, and the next session follows the rules below.
+
 ### What a session contains
 
 A glyph is hard if any entry in its `missesPerStroke` is 4 or more. The entries are always from the latest lesson, so one better lesson clears it.
@@ -57,6 +67,14 @@ Numbers follow the same rules, separately from letters and without a word. A num
 - A word left halfway starts again.
 - One private word can come from `content/private-word.json`, which git ignores. It comes after ATOM in the word list and has a general scene. Its ID is always `private`, also in the saved progress, so a changed word counts as made if the old one was. `metro.config.js` checks the file before every build; no message shows the word.
 
+### Moje riječi
+
+- The album of the finished words, `/words`. Its button is in the top right corner of the letters map as soon as one word is finished; the card of "Slušaj i napiši" is then to the left of it.
+- One card for each finished word, in the order of `content/words.ts`: its scene in colour, standing still, and the word. Unfinished words are not shown. The private word has a card only while its file is there.
+- 8 cards on a page. An arrow is there only if there is a page that way. No swiping.
+- A tap opens the word, to be written again as from the star. Dalje and the house then lead back to the same page of the album; from the star they lead to the map.
+- A picked word counts as the one made last, so the star brings it later.
+
 ### Slušaj i napiši
 
 - The card is on the letters map, beside the title, when 5 letters are finished and Timo can say at least three of them. Before that there is no card and no gap.
@@ -73,10 +91,10 @@ Numbers follow the same rules, separately from letters and without a word. A num
 | World | Letters | Example words |
 | --- | --- | --- |
 | 1 | I T A M O | MAMA, TATA, TIMO, ATOM |
-| 2 | E U S L | AUTO, STOL, SOL, METLA |
-| 3 | N V K J | SLON, LAV, AVION, KIT, VUK, VLAK, SOVA, JAJE |
+| 2 | E U S L | AUTO, MAMUT, SAT, LIST, STOL, SOL, METLA |
+| 3 | N V K J | SLON, LAV, AVION, KIT, VUK, VLAK, JAJE, SOVA |
 | 4 | R P D B | KRAVA, PAS, MEDO, RIBA, ROBOT, PATKA, BROD |
-| 5 | Z G C H F | ZEC, OVCA, ZMAJ, KRUH, CVIJET |
+| 5 | Z G C H F | GOL, ZEC, OVCA, ZMAJ, KRUH, CVIJET |
 | 6 | Č Ć Š Ž Đ | MAČAK, MIŠ, ŽABA, KUĆA, ĐAK |
 | 7 | LJ NJ DŽ | KONJ, DŽEP, LJULJAČKA |
 
@@ -137,7 +155,7 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, number, how-many, which-missing, machine, listen-write
+app/            screens: start, letters map, numbers map, lesson, word, words (the album), number, how-many, which-missing, machine, listen-write
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests

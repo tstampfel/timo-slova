@@ -1,5 +1,4 @@
 import { Canvas, Group, type SkSize } from '@shopify/react-native-skia';
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useDerivedValue, useSharedValue } from 'react-native-reanimated';
 
@@ -9,9 +8,10 @@ import { Timo } from '../timo/Timo';
 import type { Glyph, Point } from '../types';
 import { HOUSE, Icon } from '../ui/Icon';
 import { NextButton } from '../ui/NextButton';
+import { useClock } from '../ui/useClock';
+import { useLeaving } from '../ui/useLeaving';
 import { pictures } from './pictures';
 import { Backdrop, pictureFit, RewardPicture, SPILL } from './RewardDrawings';
-import { useClock } from './useClock';
 
 // Sizes and colours from docs/design/Nagrada.dc.html, on its 1280 x 800 screen.
 
@@ -43,12 +43,7 @@ export function RewardScreen({ glyph, ink, confetti, says, onAgain, onNext, onLe
     ms.set(0);
   };
 
-  // The screen may still be seen for a moment while it closes, but without confetti.
-  const [leaving, setLeaving] = useState(false);
-  const go = (away: () => void) => () => {
-    setLeaving(true);
-    away();
-  };
+  const { leaving, go } = useLeaving();
 
   const size = useSharedValue<SkSize>({ width: 0, height: 0 });
   const fit = useDerivedValue(() => pictureFit(size.get()));
