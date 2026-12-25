@@ -1,6 +1,7 @@
 import { useIsFocused, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { GameCard } from '../src/map/GameCard';
 import { numbersMap, ROWS } from '../src/map/numbersMap';
 import { NumberWheel } from '../src/map/NumberWheel';
 import { useMap } from '../src/map/useMap';
@@ -19,6 +20,10 @@ export default function NumbersScreen() {
   function open([value, ...rest]: number[]) {
     if (justOpened()) return;
     router.navigate({ pathname: '/number/[value]', params: { value, rest: rest.join() } });
+  }
+
+  function openHowMany() {
+    if (!justOpened()) router.navigate('/how-many');
   }
 
   return (
@@ -43,6 +48,10 @@ export default function NumbersScreen() {
                     onOpen={() => open(map.status(value) === 'next' ? map.session : [value])}
                   />
                 ))}
+                {/* The cards of the games stand beside 0, each only when its game is open. */}
+                {row.includes(0) && map.howMany && (
+                  <GameCard name="Koliko ih je?" onOpen={openHowMany} />
+                )}
               </View>
             ))}
           </View>
@@ -87,5 +96,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 12,
   },
-  row: { flexDirection: 'row', gap: 35 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 35 },
 });
