@@ -20,11 +20,18 @@ const BIG_SWING = 0.45; // of the depth of the drawn line: a smaller swing is on
 const SHORT_START = 40;
 const START_SHAPE = 0.5; // of its length: how far the corner may be off
 
+// A last part shorter than this, after a straight line at least that long, is checked by itself:
+// the hook of J.
+const SHORT_END = 40;
+const LONG_LINE = 50;
+const END_AREA = 1.5; // times the size of the hook: how much of the end is looked at
+const LEAST_HOOK = 0.5; // of the depth of the hook: a flatter end is not a hook
+
 /**
  * Compares one pen line with the one expected stroke.
  * `tolerance` is how far the pen may stray, in writing box units (the box is 100 wide).
  * It is the same for every stroke, so a letter that sits a little to the side stays right as a
- * whole. The shape of short strokes and short starts is then checked more closely.
+ * whole. The shape of short strokes, short starts and short ends is then checked more closely.
  */
 export function checkStroke(pen: Point[], stroke: Stroke, tolerance: number): StrokeResult {
   const path = pathToPoints(stroke.path);
@@ -46,7 +53,10 @@ export function checkStroke(pen: Point[], stroke: Stroke, tolerance: number): St
   }
   if (distance(drawn[0], expected[0]) > tolerance) return { ok: false, why: 'start' };
   if (longEnough && forward[last] <= tolerance) {
-    const why = short ? shortMistake(drawn, expected) : startMistake(resampleFinely(pen), path);
+    const fine = resampleFinely(pen);
+    const why = short
+      ? shortMistake(drawn, expected)
+      : (startMistake(fine, path) ?? endMistake(fine, path));
     return why ? { ok: false, why } : { ok: true };
   }
   // The pen followed the stroke correctly, but stopped before its end.
@@ -160,6 +170,28 @@ function startMistake(drawn: Point[], path: Point[]): 'shape' | null {
   const target = { x: drawn[0].x + end.x - start.x, y: drawn[0].y + end.y - start.y };
   const off = Math.min(...drawn.map((point) => distance(point, target)));
   return off > distance(start, end) * START_SHAPE ? 'shape' : null;
+}
+
+/** Finds a missing hook at the end, which the tolerance alone lets through. */
+function endMistake(drawn: Point[], path: Point[]): 'coverage' | null {
+  let bend = path.length - 1;
+  while (bend > 0 && distance(path[bend - 1], path[bend]) < LONG_LINE) bend--;
+  if (bend === 0 || bend === path.length - 1) return null;
+  if (lineLength(path.slice(bend)) >= SHORT_END) return null;
+
+  // Only the area around the end is compared, so a slanted or bowed line does not look like a hook.
+  const area = distance(path[bend], path[path.length - 1]) * END_AREA;
+  const [sides, right] = [drawn, resampleFinely(path)].map((line) => sidesOf(endOf(line, area)));
+  const side = Math.max(...right) > -Math.min(...right) ? 1 : -1;
+  const [depth, rightDepth] = [sides, right].map((all) => Math.max(...all.map((n) => n * side)));
+  return depth < rightDepth * LEAST_HOOK ? 'coverage' : null;
+}
+
+/** The last part of the line, from where it comes this close to its end for good. */
+function endOf(line: Point[], area: number): Point[] {
+  let from = line.length - 1;
+  while (from > 0 && distance(line[from], line[line.length - 1]) <= area) from--;
+  return line.slice(from);
 }
 
 /** True if the line turns by more than 45 degrees at this point. A curve turns far less. */
