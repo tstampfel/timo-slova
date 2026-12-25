@@ -76,11 +76,100 @@ export const flash: Move = {
   },
 };
 
-export const twitch = (x: number, y: number): Move => ({
+export const twitch = (x: number, y: number, amount = 0.35): Move => ({
   origin: { x, y },
   at: (ms) => {
     'worklet';
     const shake = pulse(ms, 1700, 600) * Math.sin(ms / 35);
-    return { transform: [{ scaleY: 1 + 0.35 * shake }] };
+    return { transform: [{ scaleY: 1 + amount * shake }] };
   },
 });
+
+/** Ahead for a moment, then down again in time for the next twitch. */
+export const lookDown: Move = {
+  at: (ms) => {
+    'worklet';
+    return { transform: [{ translateY: -7 * pulse(ms + 600, 1700, 1100) }] };
+  },
+};
+
+export const twinkle = (x: number, y: number): Move => ({
+  origin: { x, y },
+  at: (ms) => {
+    'worklet';
+    const dim = pulse(ms, 900, 900);
+    return { transform: [{ scale: 1 - 0.3 * dim }], opacity: 1 - 0.5 * dim };
+  },
+});
+
+export const swell = (x: number, y: number): Move => ({
+  origin: { x, y },
+  at: (ms) => {
+    'worklet';
+    return { transform: [{ scale: 1 + 0.2 * pulse(ms, 1200, 1200) }] };
+  },
+});
+
+/** Tilts to one side and the other. A higher `slowness` takes longer. */
+export const rock = (x: number, y: number, angle: number, slowness: number): Move => ({
+  origin: { x, y },
+  at: (ms) => {
+    'worklet';
+    return { transform: [{ rotate: angle * Math.sin(ms / slowness) }] };
+  },
+});
+
+export const turn = (x: number, y: number): Move => ({
+  origin: { x, y },
+  at: (ms) => {
+    'worklet';
+    return { transform: [{ rotate: ms / 4000 }] };
+  },
+});
+
+export const drift: Move = {
+  at: (ms) => {
+    'worklet';
+    return { transform: [{ translateX: 8 * Math.sin(ms / 900) }] };
+  },
+};
+
+/** To the right again and again, seen only on the way. */
+export const comeCloser: Move = {
+  at: (ms) => {
+    'worklet';
+    const t = (ms / 1300 + 0.5) % 1;
+    return { transform: [{ translateX: 18 * (t - 0.5) }], opacity: Math.sin(t * Math.PI) };
+  },
+};
+
+export const bounceAndTurn = (x: number, y: number): Move => ({
+  origin: { x, y },
+  at: (ms) => {
+    'worklet';
+    return {
+      transform: [{ translateY: -28 * Math.abs(Math.sin(ms / 320)) }, { rotate: ms / 900 }],
+    };
+  },
+});
+
+/** Rises, grows and fades, again and again. It waits for `delay` ms where it is drawn. */
+export const puff = (x: number, y: number, delay: number): Move => ({
+  origin: { x, y },
+  at: (ms) => {
+    'worklet';
+    const t = (Math.max(ms - delay, 0) % 2700) / 2700;
+    return {
+      transform: [{ translateX: 5 * Math.sin(t * 6) }, { translateY: -64 * t }, { scale: 1 + t }],
+      opacity: 1 - t * t,
+    };
+  },
+});
+
+/** Gone for a while, so that what is under it shows. */
+export const uncover: Move = {
+  at: (ms) => {
+    'worklet';
+    return { transform: [], opacity: 1 - Math.min(1.6 * pulse(ms, 3600, 2600), 1) };
+  },
+};

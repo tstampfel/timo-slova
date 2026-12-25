@@ -36,18 +36,35 @@ type PictureProps = Clock & { picture: Picture; ink: Point[][] };
 /** In the box of PICTURE. `ink` is what the child wrote, in writing box units. */
 export function RewardPicture({ picture, ink, ms, still }: PictureProps) {
   const { letter, behind, inFront = [] } = picture;
-  const grown = useDerivedValue(() => {
+  const size = useDerivedValue(() => {
     const t = Math.min(Math.max((ms.get() - GROW_AFTER_MS) / GROW_MS, 0), 1);
-    return [{ scale: still ? 1 : 1 - (1 - t) ** 3 }];
+    return still ? 1 : 1 - (1 - t) ** 3;
   });
+  const grown = useDerivedValue(() => [{ scale: size.get() }]);
+  // It widens as the picture grows, so at first the letter is alone.
+  const edgeWidth = useDerivedValue(() => (letter.edge?.width ?? 0) * size.get());
   const origin = { x: PICTURE.width / 2, y: PICTURE.height / 2 };
   const path = ink.map((line) => inkPath(line, letter)).join(' ');
+  const written = (
+    <>
+      {letter.edge && (
+        <Path path={path} {...round} strokeWidth={edgeWidth} color={letter.edge.color} />
+      )}
+      <Path path={path} {...round} strokeWidth={LETTER_WIDTH} color={LETTER_COLOR} />
+    </>
+  );
   return (
     <>
       <Group transform={grown} origin={origin}>
         <Parts parts={behind} ms={ms} />
       </Group>
-      <Path path={path} {...round} strokeWidth={LETTER_WIDTH} color={LETTER_COLOR} />
+      {letter.move ? (
+        <Moving move={letter.move} ms={ms}>
+          {written}
+        </Moving>
+      ) : (
+        written
+      )}
       <Group transform={grown} origin={origin}>
         <Parts parts={inFront} ms={ms} />
       </Group>
