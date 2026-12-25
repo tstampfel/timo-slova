@@ -7,7 +7,7 @@ import LessonRoute from '../app/lesson/[glyph]';
 import LettersScreen from '../app/letters';
 import { checkedGlyphs } from '../content/stroke-order';
 import type { LessonCanvas } from '../src/canvas/LessonCanvas';
-import { LETTER_ORDER } from '../src/engine/session';
+import { LETTER_WORLDS } from '../src/engine/session';
 import type * as CurrentProgress from '../src/storage/currentProgress';
 import { freshProgress, loadProgress, saveProgress } from '../src/storage/progress';
 import { pathToPoints } from '../src/strokes/path';
@@ -122,9 +122,9 @@ async function write() {
   }
 }
 
-/** As if these were confirmed in content/stroke-order.ts, for one test. */
-const confirm = (...ids: string[]) => checkedGlyphs.push(...ids);
-const checkedNow = [...checkedGlyphs];
+/** As if only these were in content/stroke-order.ts, for one test. */
+const onlyChecked = (ids: string[]) => checkedGlyphs.splice(0, checkedGlyphs.length, ...ids);
+const reallyChecked = [...checkedGlyphs];
 
 const saved = async () => (await loadProgress()).glyphs;
 
@@ -134,7 +134,7 @@ beforeEach(async () => {
   await AsyncStorage.clear();
 });
 afterEach(async () => {
-  checkedGlyphs.splice(0, checkedGlyphs.length, ...checkedNow);
+  onlyChecked(reallyChecked);
   await act(async () => root.unmount());
   jest.mocked(sayAll).mockImplementation(async () => {});
   jest.useRealTimers();
@@ -209,29 +209,32 @@ test('one session goes from M to A, and then the map offers O', async () => {
   expect(find('Slovo O')).toHaveLength(1);
 });
 
-test('after world 1 the map offers E, U, S and L in that order, and each can be played', async () => {
-  await openMap(['I', 'T', 'A', 'M', 'O']);
-  for (const id of ['E', 'U', 'S', 'L']) {
-    await press(`Slovo ${id}`);
-    expect(mockCanvas.glyph.id).toBe(id);
-    await write();
-    await press('Dalje');
-    await press('Natrag'); // skips the review letter
-    expect((await saved())[id].done).toBe(true);
-  }
-  expect(text(root.container)).toContain('9 od 30 slova');
-});
+test.each([2, 3, 4, 5, 6, 7])(
+  'the letters of world %i come in their order after the world before, and each can be played',
+  async (number) => {
+    const world = LETTER_WORLDS[number - 1];
+    const before = LETTER_WORLDS.slice(0, number - 1).flat();
+    await openMap(before);
+    for (const id of world) {
+      await press(`Slovo ${id}`);
+      expect(mockCanvas.glyph.id).toBe(id);
+      await write();
+      await press('Dalje');
+      await press('Natrag'); // skips the review letter
+      expect((await saved())[id].done).toBe(true);
+    }
+    expect(text(root.container)).toContain(`${before.length + world.length} od 30 slova`);
+  },
+);
 
-test('after world 2 the map offers N, V, K and C, and then only practice', async () => {
-  await openMap(['I', 'T', 'A', 'M', 'O', 'E', 'U', 'S', 'L']);
-  for (const id of ['N', 'V', 'K', 'C']) {
-    await press(`Slovo ${id}`);
-    expect(mockCanvas.glyph.id).toBe(id);
-    await write();
-    await press('Dalje');
-    await press('Natrag'); // skips the review letter
-    expect((await saved())[id].done).toBe(true);
-  }
+test('an unchecked J is passed over, and after the last checked letter there is only practice', async () => {
+  onlyChecked([...'ITAMOEUSLNVKC']);
+  await openMap([...'ITAMOEUSLNVK']);
+  expect(find('Slovo J')).toHaveLength(0);
+  await press('Slovo C');
+  await write();
+  await press('Dalje');
+  await press('Natrag'); // skips the review letter
   expect(text(root.container)).toContain('13 od 30 slova');
   expect(find('Slovo J')).toHaveLength(0);
   await press('Slovo I'); // Timo alone, above the letter seen longest ago
@@ -243,44 +246,6 @@ test('after world 2 the map offers N, V, K and C, and then only practice', async
   await press('Dalje');
   expect(isLesson()).toBe(false);
   expect(find('Slovo A')).toHaveLength(1);
-});
-
-test('once J is confirmed, the map offers it after K and it can be played', async () => {
-  confirm('J');
-  await openMap([...'ITAMOEUSLNVK']);
-  await press('Slovo J');
-  expect(mockCanvas.glyph.id).toBe('J');
-  await write();
-  await press('Dalje');
-  expect((await saved()).J.done).toBe(true);
-});
-
-test('once confirmed, Č, Ć, Š, Ž and Đ come after world 5 in that order, and each can be played', async () => {
-  confirm('Č', 'Ć', 'Š', 'Ž', 'Đ');
-  await openMap([...'ITAMOEUSLNVKJRPDBZGCHF']);
-  for (const id of ['Č', 'Ć', 'Š', 'Ž', 'Đ']) {
-    await press(`Slovo ${id}`);
-    expect(mockCanvas.glyph.id).toBe(id);
-    await write();
-    await press('Dalje');
-    await press('Natrag'); // skips the review letter
-    expect((await saved())[id].done).toBe(true);
-  }
-  expect(text(root.container)).toContain('27 od 30 slova');
-});
-
-test('once confirmed, LJ, NJ and DŽ come after world 6 in that order, and each can be played', async () => {
-  confirm('LJ', 'NJ', 'DŽ');
-  await openMap(LETTER_ORDER.slice(0, 27));
-  for (const id of ['LJ', 'NJ', 'DŽ']) {
-    await press(`Slovo ${id}`);
-    expect(mockCanvas.glyph.id).toBe(id);
-    await write();
-    await press('Dalje');
-    await press('Natrag'); // skips the review letter
-    expect((await saved())[id].done).toBe(true);
-  }
-  expect(text(root.container)).toContain('30 od 30 slova');
 });
 
 test('the letter that completes a world gets the big confetti, once, and all others the small one', async () => {

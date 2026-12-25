@@ -27,21 +27,17 @@ test.each(letters)('the word line of $id is about its own word', ({ id, words })
   expect(voiceLines[wordLine(words[0])]?.text).toBe(`${id} kao ${words[0]}!`);
 });
 
-test('every checked stroke order belongs to a letter or digit', () => {
+test('all 30 letters and 10 digits have a checked stroke order, and nothing else does', () => {
   const ids = glyphs.map(({ id }) => id);
-  expect(Object.keys(strokeOrderSources).filter((id) => !ids.includes(id))).toEqual([]);
+  expect(ids).toHaveLength(40);
+  expect(Object.keys(strokeOrderSources).sort()).toEqual(ids.sort());
 });
 
-// Never fails: it is a list of what is left to do. An entry goes away when it is in stroke-order.ts
-// or its picture is drawn.
+// Never fails: it is a list of what is left to do. An entry goes away when its picture is
+// drawn.
 // Jest hides it from AI agents in a full run: they run `npx jest content/complete.test.ts`.
 test('lists what is still a placeholder', () => {
-  const strokeOrder = [...LETTER_ORDER, ...digits.map(({ id }) => id)].filter(
-    (id) => !(id in strokeOrderSources),
-  );
   const picture = LETTER_ORDER.filter((id) => !(id in pictures));
-  const show = (ids: string[]) => ids.join(' ') || 'nothing';
   console.log(`Still a placeholder
-  stroke order: ${show(strokeOrder)}
-  picture: ${show(picture)}`);
+  picture: ${picture.join(' ') || 'nothing'}`);
 });
