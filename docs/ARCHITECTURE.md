@@ -329,7 +329,7 @@ Lines without a recording are spoken by the tablet (`expo-speech`):
 - Only voices ending in `-local` are used. Others, such as `hr-HR-language`, may go online. Without an offline Croatian voice Timo stays silent.
 - Recordings are played as they are. The app never adds effects.
 - The tablet never says a letter name. For a vowel it reads the long form ("Aaa", "Eee", "Iii", "Ooo", "Uuu"), as the owner decided: a single letter is too short.
-- The sentence of a letter has two short pauses, the same for vowels and consonants: "O ... kao ... oko!". The parts are said one by one, as one line. `PAUSES` in `src/voice/index.ts` sets their length for all letters, or switches to commas in the text. The screen shows the sentence without them.
+- The sentence of a letter has two short pauses, the same for vowels and consonants: "O ... kao ... oko!". The parts are said one by one, as one line. `PAUSE_MS` in `src/voice/index.ts` sets their length for all letters. The screen shows the sentence without them.
 - Bare consonants are silent until there is a recording in `assets/voice/`; until then the child hears only the word ("Torta!"). With the recording the child hears it and then "kao torta!" by the tablet voice, as one sentence. If the recording fails, only the word is said. On the tablet every spelling the owner tried came out as a letter name ("te", "el"), and a wrong sound is worse than none.
 
 A button that goes on after Timo's words comes when he has said them, or after 3 seconds without speech, so a missing voice never stops the child. See `src/voice/afterSpeech.ts`. If the tablet voice does not report its end, a line, or a part of it, ends when the voice has gone quiet.

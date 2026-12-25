@@ -7,7 +7,7 @@ export const PITCH = 1;
 const FAVOURITES = ['hr-hr-x-hra-local', 'hr-hr-x-hrb-local'];
 
 /** The app is offline. Voices that do not end in '-local' may send the text online. */
-export const isOffline = (identifier: string) => identifier.endsWith('-local');
+const isOffline = (identifier: string) => identifier.endsWith('-local');
 
 /** The voice Timo speaks with. Undefined without an offline Croatian voice: then he is silent. */
 export function chooseVoice(voices: Pick<Voice, 'identifier' | 'language'>[]): string | undefined {

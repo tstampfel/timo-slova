@@ -13,14 +13,9 @@ const STILL_PLAYING_MS = 250;
 // How often to ask whether the tablet voice has gone quiet, for a voice that never reports its end.
 const QUIET_CHECK_MS = 100;
 
-// The two pauses in the sentence of a letter: "O" ... "kao" ... "oko!". Either the silence between
-// separate parts, in milliseconds, or 'commas': the tablet voice reads "O, kao, oko!" in one go. It
+// Each of the two pauses in the sentence of a letter: "O" ... "kao" ... "oko!". The tablet voice
 // needs a moment to start each part, so what is heard is longer than the number here.
-export type Pauses = number | 'commas';
-export const SHORT_PAUSE = 50;
-export const LONG_PAUSE = 200;
-// The one place that decides for all letters. To be judged by ear on the try-out screen.
-const PAUSES: Pauses = SHORT_PAUSE;
+const PAUSE_MS = 50;
 
 let player: AudioPlayer | undefined; // one per recording, so a late end belongs to its own line
 let current = 0; // goes up with every say() and stop(), so an older line knows it was replaced
@@ -48,9 +43,9 @@ function stopRecording() {
 
 /**
  * Says a line and stops the one before it. Resolves when the line is over: said, stopped, or not
- * possible to say. Never rejects. Only the try-out screen passes its own pauses.
+ * possible to say. Never rejects.
  */
-export async function say(id: string, pauses: Pauses = PAUSES): Promise<void> {
+export async function say(id: string): Promise<void> {
   stop();
   const line = current;
   const own = recordings.get(id);
@@ -59,8 +54,7 @@ export async function say(id: string, pauses: Pauses = PAUSES): Promise<void> {
   if (!text) return console.warn(`Unknown voice line: ${id}`);
   if (text.recordedOnly) return;
 
-  const gap = pauses === 'commas' ? SHORT_PAUSE : pauses;
-  const pause = () => part(id, async (end) => void setTimeout(end, gap));
+  const pause = () => part(id, async (end) => void setTimeout(end, PAUSE_MS));
   let words = text.spoken ?? text.text;
 
   const { withSound } = text;
@@ -79,9 +73,7 @@ export async function say(id: string, pauses: Pauses = PAUSES): Promise<void> {
     stopRecording(); // from here isSpeaking() asks the tablet voice
   }
 
-  const parts = splitAtKao(words);
-  const spoken = pauses === 'commas' ? [parts.join(', ')] : parts;
-  for (const [i, next] of spoken.entries()) {
+  for (const [i, next] of splitAtKao(words).entries()) {
     if (i > 0) await pause();
     if (line !== current) return;
     await part(id, (end) => speak(next, text.rate, end));
