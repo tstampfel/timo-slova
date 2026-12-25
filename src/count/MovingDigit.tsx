@@ -7,7 +7,7 @@ import { inkPath } from '../reward/RewardDrawings';
 import type { Point } from '../types';
 
 const UNITS = { x: 0, y: 0, width: 100, height: 100 };
-const INK_WIDTH = { card: 6.8, row: 12 }; // in units; thicker when small, like the numbers beside it
+const INK_WIDTH = { card: 6.8, row: 12 }; // in units; thicker when small, so it stays easy to see
 const WAIT_MS = 200; // the child sees the finished digit on the card first
 
 /** Where units 0-100 are on the screen. */

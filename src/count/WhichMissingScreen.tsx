@@ -46,7 +46,7 @@ const numberRow = ({ value, task, phase, lit }: Round) => (
   />
 );
 
-const DIGIT_SIDE = 74; // in the row, as high as the numbers beside it
+const DIGIT_SIDE = 74; // larger than the numbers beside it, so it looks like the writing of the child
 
 /** The writing square of the card. */
 export function onCard(cardTop: number, screenHeight: number): Square {
