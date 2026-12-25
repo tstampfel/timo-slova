@@ -706,8 +706,7 @@ describe('a tablet voice that never reports its end', () => {
     voice.say('word-oko');
     await wait(300);
     voice.stop();
-    await wait(200);
-    jest.mocked(Speech.isSpeakingAsync).mockClear();
+    jest.mocked(Speech.isSpeakingAsync).mockClear(); // not even the check it was waiting for
     await wait(10_000);
     expect(Speech.isSpeakingAsync).not.toHaveBeenCalled();
     expect(heard()).toEqual(['speak O']);
