@@ -145,3 +145,18 @@ test('each letter has its own place', () => {
   }
   expect(state.written).toHaveLength(2);
 });
+
+test.each(words)('$id can be written with each letter at its own place and size', (word) => {
+  let state = startWord(word, letters);
+  word.glyphs.forEach((_, i) => {
+    const [dx, size] = i % 2 ? [-20, 0.8] : [20, 1.1];
+    const at = (n: number) => 50 + (n - 50) * size;
+    const drawn = state.scene.glyph.strokes.map(({ path }) =>
+      pathToPoints(path).map(({ x, y }) => ({ x: at(x) + dx, y: at(y) })),
+    );
+    state = drawn.reduce((now, line) => after(now, { type: 'line', line }), state);
+    expect(state.written[i]).toEqual(drawn); // no miss, and the ink stays where it was written
+    state = after(state, pauseOver);
+  });
+  expect(isOver(state)).toBe(true);
+});
