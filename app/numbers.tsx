@@ -2,6 +2,7 @@ import { useIsFocused, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { GameCard } from '../src/map/GameCard';
+import { MachineCard } from '../src/map/MachineCard';
 import { numbersMap, ROWS } from '../src/map/numbersMap';
 import { NumberWheel } from '../src/map/NumberWheel';
 import { useMap } from '../src/map/useMap';
@@ -24,6 +25,10 @@ export default function NumbersScreen() {
 
   function openHowMany() {
     if (!justOpened()) router.navigate('/how-many');
+  }
+
+  function openMachine() {
+    if (!justOpened()) router.navigate('/machine');
   }
 
   return (
@@ -58,6 +63,7 @@ export default function NumbersScreen() {
                 {row.includes(0) && map.howMany && (
                   <GameCard name="Koliko ih je?" onOpen={openHowMany} />
                 )}
+                {row.includes(0) && map.machine && <MachineCard onOpen={openMachine} />}
               </View>
             ))}
           </View>

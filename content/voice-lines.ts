@@ -302,4 +302,10 @@ export const voiceLines: Record<string, VoiceLine> = {
   'how-many-7': { text: 'Sedam! Bravo!' },
   'how-many-8': { text: 'Osam! Bravo!' },
   'how-many-9': { text: 'Devet! Bravo!' },
+
+  // Timo's machine
+  'machine-start': { text: 'Stavi deset kotačića!' },
+  'machine-button': { text: 'Pritisni gumb!' },
+  'machine-fly': { text: 'Polijećemo!' },
+  'machine-landed': { text: 'Juhu! Bravo!' },
 };
