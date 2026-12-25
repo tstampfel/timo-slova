@@ -48,7 +48,7 @@ Numbers follow the same rules, separately from letters and without a word. A num
 
 ### A magic word
 
-- The child writes the whole word, letter by letter, with the same card and checker as in Sam. The dot and the arrow come only after a miss. Misses do not change the progress of the letters.
+- The child writes the whole word, letter by letter, with the same card and checker as in Sam. The help after a miss is that of Sam too: see Writing alone. Misses do not change the progress of the letters.
 - The speaker says the word to write again. It does nothing while Timo speaks, and changes nothing on the card.
 - Until the word is finished its scene is pale and still. After each letter Timo says its sound and its small card pops.
 - Then the word is sounded out on large cards: each letter with its sound (its card pops and turns yellow), then the whole word with all cards. The cards follow the sounds; a missing sound still lights its card for 0.6 seconds. See `src/word/useSounding.ts`.
@@ -64,8 +64,8 @@ Numbers follow the same rules, separately from letters and without a word. A num
 - Three rounds with three different finished letters, hard ones first, then back to the map.
 - Timo says "Slušaj i napiši!" and the sound. The bubble shows only the sentence, never the letter or its sound. A tap on Timo plays the sound again; while he speaks it does nothing.
 - The card takes ink only when the sentence and the sound are over, or after 3 seconds without speech, so nobody can miss a letter that was not heard. After that it stays open, also while the sound is said again.
-- The child writes on an empty card, without the dot and arrow. The start and the size are free, and the help after a miss is where the child wrote: see Writing alone. Right: the sentence of the letter, "O kao OKO!", and Dalje.
-- After any miss the dot and arrow appear and stay until the letter is written. After 2 misses on one line Timo also draws it once. After 4 they draw it together, and it counts as written.
+- The child writes on an empty card, without the dot and arrow. The place, the size and the direction are free: see Writing alone. Right: the sentence of the letter, "O kao OKO!", and Dalje.
+- The help after a miss is that of Writing alone.
 - No confetti and no reward screen. Only that it was played is saved, as in the number games: see Numbers. They share the screen, `src/count/GameScreen.tsx`.
 
 ## Letter order
@@ -100,8 +100,7 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 - The card is on the numbers map, beside 0, when 1-5 are done. Before that there is no card and no gap.
 - Three rounds with three different finished numbers from 1 to 9, then back to the map. 10 is left out: it needs two digits on the card.
 - The board shows the cogs. The child writes the digit without the dot and arrow. Right: "Tri! Bravo!" and Dalje.
-- After any miss Timo counts the cogs aloud and one lights up per number. Each number takes at least 0.7 seconds, also when it cannot be heard, and at most 2. Then the dot and arrow appear and stay until the digit is written.
-- After 2 misses on one line Timo also draws it once. After 4 they draw it together, and it counts as written.
+- After any miss Timo counts the cogs aloud and one lights up per number. Each number takes at least 0.7 seconds, also when it cannot be heard, and at most 2. Then comes the help of Writing alone.
 - Only that it was played is saved, in `Progress.games`. The misses and `lastSeen` of the digits stay as they were.
 
 ### Koji nedostaje?
@@ -110,8 +109,8 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 - A row of five numbers from 0 to 9 with one missing, always one of the middle three. No 10 for now.
 - Three rounds with three different numbers missing, in three different places, then back to the map.
 - The child writes the digit without the dot and arrow. It moves into the gap, Timo reads the row and each number lights up as he says it. Then "Pet! Bravo!" and Dalje.
-- After any miss Timo reads the row up to the gap and stops. Then the dot and arrow appear.
-- The rest is as in "Koliko ih je?": the time for each number, the help after 2 and 4 misses, and what is saved. Neither game has confetti.
+- After any miss Timo reads the row up to the gap and stops. Then comes the help of Writing alone.
+- The rest is as in "Koliko ih je?": the time for each number and what is saved. Neither game has confetti.
 
 ### Timo's machine
 
@@ -202,7 +201,7 @@ export type Reaction = {
   mood: Mood;
   say?: string[];                     // voice line IDs, played in order
   effect?: 'sparks' | 'comeAlive';
-  replayStroke?: boolean;             // after 2 misses
+  replayStroke?: boolean;             // after 2 misses, or 3 when writing alone
   drawTogether?: boolean;             // after 4 misses, then the lesson moves on
 };
 
@@ -230,25 +229,57 @@ In `say`, the reserved ID `glyph-sound` stands for the sound of the current glyp
 
 - Resample the pen line to 32 evenly spaced points and compare with the expected stroke.
 - Check start, direction, shape and coverage. Order is implicit: only the next stroke is expected.
-- Writing alone (Sam, magic words, games), the start and the size are free: see below.
-- After 2 misses Timo shows the stroke again. After 4 they draw it together and move on; the glyph is then hard: see "What a session contains".
+- Writing alone (Sam, magic words, games) has its own rules: see below.
+- In Prati and Pomozi, after 2 misses Timo shows the stroke again. After 4 they draw it together and move on; the glyph is then hard: see "What a session contains".
 - One pointer draws. While a pen is in use, touches are ignored. A short lift mid-stroke is joined.
 
 ### Writing alone
 
-Without the dot, in Sam, the magic words and the games, the result should look like the letter: it does not matter exactly where it starts or how big it is. The number, order and direction of the strokes stay. Prati and Pomozi compare with the fixed place on the lines. See `src/strokes/free.ts`.
+Without the dot, in Sam, the magic words and the games, the result should look like the letter. Where it is, how big it is and which way each line runs do not matter. The order of the lines stays. Prati and Pomozi compare with the fixed place on the lines. See `src/strokes/free.ts`.
 
-- The first stroke of a glyph is moved and scaled back to the model, box to box, and then checked by the rules above. It is moved by the middle of the box. The size is the longer side of the drawn box / the longer side of the model box.
-- A size below 0.6 or above 1.4, or a middle more than 40 units away, is a miss.
+**Place and size**
+
+- The first line is moved and scaled back to the model, box to box, and then checked by the rules above. It is moved by the middle of the box. The size is the longer side of the drawn box / the longer side of the model box, and must be 0.6 to 1.4.
+- It may be anywhere, if the whole letter is on the card there. The letter may stick out by up to 10 units on each side. The card is the smallest one, 808 x 648.
+- A good line where the letter does not fit is not a miss: the line goes away, Timo says "Skoro! Probaj još jednom.", and nothing is counted.
 - A box that is too thin is a miss: at the size of the model, its shorter side is less than half of the model's and more than the tolerance too small. So an L needs about half of its foot.
-- A closed stroke (O, 0, 8) may start anywhere: the model is turned to begin at its point nearest to the pen. Where the 8 crosses itself the child may go on along either part. The direction still counts.
-- What is right at the normal place is never refused, as in Prati and Pomozi.
-- The first stroke finds up to three places (`Place`, a move and a size) where the letter may be: the one of its own box; the same middle in the normal size, because a child often makes one line too short or too long; and the normal place. The last two count only if the first stroke fits them too.
-- Every other stroke is good if it fits any of these places, each stroke by itself. Each letter of a word and each digit has its own places.
-- The other strokes and their dots must lie on the card, so a place is made smaller and moved back until they do. If the first stroke no longer fits there, it is a miss.
-- The dot, the arrow, the replay and "draw together" are at the place that the last good stroke fitted. After a miss on the first stroke they are at the normal place, but the check stays free. A first stroke drawn together sets the normal place.
+- A closed stroke (O, 0, 8) may start anywhere: the model is turned to begin at its point nearest to the pen. Where the 8 crosses itself the child may go on along either part.
+- The first line finds up to three places (`Place`, a move and a size) where the letter may be: the one of its own box; the same middle in the normal size, because a child often makes one line too short or too long; and the normal place. The last two count only if the first line fits them too, so the normal place is never more than 40 units away. What is right at the normal place is never refused.
+- Every later line is good if it fits any of these places, each line by itself. Each letter of a word and each digit has its own places.
+
+**Direction and lines in one go**
+
+- Each line is checked as drawn, and then from its end to its start.
+- One line may cover the expected stroke and the ones after it, if their ends touch (a gap of up to 10 units): V, N, M, 4, 5, P, D and B, or a part, such as the legs of A. Each part may run in either direction. The joined path is made from the letter data and checked like any other. All covered strokes are done.
+- Where two strokes meet the pen must turn at least three quarters as sharply as the model, measured over 20 units before and after. Without this an O passes for a D and an S for a 5. A D with very round corners is refused too, but its lines one by one are fine.
+- The ink keeps one line for every stroke. After a line that covers more there are empty ones, so a mark still finds its own place in the reward picture.
+
+**Help**
+
+The misses are counted for each line, and a good line sets them back to 0. A touch smaller than 5 units is ignored.
+
+| Miss | Help |
+| --- | --- |
+| 1st | "Skoro! Probaj još jednom.", no dot and no arrow |
+| 2nd | The dot and the arrow, "Kreni od žute točke!" |
+| 3rd | Timo also shows the line |
+| 4th | They draw it together, and it counts as written |
+
+- In the games Timo first counts the cogs or reads the row, after every miss.
+- The dot, the arrow, the replay and "draw together" are at the place that the last good line fitted. The strokes after the first one and their dots must be seen there, so the help is moved back onto the card, and made smaller if needed (`helpPlace`). The child may follow it or write on where the letter really is: both are right.
+- Before the first good line the help is at the normal place, but the check stays free. A first line drawn together sets the normal place.
+- For a hard letter the 1st miss of a line does not count: 2 and 3 misses are saved as 1 and 2. A line drawn together is saved as 4, so it makes the letter hard.
+
+**The ink**
+
 - The ink of the child is never moved or straightened. Where it is shown again, ink that would be cut off is made smaller as a whole: in the reward picture (`shrinkOf`), on the small cards of a word (`LetterCard`) and as the finished 1 beside the 0 of a 10 (`leftOf`). In "Koji nedostaje?" the digit lands in the middle of its gap, wherever it was written on the card, and gets smaller only if it is too big for the gap (`inGap`).
-- Known and accepted: a slanted I passes, up to about 20 degrees, as before. A J passes for an I too, because its box is thinner than that of a slanted I.
+
+**Known and accepted**
+
+- A slanted I passes, up to about 20 degrees. A J passes for an I too, because its box is thinner than that of a slanted I.
+- A D in one go passes for an O, and a 5 in one go for an S. The corners are checked only where strokes are joined.
+- A P in one go is also the first two lines of a B or an R: then the other lines are still missing. The first three lines of an M can pass for an N.
+- A U in one go is refused: its two strokes do not touch.
 
 ## Voice
 

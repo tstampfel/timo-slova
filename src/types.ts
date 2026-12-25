@@ -39,7 +39,7 @@ export type Reaction = {
   mood: Mood;
   say?: string[]; // voice line IDs, played in order
   effect?: 'sparks' | 'comeAlive';
-  replayStroke?: boolean; // after 2 misses
+  replayStroke?: boolean; // after 2 misses, or 3 when writing alone
   drawTogether?: boolean; // after 4 misses, then the lesson moves on
 };
 
