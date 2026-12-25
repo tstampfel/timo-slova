@@ -1,4 +1,4 @@
-import { Canvas, Group, Path } from '@shopify/react-native-skia';
+import { Group, Path } from '@shopify/react-native-skia';
 import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, {
@@ -11,6 +11,7 @@ import Animated, {
 
 import { inkPath } from '../reward/RewardDrawings';
 import type { Glyph, Point } from '../types';
+import { StillCanvas } from '../ui/StillCanvas';
 
 const LOOKS = {
   white: { card: '#FFFFFF', ink: '#1F8A6D' },
@@ -44,7 +45,7 @@ export function LetterCard({ glyph, ink, look, size, framed, popped }: Props) {
   const shape = { width: size, height: size, borderRadius: size / 4, backgroundColor: card };
   return (
     <Animated.View style={[shape, framed && styles.framed, pop]}>
-      <Canvas style={{ width: size, height: size }} pointerEvents="none">
+      <StillCanvas style={{ width: size, height: size }} pointerEvents="none">
         {ink ? (
           <Path
             path={ink.map((one) => inkPath(one, box)).join(' ')}
@@ -61,7 +62,7 @@ export function LetterCard({ glyph, ink, look, size, framed, popped }: Props) {
             ))}
           </Group>
         )}
-      </Canvas>
+      </StillCanvas>
     </Animated.View>
   );
 }
