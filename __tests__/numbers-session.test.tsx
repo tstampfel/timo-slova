@@ -30,7 +30,9 @@ jest.mock('../src/count/Pegboard', () => ({
   },
 }));
 jest.mock('../src/count/NumberCard', () => ({ NumberCard: () => null }));
-jest.mock('../src/reward/SparkBurst', () => ({ SparkBurst: () => 'sparks' }));
+jest.mock('../src/confetti/Confetti', () => ({
+  Confetti: ({ size }: { size: string }) => `confetti ${size}`,
+}));
 jest.mock('../src/timo/Timo', () => ({ Timo: () => null }));
 jest.mock('../src/reward/RewardDrawings', () => ({}));
 jest.mock('../src/voice', () => ({
@@ -164,7 +166,7 @@ test.each([1, 2, 3, 4, 5])('%i goes from the map to saved progress', async (valu
   expect(mockCanvas.glyph.id).toBe(String(value));
   expect(mockCanvas.lesson.step).toBe('watch');
   await write();
-  expect(text(root.container)).toContain('sparks');
+  expect(text(root.container)).not.toContain('confetti');
   expect(said().at(-1)).toEqual([`number-${value}`, 'letter-done']);
   expect((await loadProgress()).numbers).not.toContain(value); // written, but not counted
 
@@ -172,6 +174,7 @@ test.each([1, 2, 3, 4, 5])('%i goes from the map to saved progress', async (valu
   expect(said().at(-1)).toEqual([`count-${value}`]);
   await count(value);
   expect(said().at(-1)).toEqual([`number-${value}`, 'bravo']);
+  expect(text(root.container)).toContain(value === 5 ? 'confetti big' : 'confetti small');
   expect((await loadProgress()).numbers).toContain(value);
 });
 
@@ -184,7 +187,7 @@ test('after a written digit "Dalje" comes only when Timo has finished', async ()
   await openMap([]);
   await press('Broj 1');
   await write();
-  expect(text(root.container)).toContain('sparks');
+  expect(text(root.container)).not.toContain('confetti');
   expect(said().at(-1)).toEqual(['number-1', 'letter-done']);
   expect(find('Dalje')).toHaveLength(0);
   await act(async () => praiseOver());

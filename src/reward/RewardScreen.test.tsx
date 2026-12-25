@@ -14,10 +14,12 @@ jest.mock('./RewardDrawings', () => ({
   RewardPicture: () => mockDrawn('picture'),
   SPILL: 0,
 }));
+let mockHidden: boolean;
 const mockOpened = jest.fn();
 const mockClosed = jest.fn();
 jest.mock('../confetti/Confetti', () => ({
-  Confetti: ({ size }: { size: string }) => {
+  Confetti: ({ size, hidden }: { size: string; hidden: boolean }) => {
+    mockHidden = hidden;
     mockUseEffect(() => {
       mockOpened(size);
       return mockClosed;
@@ -204,16 +206,24 @@ test('the confetti does not start again when Timo speaks or the picture is tappe
 test.each([
   ['Dalje', onNext],
   ['Natrag', onLeave],
-])('%s ends the confetti and leaves at once', async (name, leave) => {
-  await show(glyph('I', 'IGLU'));
-  const [button] = root.container.queryAll(
-    (n) =>
-      n.props.accessibilityRole === 'button' && (n.props.accessibilityLabel ?? text(n)) === name,
-  );
-  await act(async () => button.props.onClick());
-  expect(leave).toHaveBeenCalledTimes(1);
-  expect(mockClosed).toHaveBeenCalledTimes(1);
-});
+])(
+  '%s hides the confetti and leaves at once, and it is gone with the screen',
+  async (name, leave) => {
+    await show(glyph('I', 'IGLU'));
+    const [button] = root.container.queryAll(
+      (n) =>
+        n.props.accessibilityRole === 'button' && (n.props.accessibilityLabel ?? text(n)) === name,
+    );
+    expect(mockHidden).toBe(false);
+    await act(async () => button.props.onClick());
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(mockHidden).toBe(true);
+    expect(mockClosed).not.toHaveBeenCalled(); // removed now, Android would draw it in front
+    await act(async () => root.unmount());
+    expect(mockClosed).toHaveBeenCalledTimes(1);
+    root = createRoot(); // for afterEach
+  },
+);
 
 test('closing the screen ends the confetti', async () => {
   await show(glyph('I', 'IGLU'));

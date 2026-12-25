@@ -24,13 +24,9 @@ export type Piece = {
   time: number; // ms from its start to its end
 };
 
-/** How far the still stars are left and right of the middle, in turns. */
-const STARS_AT: [number, number] = [300, 350];
-
-/** 'still' is for reduced motion: stars that stay where they are, `starsAt` from the middle. */
-export function pieces(size: ConfettiSize | 'still', around: Point, starsAt = STARS_AT): Piece[] {
-  if (size === 'still')
-    return Array.from({ length: STILL_STARS }, (_, i) => still(i, around, starsAt));
+/** 'still' is for reduced motion: stars that stay where they are, in `places` if there are any. */
+export function pieces(size: ConfettiSize | 'still', around: Point, places?: Point[]): Piece[] {
+  if (size === 'still') return (places ?? besidePicture(around)).map(still);
   if (size === 'big') return Array.from({ length: BIG }, (_, i) => big(i));
   return Array.from({ length: SMALL }, (_, i) => small(i, around));
 }
@@ -61,16 +57,22 @@ function big(i: number): Piece {
 }
 
 /** Half of them left of the picture and half right of it. */
-function still(i: number, around: Point, starsAt: [number, number]): Piece {
-  const row = Math.floor(i / 2);
-  const side = i % 2 ? 1 : -1;
+function besidePicture(around: Point): Point[] {
+  return Array.from({ length: STILL_STARS }, (_, i) => {
+    const row = Math.floor(i / 2);
+    const side = i % 2 ? 1 : -1;
+    return {
+      x: around.x + side * (row % 2 ? 350 : 300),
+      y: around.y - 185 + row * 130,
+    };
+  });
+}
+
+function still(from: Point, i: number): Piece {
   return {
     ...look(i),
     shape: 'star',
-    from: {
-      x: around.x + side * starsAt[row % 2],
-      y: around.y - 185 + row * 130,
-    },
+    from,
     burst: { x: 0, y: 0 },
     fall: 0,
     delay: 0,

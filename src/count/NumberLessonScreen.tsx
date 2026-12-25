@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { digits } from '../../content/numbers';
+import { useConfetti } from '../confetti/useConfetti';
 import { LessonScreen } from '../lesson/LessonScreen';
 import type { NumberLesson, Point } from '../types';
 import { CountingScreen } from './CountingScreen';
@@ -15,12 +16,15 @@ type Props = {
 /** Writes the digits of a number, then counts it. Mount it anew (with a key) for another number. */
 export function NumberLessonScreen({ number, onNext, onHome }: Props) {
   const { value, glyphs } = number;
+  const confetti = useConfetti(useMemo(() => ({ kind: 'number', value }), [value]));
   const [written, setWritten] = useState(0);
   const [before, setBefore] = useState<Point[][]>();
 
   const digit = (at: number) => digits.find(({ id }) => id === glyphs[at]);
   const glyph = digit(written);
-  if (!glyph) return <CountingScreen value={value} onNext={onNext} onHome={onHome} />;
+  if (!glyph) {
+    return <CountingScreen value={value} confetti={confetti} onNext={onNext} onHome={onHome} />;
+  }
 
   function goOn(ink: Point[][]) {
     const next = digit(written + 1);

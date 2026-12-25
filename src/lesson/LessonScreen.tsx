@@ -9,7 +9,6 @@ import { voiceLines } from '../../content/voice-lines';
 import { LessonCanvas } from '../canvas/LessonCanvas';
 import { useConfetti } from '../confetti/useConfetti';
 import { RewardScreen } from '../reward/RewardScreen';
-import { SparkBurst } from '../reward/SparkBurst';
 import { Timo } from '../timo/Timo';
 import type { Glyph, Point, Step } from '../types';
 import { HOUSE, Icon } from '../ui/Icon';
@@ -27,8 +26,6 @@ const STEPS: [Step, string][] = [
   ['help', 'Pomozi'],
   ['alone', 'Sam'],
 ];
-
-const CARD_MIDDLE = { x: 844, y: 420 };
 
 type LessonScreenProps = LessonOptions & {
   glyph: Glyph;
@@ -106,8 +103,6 @@ export function LessonScreen({ glyph, before, onNext, ...options }: LessonScreen
         penAt={penAt}
         style={[styles.card, { bottom }]}
       />
-      {/* A digit has no word, so no reward picture, only the sparks. */}
-      {lesson.done && !busy && <SparkBurst from={CARD_MIDDLE} />}
       {lesson.done && !busy && allSaid && (
         <NextButton onPress={goOn} style={[styles.next, { bottom: bottom + 28 }]} />
       )}
