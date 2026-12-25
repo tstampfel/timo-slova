@@ -47,7 +47,7 @@ export function nextWordState(state: WordState, event: SceneEvent): WordState {
 }
 
 function startLetter(glyph: Glyph, say: string[]): Scene {
-  const lesson = { ...startLesson(glyph), step: 'alone' as const };
+  const lesson = startLesson(glyph, 'alone');
   return {
     glyph: { ...glyph, words: [] }, // in a word a letter does not turn into its own picture
     lesson,

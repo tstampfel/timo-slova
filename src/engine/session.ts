@@ -77,6 +77,11 @@ export function nextWord(progress: Progress, words: Word[]): Word | undefined {
     .sort((a, b) => madeAt(a) - madeAt(b))[0];
 }
 
+/** The finished words, in the order of `words`. */
+export function madeWords(progress: Progress, words: Word[]): Word[] {
+  return words.filter(({ id }) => progress.words.includes(id));
+}
+
 /** `items` are in teaching order. The sort is stable, so ties keep that order. */
 function pick<Id>(items: Item<Id>[]): Id[] {
   const finished = items.filter(({ done }) => done).sort((a, b) => a.lastSeen - b.lastSeen);

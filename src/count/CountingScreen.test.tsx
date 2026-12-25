@@ -15,6 +15,7 @@ const mockConfigs: Config[] = [];
 let mockPress: () => void;
 let mockGoHome: () => void;
 let mockAppState: (state: string) => void;
+let mockBack: () => boolean;
 
 let mockEndVoice: () => void;
 jest.mock('../voice', () => ({
@@ -56,6 +57,12 @@ jest.mock('react-native', () => {
     AppState: {
       addEventListener: (_: string, listener: typeof mockAppState) => {
         mockAppState = listener;
+        return { remove: jest.fn() };
+      },
+    },
+    BackHandler: {
+      addEventListener: (_: string, listener: typeof mockBack) => {
+        mockBack = listener;
         return { remove: jest.fn() };
       },
     },
@@ -357,4 +364,17 @@ test('closing the screen ends the confetti', () => {
   open(0, 'big');
   act(() => root.unmount());
   expect(mockClosed).toHaveBeenCalledTimes(1);
+});
+
+test('Android back hides the confetti too, and is left to the navigation', () => {
+  open(0, 'big');
+  expect(mockHidden).toBe(false);
+  let taken: boolean | undefined;
+  act(() => {
+    taken = mockBack();
+  });
+  expect(taken).toBe(false);
+  expect(onHome).not.toHaveBeenCalled();
+  expect(mockHidden).toBe(true);
+  expect(mockClosed).not.toHaveBeenCalled();
 });
