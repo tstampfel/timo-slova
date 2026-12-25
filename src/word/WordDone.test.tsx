@@ -54,7 +54,13 @@ jest.mock('react-native-reanimated', () => ({
 jest.mock('../lesson/LessonScreen', () => ({ Hills: () => 'hills ' }));
 jest.mock('../timo/Timo', () => ({ Timo: () => 'timo ' }));
 jest.mock('./WordScene', () => ({ WordScene: () => 'scene ' }));
-jest.mock('./LetterCard', () => ({ LetterCard: () => 'card ' }));
+let mockSizes: number[] = [];
+jest.mock('./LetterCard', () => ({
+  LetterCard: ({ size }: { size: number }) => {
+    mockSizes.push(size);
+    return 'card ';
+  },
+}));
 
 let mockSounding = { lit: [] as number[], alive: false, over: false };
 jest.mock('./useSounding', () => ({ useSounding: () => mockSounding }));
@@ -159,4 +165,16 @@ test('with reduced motion there are only a few still stars, beside the scene', a
   }
   await wait(2000);
   expect(mockPieces).toBeNull();
+});
+
+test.each([
+  [4, 128],
+  [6, 90],
+])('the cards of a word of %i letters are %i wide and fit under the scene', async (count, size) => {
+  mockSizes = [];
+  mockSounding = wholeWord;
+  const word = { ...words[0], glyphs: Array(count).fill('A') };
+  await act(async () => root.render(<WordDone word={word} ink={[]} onLeave={onLeave} />));
+  expect(mockSizes).toEqual(Array(count).fill(size));
+  expect(count * size + (count - 1) * 36).toBeLessThanOrEqual(720);
 });
