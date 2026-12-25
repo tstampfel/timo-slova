@@ -1,8 +1,10 @@
 import { digits } from '../../content/numbers';
 import { pathToPoints } from '../strokes/path';
 import type { Point } from '../types';
-import { nextRound, type Round, type RoundEvent, startRound } from './round';
+import { nextRound, type Round, type RoundEvent, startRound as startTask } from './round';
+import { howManyTask, whichMissingTask } from './tasks';
 
+const startRound = (value: number) => startTask(howManyTask(value));
 const digit = (value: number) => digits.find(({ id }) => id === String(value))!;
 const right = (value: number, stroke = 0): RoundEvent => ({
   type: 'line',
@@ -17,7 +19,10 @@ const wrong: RoundEvent = { type: 'line', line: WRONG };
 const play = (round: Round, ...events: RoundEvent[]) => events.reduce(nextRound, round);
 /** Timo counts all the cogs. */
 const count = (round: Round) =>
-  play(round, ...Array.from({ length: round.value }, () => ({ type: 'counted' }) as const));
+  play(
+    round,
+    ...Array.from({ length: round.counted.length }, () => ({ type: 'counted' }) as const),
+  );
 const miss = (round: Round) => count(play(round, wrong));
 
 test('a round asks how many there are, without help', () => {
@@ -94,7 +99,7 @@ test('a miss on the second line keeps the first one, and the misses start again 
 });
 
 test('the next round starts fresh, but only when this one is done', () => {
-  const start: RoundEvent = { type: 'start', value: 5 };
+  const start: RoundEvent = { type: 'start', task: howManyTask(5) };
   const writing = miss(startRound(3));
   expect(play(writing, start)).toBe(writing);
   const next = play(writing, right(3), start);
@@ -115,6 +120,48 @@ test('the digit may be written to the side, and its next line belongs there', ()
 
   const done = play(fourMisses(first), { type: 'shown' });
   expect(done.lines[1][0]).toEqual({ x: 90, y: 0 });
-  const next = play(done, { type: 'start', value: 5 });
+  const next = play(done, { type: 'start', task: howManyTask(5) });
   expect(next.places[0]).toEqual({ x: 0, y: 0, scale: 1 });
+});
+
+describe('with a row of numbers', () => {
+  const task = whichMissingTask({ row: [3, 4, 5, 6, 7], missing: 5 });
+  const five = [right(5, 0), right(5, 1)];
+
+  test('a round asks which one is missing, without help', () => {
+    const round = startTask(task);
+    expect(round).toMatchObject({ value: 5, phase: 'write', helped: false, inRow: false });
+    expect(round.say).toEqual(['which-missing']);
+  });
+
+  test('after a miss Timo reads the row up to the gap, then the help appears', () => {
+    const reading = play(startTask(task), wrong);
+    expect(reading).toMatchObject({ phase: 'count', counted: [3, 4], lit: 1, inRow: false });
+    expect(count(reading)).toMatchObject({ phase: 'write', helped: true, say: ['help-start'] });
+  });
+
+  test('the written digit moves into the row, Timo reads all of it, then praises', () => {
+    const moving = play(startTask(task), ...five);
+    expect(moving).toMatchObject({ phase: 'move', inRow: true, say: [] });
+    expect(moving.lines).toHaveLength(2);
+    expect(play(moving, { type: 'counted' }, { type: 'shown' }, ...five)).toBe(moving);
+    const reading = play(moving, { type: 'moved' });
+    expect(reading).toMatchObject({ phase: 'count', counted: [3, 4, 5, 6, 7], lit: 1 });
+    expect(play(reading, { type: 'moved' })).toBe(reading);
+    expect(count(reading)).toMatchObject({ phase: 'done', inRow: true, say: ['how-many-5'] });
+  });
+
+  test('a digit drawn together moves into the row too', () => {
+    const together = fourMisses(startTask(task));
+    expect(together).toMatchObject({ phase: 'together', say: ['help-together'] });
+    const moving = play(together, { type: 'shown' }, right(5, 1));
+    expect(moving).toMatchObject({ phase: 'move', inRow: true });
+    expect(count(play(moving, { type: 'moved' })).phase).toBe('done');
+  });
+
+  test('the next round starts with the new digit back on the card', () => {
+    const next = whichMissingTask({ row: [0, 1, 2, 3, 4], missing: 1 });
+    const done = count(play(startTask(task), ...five, { type: 'moved' }));
+    expect(play(done, { type: 'start', task: next })).toEqual(startTask(next));
+  });
 });

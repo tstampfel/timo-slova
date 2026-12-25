@@ -1,23 +1,26 @@
-// One round of "Koliko ih je?": the child writes how many cogs there are. Joins the stroke checker
-// and the lesson engine with the moments when Timo counts or draws. Pure functions, used as a React
-// reducer.
+// One round of a game in which the child writes a digit. Joins the stroke checker and the lesson
+// engine with the moments when Timo counts, reads or draws. Pure functions, used as a React reducer.
 import { digits } from '../../content/numbers';
 import { next, startLesson } from '../engine/lesson';
 import { TOLERANCE } from '../lesson/scene';
 import { checkFree, HOME, type Place, placeStroke } from '../strokes/free';
 import { pathToPoints } from '../strokes/path';
 import type { Glyph, LessonState, Point } from '../types';
+import type { Task } from './tasks';
 
 export type Round = {
+  task: Task;
   value: number;
   glyph: Glyph;
   lesson: LessonState; // only the last lesson step, alone
   shown: LessonState; // what the card shows: behind `lesson` until they have drawn together
   lines: Point[][]; // accepted strokes
   places: Place[]; // where the digit may be, the last good stroke at the first
-  phase: 'write' | 'count' | Drawing | 'done';
-  lit: number; // cogs that Timo has counted, in the count phase
-  afterCount: 'write' | Drawing;
+  phase: 'write' | 'count' | Drawing | 'move' | 'done';
+  counted: number[]; // the numbers that Timo says in the count phase
+  lit: number; // how many of them he has said, with the one he is saying
+  afterCount: 'write' | Drawing | 'done';
+  inRow: boolean; // the written digit has left the card for its row
   helped: boolean; // the dot and the arrow stay until the digit is written
   say: string[]; // a new array is a new list to say; the numbers of the count phase are not in it
 };
@@ -25,32 +28,37 @@ type Drawing = 'replay' | 'together'; // Timo draws the current stroke
 
 export type RoundEvent =
   | { type: 'line'; line: Point[] } // the child has drawn a line
-  | { type: 'counted' } // Timo has said the number of the last lit cog
+  | { type: 'counted' } // Timo has said the last lit number
+  | { type: 'moved' } // the written digit is in its row
   | { type: 'shown' } // Timo has drawn, and the line he said with it is over
-  | { type: 'start'; value: number }; // the next round
+  | { type: 'start'; task: Task }; // the next round
 
-export function startRound(value: number): Round {
+export function startRound(task: Task): Round {
+  const { value, ask, hint } = task;
   const glyph = digits.find(({ id }) => id === String(value))!;
   const lesson = startLesson(glyph, 'alone');
   return {
-    ...{ value, glyph, lesson, shown: lesson, lines: [], lit: 0, helped: false },
-    ...{ places: [HOME], phase: 'write', afterCount: 'write', say: ['how-many'] },
+    ...{ task, value, glyph, lesson, shown: lesson, lines: [], helped: false, inRow: false },
+    ...{ places: [HOME], phase: 'write', counted: hint, lit: 0, afterCount: 'write', say: [ask] },
   };
 }
 
 export function nextRound(round: Round, event: RoundEvent): Round {
-  const { phase, lit, value } = round;
+  const { phase, lit, counted } = round;
   switch (event.type) {
     case 'line':
       return phase === 'write' ? afterLine(round, event.line) : round;
     case 'counted':
       if (phase !== 'count') return round;
-      return lit < value ? { ...round, lit: lit + 1 } : afterCounting(round);
+      return lit < counted.length ? { ...round, lit: lit + 1 } : afterCounting(round);
+    case 'moved':
+      if (phase !== 'move') return round;
+      return { ...round, phase: 'count', counted: round.task.row!, lit: 1, afterCount: 'done' };
     case 'shown':
       if (phase === 'replay') return tryAgain(round);
       return phase === 'together' ? afterTogether(round) : round;
     case 'start':
-      return phase === 'done' ? startRound(event.value) : round;
+      return phase === 'done' ? startRound(event.task) : round;
   }
 }
 
@@ -74,6 +82,7 @@ function afterLine(round: Round, line: Point[]): Round {
 function afterCounting(round: Round): Round {
   const { afterCount } = round;
   if (afterCount === 'write') return tryAgain(round);
+  if (afterCount === 'done') return praise(round);
   return { ...round, phase: afterCount, say: afterCount === 'together' ? ['help-together'] : [] };
 }
 
@@ -92,8 +101,12 @@ function afterTogether(round: Round): Round {
 }
 
 function accept(round: Round, line: Point[]): Round {
-  const { value, lesson } = round;
+  const { task, lesson } = round;
   const accepted = { ...round, lines: [...round.lines, line], shown: lesson };
-  if (lesson.done) return { ...accepted, phase: 'done', say: [`how-many-${value}`] };
-  return { ...accepted, phase: 'write' };
+  if (!lesson.done) return { ...accepted, phase: 'write' };
+  return task.row ? { ...accepted, phase: 'move', inRow: true, say: [] } : praise(accepted);
+}
+
+function praise(round: Round): Round {
+  return { ...round, phase: 'done', say: [`how-many-${round.value}`] };
 }

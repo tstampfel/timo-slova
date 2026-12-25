@@ -5,20 +5,24 @@ import { afterSpeech } from '../voice/afterSpeech';
 import { SETTLE_MS } from '../ui/useJustOpened';
 import { useAway } from '../voice/useAway';
 import { nextRound, startRound } from './round';
+import type { Task } from './tasks';
 
-/** How long a cog is the last lit one at least, also when its number cannot be heard. */
+/** How long a number is the last lit one at least, also when it cannot be heard. */
 const COUNT_MS = 700;
 /** Longer than any number word. After it Timo counts on, if a voice never reports its end. */
 const WORD_LIMIT_MS = 2000;
+/** How long the written digit takes from the card to its row. */
+export const MOVE_MS = 900;
 
 /**
  * Runs the rounds: carries out what a round asks for and tells it when that is over. Starts with
- * `first`; a 'start' event begins the next round, always with another number.
+ * `first`; a 'start' event begins the next round, always with another digit.
  */
-export function useRound(first: number) {
+export function useRound(first: Task) {
   const [round, dispatch] = useReducer(nextRound, first, startRound);
-  const { value, phase, lit, say } = round;
+  const { value, phase, counted, lit, say } = round;
   const counting = phase === 'count';
+  const number = counted[lit - 1];
   const away = useAway();
 
   const spoken = useRef<Promise<void>>(Promise.resolve());
@@ -40,7 +44,7 @@ export function useRound(first: number) {
     const timers: ReturnType<typeof setTimeout>[] = [];
     const pause = (ms: number) =>
       new Promise<void>((resolve) => timers.push(setTimeout(resolve, ms)));
-    const said = Promise.race([sayAll([`number-${lit}`]), pause(WORD_LIMIT_MS)]);
+    const said = Promise.race([sayAll([`number-${number}`]), pause(WORD_LIMIT_MS)]);
     Promise.all([said, pause(COUNT_MS)]).then(() => {
       if (waiting) dispatch({ type: 'counted' });
     });
@@ -49,7 +53,14 @@ export function useRound(first: number) {
       timers.forEach(clearTimeout);
       stop();
     };
-  }, [counting, lit, away]);
+  }, [counting, number, away]);
+
+  const moving = phase === 'move';
+  useEffect(() => {
+    if (away || !moving) return;
+    const arrival = setTimeout(() => dispatch({ type: 'moved' }), MOVE_MS);
+    return () => clearTimeout(arrival);
+  }, [moving, away]);
 
   // As in a lesson, Timo is done when he has drawn and also finished talking.
   const [drawn, setDrawn] = useState(false);

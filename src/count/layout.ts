@@ -40,6 +40,9 @@ export function leftOf({ strokes }: Glyph, ink: Point[][]): Point[][] {
   );
 }
 
+/** Where the board of a game is on the 1280 x 800 screen. The card has the same sides. */
+export const BOARD = { left: 440, top: 40, width: 792 };
+
 const PEGS_PER_ROW = 5;
 
 type Size = { width: number; height: number };
@@ -58,6 +61,15 @@ export function pegCentres(count: number, board: Size): Point[] {
     y: (Math.floor(peg / PEGS_PER_ROW) + 0.5) * cell.height,
   }));
 }
+
+/** The board of a row of five numbers. */
+export const ROW = { height: 164, border: 6 };
+
+/** The middle of each place in the row, from the inner edge of the border. */
+export const rowCentres = pegCentres(PEGS_PER_ROW, {
+  width: BOARD.width - 2 * ROW.border,
+  height: ROW.height - 2 * ROW.border,
+});
 
 /** The whole area around a peg counts, so every touch on the board finds one. */
 export function pegAt(touch: Point, count: number, board: Size): number {
