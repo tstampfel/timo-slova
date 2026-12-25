@@ -63,7 +63,7 @@ Numbers follow the same rules, separately from letters and without a word. A num
 | --- | --- | --- |
 | 1 | I T A M O | MAMA, TATA, TIMO, ATOM |
 | 2 | E U S L | AUTO, STOL, SOL, METLA |
-| 3 | N V K J | VUK, SOVA, SLON, VLAK, JAJE |
+| 3 | N V K J | LAV, AVION, KIT, VLAK, VUK, SOVA, SLON, JAJE |
 | 4 | R P D B | ROBOT, RIBA, PATKA, BROD |
 | 5 | Z G C H F | ZEC, ZMAJ, KRUH, CVIJET |
 | 6 | Č Ć Š Ž Đ | MIŠ, ŽABA, KUĆA, ĐAK |

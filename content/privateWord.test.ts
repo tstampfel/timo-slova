@@ -127,13 +127,13 @@ function load(privateGlyphs?: string[]) {
 
 test('without the file there are only the words and lines of the repo', () => {
   const { words, voiceLines } = load();
-  expect(words.map(({ id }) => id)).toEqual(['TATA', 'MAMA', 'TIMO', 'ATOM']);
+  expect(words.map(({ id }) => id)).not.toContain('private');
   expect(Object.keys(voiceLines).filter((id) => id.includes('private'))).toEqual([]);
 });
 
 test('with the file the word is the last one, and its IDs do not tell what it is', () => {
   const { words, voiceLines } = load(PRIVATE);
-  expect(words).toHaveLength(5);
+  expect(words.slice(0, -1)).toEqual(load().words);
   expect(words.at(-1)).toEqual({ id: 'private', glyphs: PRIVATE, sound: 'magic-private' });
   expect(voiceLines['magic-private-start']).toEqual({
     text: 'Napiši riječ TRONJ!',

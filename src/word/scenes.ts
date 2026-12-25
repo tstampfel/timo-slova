@@ -1,4 +1,4 @@
-import { bounce, type Move } from '../reward/moves';
+import { bounce, type Move, rock } from '../reward/moves';
 import type { Part } from '../reward/pictures';
 
 // What each word brings to life. Drawn by the owner, with final colours and line widths. At 0 ms
@@ -288,6 +288,248 @@ const atom: Part[] = [
   })),
 ];
 
+/** The one ride of the car, the train and the plane. After it they stay where they were drawn. */
+export const RIDE = { start: 400, length: 3600 };
+
+/** How far to the right of its place it is: out on the right, and in again from the left. */
+export function rideAt(ms: number): number {
+  'worklet';
+  const t = Math.min(Math.max((ms - RIDE.start) / RIDE.length, 0), 1);
+  return t < 0.5 ? 430 * (2 * t) ** 2 : -430 * (2 - 2 * t) ** 2;
+}
+
+const BUMP_MS = 350;
+
+/** Rides, and bounces once when it stops. */
+const drive: Move = {
+  at: (ms) => {
+    'worklet';
+    const t = Math.min(Math.max((ms - RIDE.start - RIDE.length) / BUMP_MS, 0), 1);
+    const up = t < 1 ? 8 * Math.sin(t * Math.PI) : 0;
+    return { transform: [{ translateX: rideAt(ms) }, { translateY: -up }] };
+  },
+};
+
+const roll: Move = {
+  at: (ms) => {
+    'worklet';
+    return { transform: [{ translateX: rideAt(ms) }] };
+  },
+};
+
+/** Goes on a little up and down after the ride. */
+const flyIn: Move = {
+  at: (ms) => {
+    'worklet';
+    return { transform: [{ translateX: rideAt(ms) }, { translateY: 5 * Math.sin(ms / 450) }] };
+  },
+};
+
+/** Turns as far as it rolls. The cross on the hub is not in the drawing: without it nobody sees it. */
+const wheel = (cx: number, cy: number, r: number, hub: number): Part => ({
+  move: {
+    origin: { x: cx, y: cy },
+    at: (ms) => {
+      'worklet';
+      return { transform: [{ rotate: rideAt(ms) / r }] };
+    },
+  },
+  parts: [
+    { path: circle(cx, cy, r), fill: OUTLINE },
+    { path: circle(cx, cy, hub), fill: '#C3D0D8' },
+    {
+      path: `M${cx - hub} ${cy} H${cx + hub} M${cx} ${cy - hub} V${cy + hub}`,
+      stroke: OUTLINE,
+      width: hub / 4,
+      cap: 'butt',
+    },
+  ],
+});
+
+const outlined = (path: string, fill: string): Part => ({ path, fill, stroke: OUTLINE, width: 5 });
+
+const auto: Part[] = [
+  { path: 'M0 214 H420 V240 H0 Z', fill: '#8FA6B5' },
+  {
+    path: 'M20 227 H70 M120 227 H170 M220 227 H270 M320 227 H370',
+    stroke: '#FFFFFF',
+    width: 5,
+  },
+  {
+    move: drive,
+    parts: [
+      outlined('M116 116 L148 58 Q154 48 166 48 H250 Q262 48 270 58 L308 116 Z', LIGHT_BLUE),
+      { path: 'M208 50 V114', stroke: OUTLINE, width: 5 },
+      outlined('M58 190 V136 Q58 114 82 114 H318 Q364 118 366 152 V190 Z', RED),
+      outlined(circle(350, 148, 10), YELLOW),
+      { path: 'M222 136 H244', stroke: OUTLINE, width: 5 },
+      wheel(126, 190, 28, 13),
+      wheel(300, 190, 28, 13),
+    ],
+  },
+];
+
+const TAIL = 'M310 168 Q372 168 362 112';
+const MANE = '#C9702E';
+const lav: Part[] = [
+  { path: 'M0 206 H420 V240 H0 Z', fill: '#B7DF8C' },
+  {
+    move: rock(310, 168, 0.14, 330),
+    parts: [
+      { path: TAIL, stroke: OUTLINE, width: 16 },
+      { path: TAIL, stroke: YELLOW, width: 8 },
+      outlined(circle(361, 102, 15), MANE),
+    ],
+  },
+  outlined(
+    'M176 212 V164 Q176 134 214 134 H274 Q318 134 318 178 V212 H288 V188 H214 V212 Z',
+    YELLOW,
+  ),
+  {
+    move: rock(154, 120, 0.08, 200), // the head, on the neck
+    parts: [
+      outlined(
+        'M140 18 Q164 4 184 22 Q212 20 218 48 Q242 64 230 90 Q240 118 214 132 Q204 160 176 154 Q154 172 132 156 Q102 160 94 134 Q68 122 78 94 Q64 68 88 50 Q94 20 122 24 Q130 18 140 18 Z',
+        MANE,
+      ),
+      outlined(circle(154, 90, 48), '#FFD65C'),
+      { path: `${circle(136, 82, 6)} ${circle(172, 82, 6)} M144 98 H164 L154 109 Z`, fill: DARK },
+      { path: 'M154 109 Q152 122 138 118 M154 109 Q156 122 170 118', stroke: OUTLINE, width: 5 },
+    ],
+  },
+];
+
+const spout: Move = {
+  origin: { x: 179, y: 58 }, // where the water leaves the whale
+  at: (ms) => {
+    'worklet';
+    return { transform: [{ scaleY: 1 - 0.2 * (1 - Math.cos(ms / 320)) }] };
+  },
+};
+
+/** Down and up again, never higher than it was drawn, or its belly would leave the water. */
+const swim: Move = {
+  at: (ms) => {
+    'worklet';
+    return { transform: [{ translateY: 4 * (1 - Math.cos(ms / 600)) }] };
+  },
+};
+
+const WHALE = '#7FB9DC';
+const SEA = '#2E8FC0';
+const kit: Part[] = [
+  {
+    move: swim,
+    parts: [
+      {
+        move: spout,
+        parts: [{ path: 'M178 58 Q176 22 146 26 M178 58 Q180 22 210 26', stroke: SEA, width: 9 }],
+      },
+      {
+        move: rock(334, 143, 0.1, 380),
+        parts: [
+          outlined(
+            'M318 140 Q332 104 306 82 Q340 74 356 98 Q374 70 406 82 Q392 124 350 146 Z',
+            WHALE,
+          ),
+        ],
+      },
+      outlined(
+        'M46 148 Q50 66 168 66 Q256 66 300 122 Q318 140 350 128 Q358 186 292 208 H112 Q48 204 46 148 Z',
+        WHALE,
+      ),
+      outlined('M50 166 Q120 190 214 176 Q206 206 180 208 H112 Q58 204 50 166 Z', '#EAF6FB'),
+      { path: circle(104, 130, 8), fill: DARK },
+      { path: circle(82, 152, 9), fill: '#F7A8B8' },
+    ],
+  },
+  {
+    path: 'M0 206 Q26 190 52 206 T104 206 T156 206 T208 206 T260 206 T312 206 T364 206 T420 204 V240 H0 Z',
+    fill: SEA,
+  },
+];
+
+/** Rises a little and fades, then comes out of the chimney, `x` and `y` away, to its place again. */
+const smoke = (x: number, y: number, every: number): Move => ({
+  at: (ms) => {
+    'worklet';
+    const t = (ms % every) / every;
+    if (t < 0.3) return { transform: [{ translateY: -20 * t }], opacity: 1 - t / 0.3 };
+    const left = (1 - t) / 0.7;
+    return {
+      transform: [{ translateX: x * left }, { translateY: y * left }],
+      opacity: Math.min(2 * (1 - left), 1),
+    };
+  },
+});
+
+const vlak: Part[] = [
+  { path: 'M0 218 H420', stroke: '#8A5A12', width: 10, cap: 'butt' },
+  {
+    move: roll,
+    parts: [
+      { move: smoke(4, 40, 2400), parts: [{ path: circle(336, 26, 13), fill: '#C3D0D8' }] },
+      { move: smoke(36, 48, 3100), parts: [{ path: circle(304, 18, 10), fill: '#C3D0D8' }] },
+      { path: 'M130 176 H254', stroke: OUTLINE, width: 10, cap: 'butt' },
+      outlined('M22 96 H126 V186 H22 Z', YELLOW),
+      outlined('M38 112 H66 V142 H38 Z M82 112 H110 V142 H82 Z', LIGHT_BLUE),
+      outlined('M150 96 H222 V186 H150 Z', '#2E8FC0'),
+      outlined('M170 112 H202 V142 H170 Z', LIGHT_BLUE),
+      outlined('M328 108 L322 54 H358 L352 108 Z', OUTLINE),
+      outlined('M300 104 H374 Q396 108 396 146 V186 H300 Z', RED),
+      outlined('M246 66 H308 V186 H246 Z', RED),
+      outlined('M236 56 H318 V70 H236 Z', YELLOW),
+      outlined('M260 84 H294 V118 H260 Z', LIGHT_BLUE),
+      outlined(circle(380, 128, 8), '#FFF1C4'),
+      ...[48, 102, 186, 272, 322, 370].map((x) => wheel(x, 196, 17, 8)),
+    ],
+  },
+];
+
+/** Slides out on the left and in again on the right. `from` and `to` are the sides of the cloud. */
+const slide = (from: number, to: number): Move => ({
+  at: (ms) => {
+    'worklet';
+    const round = SCENE.width + to - from;
+    const gone = (ms / 28) % round;
+    return { transform: [{ translateX: gone < to ? -gone : round - gone }] };
+  },
+});
+
+const cloud = (path: string): Part => ({ path, fill: '#FFFFFF', stroke: '#C3D0D8', width: 5 });
+const avion: Part[] = [
+  {
+    move: slide(30, 121),
+    parts: [
+      cloud(
+        'M34 196 Q30 172 56 174 Q66 152 90 166 Q116 160 114 186 Q122 200 100 202 H48 Q36 202 34 196 Z',
+      ),
+    ],
+  },
+  {
+    move: slide(302, 379),
+    parts: [
+      cloud(
+        'M306 60 Q304 42 322 42 Q332 26 350 38 Q372 34 372 52 Q378 64 360 66 H318 Q308 66 306 60 Z',
+      ),
+    ],
+  },
+  {
+    move: flyIn,
+    parts: [
+      outlined('M92 118 L62 58 H94 L138 102 Z', RED),
+      outlined('M200 100 L176 48 H206 L252 100 Z', '#8FA6B5'),
+      outlined(
+        'M82 128 Q86 98 130 98 H296 Q356 100 368 132 Q362 160 298 160 H140 Q88 156 82 128 Z',
+        '#F7FAFB',
+      ),
+      outlined('M318 102 Q352 108 362 126 H318 Z', LIGHT_BLUE),
+      outlined('M190 136 H254 L204 206 H170 Z', RED),
+      ...[150, 180, 210, 240, 270].map((x) => outlined(circle(x, 120, 8), LIGHT_BLUE)),
+    ],
+  },
+];
+
 const confettiBits = (move: Move, bits: [number, number, string][]): Part => ({
   move,
   parts: bits.map(([x, y, fill]) => ({
@@ -329,5 +571,10 @@ export const scenes: Record<string, Part[]> = {
   MAMA: mama,
   TIMO: timo,
   ATOM: atom,
+  AUTO: auto,
+  LAV: lav,
+  AVION: avion,
+  KIT: kit,
+  VLAK: vlak,
   private: party,
 };
