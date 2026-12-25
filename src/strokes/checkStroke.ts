@@ -187,6 +187,8 @@ function endMistake(drawn: Point[], path: Point[]): 'coverage' | null {
   const [from, to] = [path[bend - 1], path[bend]];
   const [start, end] = [drawn[0], drawn[drawn.length - 1]];
   const along = (p: Point) => (p.x - start.x) * (to.x - from.x) + (p.y - start.y) * (to.y - from.y);
+  // A closed line, such as a B in one go, can end where it began: then there is no stem to look at.
+  if (along(end) <= 0) return null;
   const side = Math.sign(aside(path[path.length - 1], from, to));
   const hasHook = STEM_PARTS.some((part) => {
     const stem = drawn.find((p) => along(p) >= along(end) * part) ?? end;

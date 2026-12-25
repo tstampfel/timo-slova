@@ -337,6 +337,23 @@ describe('strokes in one go', () => {
     }
   });
 
+  // It then ends where it began, so it has no end that could need the hook of a J.
+  test.each([
+    [
+      'down the stem',
+      'M24 17 V100 H46 C64 100 76 89 76 72 C76 55 64 45 46 45 H24 H44 C60 45 70 36 70 22 C70 9 60 0 44 0 H24 V17',
+    ],
+    [
+      'along the top',
+      'M40 0 H24 V100 H46 C64 100 76 89 76 72 C76 55 64 45 46 45 H24 H44 C60 45 70 36 70 22 C70 9 60 0 44 0 H40',
+    ],
+  ])('a B may begin beside its corner, %s', (_name, path) => {
+    expect(check(pathToPoints(path), strokesOf('B'))).toMatchObject({
+      result: { ok: true },
+      covered: 3,
+    });
+  });
+
   test('only a part of them, also after the first line', () => {
     const legs = inOneGo('A', '-1', '2');
     expect(write('A', [legs, pointsOf('A', 2)])).toBe(true);
