@@ -282,7 +282,15 @@ describe('a line that is no miss', () => {
 
   test('a digit that would leave the card is tried again, without counting', () => {
     const again = play(startRound(4), shifted(4, 75));
-    expect(again).toEqual({ ...startRound(4), say: ['help-shape'] });
+    expect(again).toEqual({ ...startRound(4), offCard: true, say: ['help-shape'] });
+  });
+
+  test('from the second in a row on it is a miss, so the dot comes in the end', () => {
+    const off = shifted(4, 75);
+    const second = count(play(startRound(4), off, off));
+    expect(second).toMatchObject({ phase: 'write', shown: { misses: 1 }, say: ['help-shape'] });
+    const third = count(play(second, off));
+    expect(third).toMatchObject({ phase: 'write', shown: { misses: 2 }, say: ['help-start'] });
   });
 
   test('a 4 in one go is done, with one line of ink for each stroke', () => {

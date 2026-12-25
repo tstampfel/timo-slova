@@ -3,6 +3,7 @@ import type { ManualGestureConfig, TouchData } from 'react-native-gesture-handle
 import type { SharedValue } from 'react-native-reanimated';
 import { createRoot, type Root } from 'test-renderer'; // comes with jest-expo
 
+import type { Box } from '../strokes/free';
 import type { Point } from '../types';
 import { JOIN_MS } from './ink';
 import { type TouchReport, WritingCanvas } from './WritingCanvas';
@@ -115,7 +116,7 @@ const wait = (ms: number) =>
     mockReactions.forEach((run) => run());
   });
 
-const onLine = jest.fn<void, [Point[]]>();
+const onLine = jest.fn<void, [Point[], Box?]>();
 const onTouches = jest.fn<void, [TouchReport]>();
 let isDrawing: boolean;
 let pen: Point | null;
@@ -169,7 +170,8 @@ function expectNextFingerWrites() {
   expect(mockFail).toHaveBeenCalledTimes(1);
   wait(JOIN_MS);
   const line = [50, 50, 50].map((x, i) => ({ x, y: i * 50 }));
-  expect(onLine.mock.calls).toEqual([[line]]);
+  const card = { left: expect.closeTo(-41.8, 1), right: expect.closeTo(141.8, 1) };
+  expect(onLine.mock.calls).toEqual([[line, expect.objectContaining(card)]]);
 }
 
 describe('after Android cancels the touches, the next finger writes', () => {

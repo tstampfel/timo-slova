@@ -1,5 +1,6 @@
 // Rules for the line being drawn. Pure functions, run as worklets on the UI thread.
 // The worklets plugin does not hoist functions: define each one above the ones that call it.
+import type { Box } from '../strokes/free';
 import type { Point } from '../types';
 
 // How long a lifted line waits to be continued, and how close (in units) the next press must be.
@@ -43,6 +44,13 @@ export function toUnits(point: Point, size: Size): Point {
   'worklet';
   const { left, top, side } = writingSquare(size);
   return { x: ((point.x - left) / side) * 100, y: ((point.y - top) / side) * 100 };
+}
+
+/** The whole card in units. Not a worklet. */
+export function cardBox(size: Size): Box {
+  const { x: left, y: top } = toUnits({ x: 0, y: 0 }, size);
+  const { x: right, y: bottom } = toUnits({ x: size.width, y: size.height }, size);
+  return { left, right, top, bottom };
 }
 
 function distance(a: Point, b: Point) {

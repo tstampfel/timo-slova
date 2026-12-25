@@ -240,8 +240,9 @@ Without the dot, in Sam, the magic words and the games, the result should look l
 **Place and size**
 
 - The first line is moved and scaled back to the model, box to box, and then checked by the rules above. It is moved by the middle of the box. The size is the longer side of the drawn box / the longer side of the model box, and must be 0.6 to 1.4.
-- It may be anywhere, if the whole letter is on the card there. The letter may stick out by up to 10 units on each side. The card is the smallest one, 808 x 648.
-- A good line where the letter does not fit is not a miss: the line goes away, Timo says "Skoro! Probaj još jednom.", and nothing is counted.
+- It may be anywhere, if the whole letter is on the card there. The letter may stick out by up to 10 units on each side. The limits come from the real card of the screen (`cardBox`): it goes from -42 to 142 in a lesson and a word, from -66 to 166 below one row of cogs or numbers, and from -88 to 188 below two rows of cogs.
+- A good line where the letter does not fit is not a miss: the line goes away, Timo says "Skoro! Probaj još jednom.", and nothing is counted. From the second one in a row on it counts as a miss, so the dot comes in the end. A good line or another miss ends the row.
+- The 0 of a 10 stands to the right of the finished 1. A 0 that would touch the 1 or go around it is like a letter that does not fit on the card.
 - A box that is too thin is a miss: at the size of the model, its shorter side is less than half of the model's and more than the tolerance too small. So an L needs about half of its foot.
 - A closed stroke (O, 0, 8) may start anywhere: the model is turned to begin at its point nearest to the pen. Where the 8 crosses itself the child may go on along either part.
 - The first line finds up to three places (`Place`, a move and a size) where the letter may be: the one of its own box; the same middle in the normal size, because a child often makes one line too short or too long; and the normal place. The last two count only if the first line fits them too, so the normal place is never more than 40 units away. What is right at the normal place is never refused.
@@ -266,7 +267,7 @@ The misses are counted for each line, and a good line sets them back to 0. A tou
 | 4th | They draw it together, and it counts as written |
 
 - In the games Timo first counts the cogs or reads the row, after every miss.
-- The dot, the arrow, the replay and "draw together" are at the place that the last good line fitted. The strokes after the first one and their dots must be seen there, so the help is moved back onto the card, and made smaller if needed (`helpPlace`). The child may follow it or write on where the letter really is: both are right.
+- The dot, the arrow, the replay and "draw together" are at the place that the last good line fitted. The strokes after the first one and their dots must be seen there, so the help is moved back onto the card, and made smaller if needed (`helpPlace`). While the dot is there the child may follow it or write on where the letter really is: both are right. A line that followed it, or that they drew together there, makes it a place of the letter.
 - Before the first good line the help is at the normal place, but the check stays free. A first line drawn together sets the normal place.
 - For a hard letter the 1st miss of a line does not count: 2 and 3 misses are saved as 1 and 2. A line drawn together is saved as 4, so it makes the letter hard.
 
@@ -280,6 +281,7 @@ The misses are counted for each line, and a good line sets them back to 0. A tou
 - A D in one go passes for an O, and a 5 in one go for an S. The corners are checked only where strokes are joined.
 - A P in one go is also the first two lines of a B or an R: then the other lines are still missing. The first three lines of an M can pass for an N.
 - A U in one go is refused: its two strokes do not touch.
+- The right line of an H or an N, written first, counts as the left one, because a letter may start anywhere and the order stays. The left line is then a miss, and the help stands to the right.
 
 ## Voice
 

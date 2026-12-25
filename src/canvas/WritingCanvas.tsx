@@ -21,9 +21,11 @@ import {
 } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
+import type { Box } from '../strokes/free';
 import type { Point } from '../types';
 import {
   cancel,
+  cardBox,
   drag,
   drop,
   EMPTY_INK,
@@ -76,7 +78,8 @@ export type TouchReport = {
 // Keep it mounted for a whole lesson: it remembers when the pen was last used.
 type Props = {
   lines: Point[][]; // finished lines to keep on screen; the parent decides which ones stay
-  onLine: (line: Point[]) => void; // called once per finished line, not for accidental taps
+  // Called once per finished line, not for accidental taps. `card` is the whole card, in units.
+  onLine: (line: Point[], card?: Box) => void;
   takesInk?: boolean; // when false, the line being drawn is dropped and new ones are ignored
   // Set to true once a line gets away from its start, until the parent has answered. A resting hand
   // is a touch too, but it is not drawing.
@@ -116,8 +119,8 @@ export function WritingCanvas({
   }, [onLine, onTouches]);
   useEffect(() => () => scheduleOnUI(() => clearTimeout(joinTimer.get())), [joinTimer]);
 
-  const handOver = useCallback((line: Point[]) => {
-    latest.current?.onLine(line);
+  const handOver = useCallback((line: Point[], on: Size) => {
+    latest.current?.onLine(line, cardBox(on));
     setAnswers((count) => count + 1); // same React batch as the parent's update
   }, []);
   const reportTouches = useCallback((report: TouchReport) => {
@@ -149,7 +152,7 @@ export function WritingCanvas({
       'worklet';
       if (!finished) return;
       handedOver.set([...handedOver.get(), finished]);
-      scheduleOnRN(handOver, finished);
+      scheduleOnRN(handOver, finished, size.get());
     };
     const follow = (touch: TouchData) => {
       'worklet';

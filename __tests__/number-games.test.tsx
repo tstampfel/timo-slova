@@ -7,12 +7,14 @@ import { createRoot, type Root, type TestInstance } from 'test-renderer'; // com
 import HowManyRoute from '../app/how-many';
 import NumbersScreen from '../app/numbers';
 import WhichMissingRoute from '../app/which-missing';
+import { cardBox } from '../src/canvas/ink';
 import type { LessonCanvas } from '../src/canvas/LessonCanvas';
 import type { MovingDigit } from '../src/count/MovingDigit';
 import type { NumberRow } from '../src/count/NumberRow';
 import type { Pegboard } from '../src/count/Pegboard';
 import type * as CurrentProgress from '../src/storage/currentProgress';
 import { freshProgress, loadProgress, saveProgress } from '../src/storage/progress';
+import type { Box } from '../src/strokes/free';
 import { pathToPoints } from '../src/strokes/path';
 import type { Point } from '../src/types';
 import { sayAll, stop } from '../src/voice';
@@ -151,8 +153,8 @@ async function press(name: string, times = 1) {
 /** How many cogs the board shows, which is what the child has to write. */
 const cogs = () => mockBoard!.cogs.length;
 
-async function draw(line: Point[]) {
-  await act(async () => mockCanvas.onLine(line));
+async function draw(line: Point[], card?: Box) {
+  await act(async () => mockCanvas.onLine(line, card));
 }
 
 /** Writes the right digit, from the line that is next. */
@@ -543,4 +545,14 @@ describe('Koji nedostaje?', () => {
     expect(said()).toHaveLength(soFar);
     expect(await loadProgress()).toEqual(before);
   });
+});
+
+test('the game takes a digit wherever it is on its own card', async () => {
+  await openGame();
+  const { path } = mockCanvas.glyph.strokes[0];
+  const aside = pathToPoints(path).map(({ x, y }) => ({ x: x + 95, y }));
+  await draw(aside);
+  expect(mockCanvas.lines).toEqual([]);
+  await draw(aside, cardBox({ width: 792, height: 424 }));
+  expect(mockCanvas.lines).toEqual([aside]);
 });
