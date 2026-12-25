@@ -77,3 +77,19 @@ test('from wherever the check allows it, the ink has the middle and the size of 
     }
   }
 });
+
+// The ink is compared with the usual strokes, whichever way the child used.
+test('a letter written in another way comes home just the same', () => {
+  const others = letters.flatMap(({ strokes, otherWays = [] }) =>
+    otherWays.map((way) => ({ strokes, way })),
+  );
+  expect(others.length).toBeGreaterThanOrEqual(3); // of U
+  for (const { strokes, way } of others) {
+    const aside = change(model(way), ({ x, y }) => ({ x: x * 0.7 + 60, y: y * 0.7 - 20 }));
+    expectSame(bringHome(aside, strokes), model(way));
+    for (const ink of inkAtLimits(way, 20)) {
+      const { x, y, side } = box(bringHome(ink, strokes));
+      expect([x, y, side].map((at) => Math.round(at * 1e6) / 1e6)).toEqual([50, 50, 100]);
+    }
+  }
+});

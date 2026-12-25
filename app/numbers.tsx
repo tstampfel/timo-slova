@@ -1,10 +1,11 @@
-import { useIsFocused, useRouter } from 'expo-router';
+import { type Href, useIsFocused } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { GameCard } from '../src/map/GameCard';
 import { MachineCard } from '../src/map/MachineCard';
 import { numbersMap, ROWS } from '../src/map/numbersMap';
 import { NumberWheel } from '../src/map/NumberWheel';
+import { useLeaveFor } from '../src/map/useLeaveFor';
 import { useMap } from '../src/map/useMap';
 import { BobbingTimo } from '../src/timo/BobbingTimo';
 import { HomeButton } from '../src/ui/HomeButton';
@@ -14,22 +15,17 @@ import { useJustOpened } from '../src/ui/useJustOpened';
 // The tablet's navigation bar covers the bottom 60, so everything that matters ends above 740.
 
 export default function NumbersScreen() {
-  const router = useRouter();
   const map = useMap(numbersMap);
   const justOpened = useJustOpened(useIsFocused()); // the counting screen has its "Dalje" over the wheels
 
-  function open([value, ...rest]: number[]) {
-    if (justOpened()) return;
-    router.navigate({ pathname: '/number/[value]', params: { value, rest: rest.join() } });
+  const { leaveFor } = useLeaveFor();
+
+  function open(href: Href) {
+    if (!justOpened()) leaveFor(href);
   }
 
-  function openGame(path: '/how-many' | '/which-missing') {
-    if (!justOpened()) router.navigate(path);
-  }
-
-  function openMachine() {
-    if (!justOpened()) router.navigate('/machine');
-  }
+  const openNumbers = ([value, ...rest]: number[]) =>
+    open({ pathname: '/number/[value]', params: { value, rest: rest.join() } });
 
   return (
     <View style={styles.screen}>
@@ -43,7 +39,7 @@ export default function NumbersScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Timo"
-            onPress={() => open(map.session)}
+            onPress={() => openNumbers(map.session)}
             style={({ pressed }) => [styles.timo, pressed && styles.pressed]}
           >
             <BobbingTimo mood="show" letter={String(map.session[0])} />
@@ -56,17 +52,17 @@ export default function NumbersScreen() {
                     key={value}
                     value={value}
                     status={map.status(value)}
-                    onOpen={() => open(map.status(value) === 'next' ? map.session : [value])}
+                    onOpen={() => openNumbers(map.status(value) === 'next' ? map.session : [value])}
                   />
                 ))}
                 {/* The cards of the games stand beside 0, each only when its game is open. */}
                 {row.includes(0) && map.howMany && (
-                  <GameCard name="Koliko ih je?" onOpen={() => openGame('/how-many')} />
+                  <GameCard name="Koliko ih je?" onOpen={() => open('/how-many')} />
                 )}
                 {row.includes(0) && map.whichMissing && (
-                  <GameCard name="Koji nedostaje?" onOpen={() => openGame('/which-missing')} />
+                  <GameCard name="Koji nedostaje?" onOpen={() => open('/which-missing')} />
                 )}
-                {row.includes(0) && map.machine && <MachineCard onOpen={openMachine} />}
+                {row.includes(0) && map.machine && <MachineCard onOpen={() => open('/machine')} />}
               </View>
             ))}
           </View>

@@ -564,6 +564,21 @@ describe('the way of the ink to its place', () => {
     expect(different(start.pixels, (await drawPicture(id, 0)).pixels)).toBeGreaterThan(5000);
   });
 
+  const waysOfU = letters.find(({ id }) => id === 'U')!.otherWays!;
+  test.each(waysOfU.map((way, i) => [i, way] as const))(
+    'way %i to write a U ends up on its picture too, and is not cut off',
+    async (_, way) => {
+      const lines = way.map(({ path }) => pathToPoints(path));
+      const aside = lines.map((line) => line.map(({ x, y }) => ({ x: x * 0.7 + 60, y: y * 0.7 })));
+      const clean = await drawPicture('U', 0, false, lines);
+      const { pixels } = await drawPicture('U', 0, false, aside);
+      expect(different(pixels, clean.pixels)).toBeLessThan(20);
+      const written = inkAtLimits(way, TOLERANCE);
+      expect(await paintedOnEdges('U', written, 0)).toEqual(NOTHING);
+      expect(await paintedOnEdges('U', written, -HOME_MS)).toMatchObject({ left: 0, bottom: 0 });
+    },
+  );
+
   test('it starts where the letter was written, alone, with its line as thick as always', async () => {
     const small = written('I', ({ x, y }) => ({ x: x * 0.6 + 40, y: y * 0.6 + 40 }));
     const { at } = await drawPicture('I', -HOME_MS, false, small);
