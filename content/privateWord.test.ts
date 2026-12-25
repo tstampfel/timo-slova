@@ -1,5 +1,5 @@
-import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -67,17 +67,51 @@ describe('the check before every build', () => {
   });
 });
 
-test('git ignores the file, but not the example', () => {
-  const ignored = (name: string) => {
-    try {
-      execFileSync('git', ['check-ignore', '-q', `content/${name}`], { cwd: `${__dirname}/..` });
-      return true;
-    } catch {
-      return false;
-    }
-  };
-  expect(ignored('private-word.json')).toBe(true);
-  expect(ignored('private-word.example.json')).toBe(false);
+// The repo is public. A boolean, so that a failure does not print what is in the file.
+test('the example file, which is in git, still holds the invented word', () => {
+  const text = readFileSync(`${__dirname}/private-word.example.json`, 'utf8');
+  expect(text === '["T", "R", "O", "NJ"]\n').toBe(true);
+});
+
+describe('git', () => {
+  const git = (...args: string[]) =>
+    spawnSync('git', args, { cwd: join(__dirname, '..'), encoding: 'utf8' });
+  // Only by the rules of this repo: not by those of this laptop, and also for files already in git.
+  // 0 is ignored, 1 is not ignored.
+  const checkIgnore = (path: string) =>
+    git('-c', 'core.excludesFile=/dev/null', 'check-ignore', '-q', '--no-index', path).status;
+
+  test.each([
+    'content/private-word.json',
+    'content/private-word copy.json',
+    'content/private-word 2.json',
+    'content/private-word.json.bak',
+    'content/private-word.json~',
+    'content/.private-word.json.swp',
+    'content/#private-word.json#',
+    'content/private-word.json.txt',
+    'content/private-word.txt',
+    'content/private-word.local.json',
+    'content/private-word.example copy.json',
+    'content/private_word.json',
+    'content/private word.json',
+    'content/Private-Word.json',
+    'private-word.json',
+    'private-word.example.json',
+    'src/word/private-word.json',
+  ])('ignores %s', (path) => {
+    expect(checkIgnore(path)).toBe(0);
+  });
+
+  test.each([
+    'content/private-word.example.json',
+    'content/privateGlyphs.ts',
+    'content/privateWord.test.ts',
+    'content/checkPrivateWord.js',
+  ])('keeps %s', (path) => {
+    expect(checkIgnore(path)).toBe(1);
+    expect(git('ls-files', path).stdout.trim()).toBe(path);
+  });
 });
 
 function load(privateGlyphs?: string[]) {
