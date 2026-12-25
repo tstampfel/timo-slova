@@ -183,11 +183,14 @@ test('with all letters finished Timo starts the session and the letter below him
   expect(mockNavigate).toHaveBeenLastCalledWith(lesson('I', 'T'));
 });
 
-test.each(['Slovo T', 'Timo', 'Čarobna riječ', 'Slušaj i napiši'])(
+test.each(['Slovo T', 'Timo', 'Čarobna riječ', 'Moje riječi', 'Slušaj i napiši'])(
   'after a tap on %s the map takes no other tap until it is shown again',
   async (first) => {
-    await open(LETTER_ORDER.length);
-    const others = ['Slovo A', 'Timo', 'Čarobna riječ', 'Slušaj i napiši', 'Svijet Garaža'];
+    await open(LETTER_ORDER.length, () => {
+      progress.words.push('TATA');
+    });
+    const games = ['Čarobna riječ', 'Moje riječi', 'Slušaj i napiši'];
+    const others = ['Slovo A', 'Timo', ...games, 'Svijet Garaža'];
     await tap(first);
     for (const other of others) await tap(other);
     expect(mockNavigate).toHaveBeenCalledTimes(1);

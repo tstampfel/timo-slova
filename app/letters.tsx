@@ -1,5 +1,5 @@
-import { type Href, useIsFocused, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { type Href, useIsFocused } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { letters } from '../content/letters';
@@ -11,6 +11,7 @@ import { GameCard } from '../src/map/GameCard';
 import { LetterPath } from '../src/map/LetterPath';
 import { lettersMap, type LettersMap, type World } from '../src/map/lettersMap';
 import { Scenery } from '../src/map/Scenery';
+import { useLeaveFor } from '../src/map/useLeaveFor';
 import { useMap } from '../src/map/useMap';
 import { WordStar } from '../src/map/WordStar';
 import { WorldCards } from '../src/map/WorldCards';
@@ -30,27 +31,14 @@ const toMap = (progress: Progress) => ({
 });
 
 export default function LettersScreen() {
-  const router = useRouter();
   const map = useMap(toMap);
-  const focused = useIsFocused();
-  const justOpened = useJustOpened(focused); // a late tap of the child must not open anything
-  const leaving = useRef(false); // something opens, but does not cover the map yet
-  useEffect(() => {
-    if (focused) leaving.current = false;
-  }, [focused]);
+  const justOpened = useJustOpened(useIsFocused()); // a late tap of the child must not open anything
+  const { leaving, leaveFor } = useLeaveFor();
   // The world the child has picked, also while its letter is played. Without one, the current world.
   const [picked, setPicked] = useState<World>();
   const shown = picked ?? map?.world;
 
-  /** Opens one screen: after that the map takes no tap until it is shown again. */
-  function leaveFor(href: Href): boolean {
-    if (leaving.current) return false;
-    leaving.current = true;
-    router.navigate(href);
-    return true;
-  }
-
-  /** The same, but not for a late tap. For everything on the map except Timo and the yellow letter. */
+  /** Not for a late tap. For everything on the map except Timo and the yellow letter. */
   const open = (href: Href) => !justOpened() && leaveFor(href);
 
   function startSession([glyph, ...rest]: string[]) {
