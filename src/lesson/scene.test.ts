@@ -4,7 +4,15 @@ import { voiceLines } from '../../content/voice-lines';
 import { checkStroke } from '../strokes/checkStroke';
 import { pathToPoints } from '../strokes/path';
 import type { Glyph, Point } from '../types';
-import { nextScene, type Scene, type SceneEvent, startScene, takesInk, wordLine } from './scene';
+import {
+  nextScene,
+  placeOfHelp,
+  type Scene,
+  type SceneEvent,
+  startScene,
+  takesInk,
+  wordLine,
+} from './scene';
 
 const glyph = (id: string): Glyph => [...letters, ...digits].find((one) => one.id === id)!;
 const shown: SceneEvent = { type: 'shown' };
@@ -323,12 +331,11 @@ describe('the help for a letter written alone', () => {
     expect(after(at('T', 'trace'), touch).lesson.misses).toBe(1);
   });
 
-  test('a good line where the letter does not fit is no miss, and is said each time', () => {
+  test('a good line where the letter does not fit is no miss', () => {
     const scene = after(at('T', 'alone'), bad);
     const right = drawn(points('T').map(({ x, y }) => ({ x: x + 80, y })));
     const again = after(scene, right);
-    expect(again).toEqual({ ...scene, mood: 'encourage', say: ['help-shape'] });
-    expect(after(again, right).say).not.toBe(again.say);
+    expect(again).toEqual({ ...scene, offCard: true, mood: 'encourage', say: ['help-shape'] });
   });
 
   test('one line can finish the letter, and the ink keeps a place for every stroke', () => {
@@ -348,6 +355,7 @@ describe('the help for a letter written alone', () => {
 
 describe('a U in the two lines of before', () => {
   const drawn = (line: Point[]): SceneEvent => ({ type: 'line', line });
+  const points = pathToPoints(glyph('U').strokes[0].path);
   const [first, second] = glyph('U').otherWays![0].map(({ path }) => pathToPoints(path));
 
   test('is right alone, and its misses are counted for each line', () => {
@@ -387,6 +395,96 @@ describe('a U in the two lines of before', () => {
   test('at a place where it would leave the card it is no miss', () => {
     const scene = at('U', 'alone');
     const far = first.map(({ x, y }) => ({ x: x + 80, y }));
-    expect(after(scene, drawn(far))).toEqual({ ...scene, mood: 'encourage', say: ['help-shape'] });
+    const once = after(scene, drawn(far));
+    expect(once).toEqual({ ...scene, offCard: true, mood: 'encourage', say: ['help-shape'] });
+    // On the wider card of a game it fits.
+    const card = { left: -88, right: 188, top: -24, bottom: 124 };
+    expect(after(scene, { type: 'line', line: far, card }).lesson.stroke).toBe(1);
   });
+
+  test('again and again where it would leave the card, it ends with the U in one line', () => {
+    const far = drawn(first.map(({ x, y }) => ({ x: x + 80, y })));
+    let scene = after(at('U', 'alone'), far, far);
+    expect(scene.lesson).toMatchObject({ stroke: 0, misses: 1, missesPerStroke: [0] });
+    scene = after(scene, far, far, shown, far);
+    expect(scene).toMatchObject({ busy: 'together', glyph: glyph('U') });
+    scene = after(scene, shown);
+    expect(scene).toMatchObject({ busy: 'finished', lesson: { done: true, missesPerStroke: [4] } });
+    expect(scene.lines).toEqual([points]);
+  });
+
+  test('the help near the edge may be followed down, or up from the first line', () => {
+    for (const [dx, dy] of [
+      [60, 0],
+      [0, 30],
+      [55, 28],
+    ]) {
+      const to = (line: Point[]) => line.map(({ x, y }) => ({ x: x + dx, y: y + dy }));
+      const half = miss(after(at('U', 'alone'), drawn(to(first))), 2);
+      expect(half).toMatchObject({ lesson: { stroke: 1, misses: 2 } });
+      const { x, y } = placeOfHelp(half);
+      const helped = second.map((p) => ({ x: p.x + x, y: p.y + y }));
+      const up = [{ x: 78 + dx, y: 74 + dy }, helped[0]];
+      for (const line of [helped, to(second), up]) {
+        expect(after(half, drawn(line))).toMatchObject({
+          busy: 'finished',
+          lines: [to(first), line],
+        });
+      }
+      const together = after(miss(half, 1), bad);
+      expect(after(together, shown).lines).toEqual([to(first), helped]);
+    }
+  });
+});
+
+describe('good lines that do not fit on the card', () => {
+  const T = pathToPoints(glyph('T').strokes[0].path);
+  const far: SceneEvent = { type: 'line', line: T.map(({ x, y }) => ({ x: x + 80, y })) };
+  const misses = (...events: SceneEvent[]) => after(at('T', 'alone'), ...events).lesson.misses;
+
+  test('only the first in a row is no miss, so the help comes in the end', () => {
+    let scene = at('T', 'alone');
+    const seen = [];
+    for (let i = 0; i < 5; i++) {
+      scene = after(scene, far);
+      seen.push([scene.lesson.misses, scene.busy, scene.say[0]]);
+      if (scene.busy === 'replay') scene = after(scene, shown);
+    }
+    expect(seen).toEqual([
+      [0, null, 'help-shape'],
+      [1, null, 'help-shape'],
+      [2, null, 'help-start'],
+      [3, 'replay', 'help-start'],
+      [0, 'together', 'help-together'], // the engine has moved on to the next line
+    ]);
+    expect(after(scene, shown).lines).toHaveLength(1);
+  });
+
+  test('another miss or a good line ends the row, a touch does not', () => {
+    const touch: SceneEvent = { type: 'line', line: [{ x: 50, y: 50 }] };
+    expect(misses(far, bad, far)).toBe(1);
+    expect(misses(far, touch, far)).toBe(1);
+    expect(after(at('T', 'alone'), far, { type: 'line', line: T }).offCard).toBe(false);
+  });
+
+  test('the card of the line decides', () => {
+    const card = { left: -88, right: 188, top: -24, bottom: 124 };
+    const scene = after(at('T', 'alone'), { ...far, card });
+    expect(scene).toMatchObject({ lesson: { stroke: 1, misses: 0 }, card });
+    expect(placeOfHelp(scene).x).toBeCloseTo(80); // the help needs not move back either
+    expect(placeOfHelp({ ...scene, card: at('T', 'alone').card }).x).toBeLessThan(80);
+  });
+});
+
+test('after a stroke drawn together at the moved place, the next one may go on from there', () => {
+  const strokes = glyph('A').strokes.map(({ path }) => pathToPoints(path));
+  const moved = strokes[0].map(({ x, y }) => ({ x: x + 60, y }));
+  let scene = miss(after(at('A', 'alone'), { type: 'line', line: moved }), 3);
+  scene = after(scene, bad);
+  expect(scene.busy).toBe('together');
+  const help = placeOfHelp(scene);
+  expect(help.x).toBeLessThan(50);
+  scene = after(scene, shown);
+  const bar = strokes[2].map(({ x, y }) => ({ x: x * help.scale + help.x, y: y + help.y }));
+  expect(after(scene, { type: 'line', line: bar }).lesson.done).toBe(true);
 });

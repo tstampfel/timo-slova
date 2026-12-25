@@ -224,6 +224,21 @@ describe('with a letter that Timo says', () => {
     }
   });
 
+  test('a U in two lines goes by the card of the game, and off the card it stays one line', () => {
+    const [first, second] = letter('U').otherWays![0].map(({ path }) =>
+      pathToPoints(path).map(({ x, y }) => ({ x: x + 80, y })),
+    );
+    const card = { left: -88, right: 188, top: -24, bottom: 124 };
+    const wide = [first, second].map((line) => ({ type: 'line', line, card }) as const);
+    expect(play(start('U'), ...wide)).toMatchObject({ phase: 'done', lines: [first, second] });
+
+    const off: RoundEvent = { type: 'line', line: first };
+    const together = play(start('U'), off, off, off, off, { type: 'shown' }, off);
+    expect(together).toMatchObject({ phase: 'together', glyph: letter('U') });
+    const done = play(together, { type: 'shown' });
+    expect(done).toMatchObject({ phase: 'done', lines: [expect.anything()] });
+  });
+
   describe('written smaller and to the side', () => {
     const PLACE = { x: 30, y: 5, scale: 0.75 };
     const small = (id: string, stroke: number): RoundEvent => ({
@@ -291,7 +306,15 @@ describe('a line that is no miss', () => {
 
   test('a digit that would leave the card is tried again, without counting', () => {
     const again = play(startRound(4), shifted(4, 75));
-    expect(again).toEqual({ ...startRound(4), say: ['help-shape'] });
+    expect(again).toEqual({ ...startRound(4), offCard: true, say: ['help-shape'] });
+  });
+
+  test('from the second in a row on it is a miss, so the dot comes in the end', () => {
+    const off = shifted(4, 75);
+    const second = count(play(startRound(4), off, off));
+    expect(second).toMatchObject({ phase: 'write', shown: { misses: 1 }, say: ['help-shape'] });
+    const third = count(play(second, off));
+    expect(third).toMatchObject({ phase: 'write', shown: { misses: 2 }, say: ['help-start'] });
   });
 
   test('a 4 in one go is done, with one line of ink for each stroke', () => {

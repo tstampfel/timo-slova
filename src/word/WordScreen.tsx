@@ -84,7 +84,7 @@ function WordWriting({ word, onWritten, onLeave }: WritingProps) {
         lesson={shown}
         place={placeOfHelp(state.scene)}
         lines={lines}
-        onLine={(drawn) => dispatch({ type: 'line', line: drawn })}
+        onLine={(drawn, card) => dispatch({ type: 'line', line: drawn, card })}
         takesInk={takesInk}
         showStroke={busy === 'replay' || busy === 'together'}
         onShown={onShown}

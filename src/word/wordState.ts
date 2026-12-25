@@ -1,8 +1,7 @@
 // A word is written letter by letter. Each letter is the last step of a lesson, with the same
 // checker and the same help. Pure functions, used as a React reducer.
 import { startLesson } from '../engine/lesson';
-import { nextScene, type Scene, type SceneEvent, takesInk } from '../lesson/scene';
-import { HOME } from '../strokes/free';
+import { FREE_START, nextScene, type Scene, type SceneEvent, takesInk } from '../lesson/scene';
 import type { Glyph, Point, Word } from '../types';
 
 export type WordState = {
@@ -54,7 +53,7 @@ function startLetter(glyph: Glyph, say: string[]): Scene {
     lesson,
     shown: lesson,
     lines: [],
-    places: [HOME],
+    ...FREE_START,
     busy: null,
     mood: 'show',
     say,
