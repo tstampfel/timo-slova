@@ -9,6 +9,7 @@ import type { LessonCanvas } from '../src/canvas/LessonCanvas';
 import type * as CurrentProgress from '../src/storage/currentProgress';
 import { freshProgress, loadProgress, saveProgress } from '../src/storage/progress';
 import { pathToPoints } from '../src/strokes/path';
+import { sayAll } from '../src/voice';
 
 // The real map, lessons, router and storage. Only the drawings, the voice and the writing hand
 // are replaced.
@@ -125,6 +126,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await act(async () => root.unmount());
+  jest.mocked(sayAll).mockImplementation(async () => {});
   jest.useRealTimers();
 });
 
@@ -138,6 +140,21 @@ test('the first session is one letter, and the map marks it afterwards', async (
   expect(isLesson()).toBe(false);
   expect(text(root.container)).toContain('1 od 30 slova');
   expect(find('Slovo T')).toHaveLength(1);
+});
+
+test('"Dalje" comes only when Timo has said the word', async () => {
+  let wordOver = () => {};
+  const word = new Promise<void>((resolve) => (wordOver = resolve));
+  jest
+    .mocked(sayAll)
+    .mockImplementation((ids) => (ids.includes('word-iglu') ? word : Promise.resolve()));
+  await openMap([]);
+  await press('Slovo I');
+  await write();
+  expect(text(root.container)).toContain('IGLU');
+  expect(find('Dalje')).toHaveLength(0);
+  await act(async () => wordOver());
+  expect(find('Dalje')).toHaveLength(1);
 });
 
 test('two letters are played one after the other, then the map shows the new marks', async () => {
