@@ -102,10 +102,22 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 - After any miss Timo reads the row up to the gap and stops. Then the dot and arrow appear.
 - The rest is as in "Koliko ih je?": the time for each number, the help after 2 and 4 misses, and what is saved. Neither game has confetti.
 
+### Timo's machine
+
+Ten cogs start Timo's rocket. Its card is on the numbers map as soon as 10 is done, and stays. Only that it was played is saved.
+
+1. "Stavi deset kotačića!" The cogs lie below the machine. A finger that lands on a peg places one, as on the counting screen; on a cog in the row it puts that cog on the first free peg. Every finger works at once. Timo counts each one, the next of the six lamps glows and the gears turn.
+2. All ten are in: the red button appears, "Pritisni gumb!".
+3. The countdown from "deset" to "nula": one more yellow cog per number, more smoke, more shaking. Every word gets at least 0.7 s, so a missing word is a pause.
+4. "Polijećemo!" The big confetti falls behind everything and the rocket flies out of the screen, is away for 2 s and comes down.
+5. "Juhu! Bravo!", then Dalje (to the map) and a round arrow (again, with empty pegs).
+
+With reduced motion nothing shakes, and the rocket fades out and in. After the background the current step starts again.
+
 ## Confetti
 
 - Small, 2 seconds and 40 pieces: a finished letter, or a number that is written and counted.
-- Big, 4 seconds and 120 pieces: a magic word, or the letter or number that completes its world or stage for the first time. It plays instead of the small one, never with it.
+- Big, 4 seconds and 120 pieces: a magic word, or the letter or number that completes its world or stage for the first time, or the take-off of Timo's rocket. It plays instead of the small one, never with it.
 - None after a stroke, a step or a digit that still has to be counted.
 - It is behind everything that matters, takes no taps, makes no sound and delays nothing. It plays once and ends when the child goes on.
 - With reduced motion: a few still stars around the picture for 2 seconds.
@@ -115,10 +127,11 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, number, how-many, which-missing
+app/            screens: start, letters map, numbers map, lesson, word, number, how-many, which-missing, machine
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
+src/machine/    Timo's machine, the game after 10
 src/timo/       robot drawing and moods
 src/canvas/     ink, guides
 src/reward/     the picture a finished letter turns into
@@ -191,7 +204,7 @@ export type Progress = {
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
-  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing'
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine'
   hand: 'left' | 'right';
 };
 ```

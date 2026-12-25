@@ -117,3 +117,9 @@ test('the game "Koji nedostaje?" is there when 0 is done too, and stays', () => 
   expect(numbersMap(progress(ALL.slice(0, 10))).whichMissing).toBe(true);
   expect(numbersMap(progress(ALL)).whichMissing).toBe(true);
 });
+
+test("Timo's machine is open only after 10, and stays when 10 is hard again", () => {
+  expect(numbersMap(progress(ALL.slice(0, 10))).machine).toBe(false);
+  expect(numbersMap(progress(ALL)).machine).toBe(true);
+  expect(numbersMap(progress(ALL, ['1'])).machine).toBe(true);
+});

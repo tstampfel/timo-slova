@@ -71,11 +71,11 @@ export type Picture = {
 
 const OUTLINE = '#34495A';
 
-function oval(cx: number, cy: number, rx: number, ry = rx): string {
+export function oval(cx: number, cy: number, rx: number, ry = rx): string {
   return `M${cx - rx} ${cy} A${rx} ${ry} 0 0 1 ${cx + rx} ${cy} A${rx} ${ry} 0 0 1 ${cx - rx} ${cy} Z`;
 }
 
-function box(x: number, y: number, width: number, height: number, r: number): string {
+export function box(x: number, y: number, width: number, height: number, r: number): string {
   const corner = (toX: number, toY: number) => `A${r} ${r} 0 0 1 ${toX} ${toY}`;
   const [right, bottom] = [x + width, y + height];
   return [

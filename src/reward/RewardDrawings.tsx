@@ -138,7 +138,7 @@ function Moving({ move: { origin, at }, ms, children }: MovingProps) {
   );
 }
 
-function Drawn({ path, fill, stroke, width, cap = 'round', dash }: Shape) {
+export function Drawn({ path, fill, stroke, width, cap = 'round', dash }: Shape) {
   return (
     <>
       {fill && <Path path={path} color={fill} />}
