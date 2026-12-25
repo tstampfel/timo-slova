@@ -4,6 +4,7 @@ import { Icon } from './Icon';
 
 const SPEAKER = 'M4 9.5h3.5L12 5.5v13l-4.5-4H4z';
 const SOUND_WAVES = 'M15.5 9a4.5 4.5 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11';
+export const LOUDSPEAKER = [SPEAKER, SOUND_WAVES];
 
 /** The speaker: Timo says it again. */
 export function ListenButton({ onPress }: { onPress: () => void }) {
@@ -14,7 +15,7 @@ export function ListenButton({ onPress }: { onPress: () => void }) {
       onPress={onPress}
       style={styles.button}
     >
-      <Icon paths={[SPEAKER, SOUND_WAVES]} size={40} color="#FFFFFF" />
+      <Icon paths={LOUDSPEAKER} size={40} color="#FFFFFF" />
     </Pressable>
   );
 }
