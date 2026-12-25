@@ -11,6 +11,7 @@ import { freshProgress, loadProgress, saveProgress } from '../src/storage/progre
 import { pathToPoints } from '../src/strokes/path';
 import { say, sayAll } from '../src/voice';
 import type { WordScene } from '../src/word/WordScene';
+import type { Point } from '../src/types';
 
 // The real map, word screen, router and storage. Only the drawings, the voice and the writing hand
 // are replaced.
@@ -370,4 +371,30 @@ test('the speaker does nothing while Timo is speaking', async () => {
   await press(SPEAKER);
   expect(said()).toEqual([START, START]);
   jest.mocked(sayAll).mockImplementation(mockSayAll);
+});
+
+test('each letter of a word has its own place on the card, and the ink stays where it was written', async () => {
+  await openMap(['I', 'T', 'A']);
+  await press(STAR);
+  const ink: Point[][][] = [];
+  for (const [dx, size] of [
+    [30, 1],
+    [-25, 0.8],
+    [0, 1.2],
+    [15, 0.7],
+  ]) {
+    expect(mockCanvas.place).toEqual({ x: 0, y: 0, scale: 1 });
+    ink.push([]);
+    for (const { path } of mockCanvas.glyph.strokes) {
+      const line = pathToPoints(path).map(({ x, y }) => ({ x: dx + x * size, y: 10 + y * size }));
+      ink.at(-1)!.push(line);
+      await act(async () => mockCanvas.onLine(line));
+      expect(mockCanvas.lesson.misses).toBe(0);
+      expect(mockCanvas.lines).toEqual(ink.at(-1));
+      const { x, y, scale } = mockCanvas.place!;
+      expect([x, y, scale]).toEqual([dx, 10, size].map((n) => expect.closeTo(n)));
+    }
+    await act(async () => jest.advanceTimersByTime(1000));
+  }
+  expect(await savedWords()).toEqual(['TATA']);
 });
