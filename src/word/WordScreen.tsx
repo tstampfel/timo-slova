@@ -47,7 +47,7 @@ function WordWriting({ word, onWritten, onLeave }: WritingProps) {
       >
         <Icon paths={[HOUSE]} size={38} color="#12304A" />
       </Pressable>
-      <View accessible accessibilityLabel={word.id} style={styles.letters}>
+      <View accessible accessibilityLabel={word.glyphs.join('')} style={styles.letters}>
         {glyphs.map((one, i) => (
           <LetterCard
             key={i}

@@ -3,6 +3,8 @@
 // IDs are plain a-z, 0-9 and '-', because recording folders are named after them
 // (see src/voice/recordings.ts).
 
+import { privateGlyphs } from './privateGlyphs';
+
 // Speed of the tablet voice; 1 is its normal speed.
 export const RATE = 1; // every line without its own `rate`
 // The single vowels are slower, so longer and clearer. 0.75 is a start value, to be judged in the
@@ -18,6 +20,15 @@ export type VoiceLine = {
   withSound?: { sound: string; spoken: string };
   recordedOnly?: true; // the tablet voice never says it, so it is silent until recorded
 };
+
+/** The two lines of the private word: see content/words.ts. */
+function privateLines(word: string): Record<string, VoiceLine> {
+  const name = word.toLowerCase();
+  return {
+    'magic-private-start': { text: `Napiši riječ ${word}!`, spoken: `Napiši riječ: ${name}!` },
+    'magic-private': { text: `${word[0]}${name.slice(1)}!` },
+  };
+}
 
 // The tablet voice reads a bare consonant as the letter name ("te" for T), and capitals
 // letter by letter. So consonant sounds are recordedOnly, and words get a `spoken` text.
@@ -220,6 +231,7 @@ export const voiceLines: Record<string, VoiceLine> = {
   'magic-timo': { text: 'Timo!' },
   'magic-atom-start': { text: 'Napiši riječ ATOM!', spoken: 'Napiši riječ: atom!' },
   'magic-atom': { text: 'Atom!' },
+  ...(privateGlyphs && privateLines(privateGlyphs.join(''))),
 
   // Numbers
   'number-0': { text: 'nula' },
