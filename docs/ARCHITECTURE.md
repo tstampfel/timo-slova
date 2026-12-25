@@ -284,6 +284,8 @@ The misses are counted for each line, and a good line sets them back to 0. A tou
 - A D in one go passes for an O, and a 5 in one go for an S. The corners are checked only where strokes are joined.
 - A P in one go is also the first two lines of a B or an R: then the other lines are still missing. The first three lines of an M can pass for an N.
 - A U in one go is refused: its two strokes do not touch.
+- A DŽ is so wide that it may go a little over the round corner of its small card: about 2 px of 76 in ordinary writing, 6 px if its first line is far too long.
+- An L or another wide letter that was written far to the right or high up starts partly outside the screen on the reward, and slides in.
 
 ## Voice
 

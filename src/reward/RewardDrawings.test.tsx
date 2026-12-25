@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { Fragment, type ReactElement } from 'react';
 import { Group } from '@shopify/react-native-skia';
 import type { SharedValue } from 'react-native-reanimated';
 
@@ -375,19 +375,34 @@ test.each(ids)('%s moves, and starts as it is drawn', (id) => {
 });
 
 // The canvas on the tablet: the space for the picture at 1280 x 800, and what is around it.
-const CANVAS = { width: 720 + 2 * SPILL, height: 528 + 2 * SPILL };
+const CANVAS = {
+  width: SPILL.left + 720 + SPILL.right,
+  height: SPILL.top + 528 + SPILL.bottom,
+};
 
-/** How much is painted on the outermost pixels of a canvas like the tablet's: 0 is nothing cut off. */
-async function paintedOnEdge(id: string, lines: Point[][], ms: number) {
+/**
+ * How much is painted on the outermost pixels of a canvas like the tablet's: 0 is nothing cut off.
+ * All these inks are drawn over each other.
+ */
+async function paintedOnEdges(id: string, inks: Point[][][], ms: number) {
   const { at } = await draw(
-    <Group transform={pictureFit(CANVAS)}>{pictureOf(id, lines, ms)}</Group>,
+    <Group transform={pictureFit(CANVAS)}>
+      {inks.map((lines, i) => (
+        <Fragment key={i}>{pictureOf(id, lines, ms)}</Fragment>
+      ))}
+    </Group>,
     CANVAS,
   );
-  const edge: number[] = [];
-  for (let x = 0; x < CANVAS.width; x++) edge.push(at(x, 0)[3], at(x, CANVAS.height - 1)[3]);
-  for (let y = 0; y < CANVAS.height; y++) edge.push(at(0, y)[3], at(CANVAS.width - 1, y)[3]);
-  return Math.max(...edge);
+  const across = (y: number) => Array.from({ length: CANVAS.width }, (_, x) => at(x, y)[3]);
+  const down = (x: number) => Array.from({ length: CANVAS.height }, (_, y) => at(x, y)[3]);
+  return {
+    left: Math.max(...down(0)),
+    right: Math.max(...down(CANVAS.width - 1)),
+    top: Math.max(...across(0)),
+    bottom: Math.max(...across(CANVAS.height - 1)),
+  };
 }
+const NOTHING = { left: 0, right: 0, top: 0, bottom: 0 };
 
 // A point just outside the letter, which the ink covers when its part has moved the furthest.
 test.each([
@@ -476,14 +491,16 @@ test('the nose of the dog tilts with its head', async () => {
 
 test.each(ids)('%s stays inside its canvas while it moves', async (id) => {
   for (const ms of [1000, 1500, 2250, 2670, 3100]) {
-    expect(await paintedOnEdge(id, ink(id), ms)).toBe(0);
+    expect(await paintedOnEdges(id, [ink(id)], ms)).toEqual(NOTHING);
   }
 });
 
 test.each(ids)('%s: ink that strays as far as the checker allows is not cut off', async (id) => {
   const written = inkAtLimits(strokesOf(id), TOLERANCE);
   expect(written.length).toBeGreaterThanOrEqual(10);
-  for (const lines of written) expect(await paintedOnEdge(id, lines, 0)).toBe(0);
+  expect(await paintedOnEdges(id, written, 0)).toEqual(NOTHING);
+  // On its way there only the edge of the screen may cut it, on the right and at the top.
+  expect(await paintedOnEdges(id, written, -HOME_MS)).toMatchObject({ left: 0, bottom: 0 });
 });
 
 test('a D and Ž drawn with fewer lines look the same, and the mark keeps its place', async () => {
@@ -595,8 +612,8 @@ describe('the way of the ink to its place', () => {
 
 test('the picture itself fills the space without the spill', () => {
   expect(pictureFit(CANVAS)).toEqual([
-    { translateX: SPILL + 72 },
-    { translateY: SPILL },
+    { translateX: SPILL.left + 72 },
+    { translateY: SPILL.top },
     { scale: 1.6 },
   ]);
 });

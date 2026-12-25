@@ -17,17 +17,20 @@ export const HOME_MS = 400;
 const GROW_AFTER_MS = 400;
 const GROW_MS = 500;
 
-/** How far the canvas goes past the space for the picture on every side, for ink that strays. */
-export const SPILL = 88;
+/**
+ * How far the canvas goes past the space for the picture: to every edge of the 1280 x 800 screen or a
+ * little further, because ink that was written far to the side starts there.
+ */
+export const SPILL = { left: 480, right: 88, top: 88, bottom: 208 };
 
-/** Puts the box of PICTURE in the middle of a canvas of this size. */
+/** Puts the box of PICTURE in the middle of its space on a canvas of this size. */
 export function pictureFit({ width, height }: SkSize) {
   'worklet';
-  const [across, down] = [width - 2 * SPILL, height - 2 * SPILL];
+  const [across, down] = [width - SPILL.left - SPILL.right, height - SPILL.top - SPILL.bottom];
   const scale = Math.max(Math.min(across / PICTURE.width, down / PICTURE.height), 0);
   return [
-    { translateX: (width - PICTURE.width * scale) / 2 },
-    { translateY: (height - PICTURE.height * scale) / 2 },
+    { translateX: SPILL.left + (across - PICTURE.width * scale) / 2 },
+    { translateY: SPILL.top + (down - PICTURE.height * scale) / 2 },
     { scale },
   ];
 }

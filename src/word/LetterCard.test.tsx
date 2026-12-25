@@ -144,7 +144,7 @@ describe('the ink of the child', () => {
     expect(written.length).toBeGreaterThanOrEqual(10);
     for (const lines of written) {
       for (const { size, points, half } of await drawn(glyph, lines)) {
-        // A DŽ with a far too long first line may go over the round corner, and its round end over
+        // Known and accepted: a DŽ may go over the round corner, and its round end over
         // the edge by less than 1 % of the card.
         const [corner, over] = glyph.id === 'DŽ' ? [half, size / 100] : [size / 4, 0.02];
         const outside = points.filter(({ x, y }) => {
