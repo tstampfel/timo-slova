@@ -10,15 +10,24 @@ import { chooseVoice, PITCH } from './tabletVoice';
 // cannot stop the lesson.
 const LINE_LIMIT_MS = 6000;
 
+// The silence between a recorded sound and its word: "C" ... "kao cvijet!". The tablet voice needs
+// a moment to start as well, so what is heard is a little longer. To be judged by ear.
+const SOUND_GAP_MS = 50;
+
 let player: AudioPlayer | undefined; // one per recording, so a late end belongs to its own line
 let current = 0; // goes up with every say() and stop(), so an older line knows it was replaced
-let endLine = () => {}; // ends the wait for the current line
+let endLine = () => {}; // ends the wait for the current line, or for the current part of it
 const lastPlayed = new Map<string, number>();
 
 /** Stops whatever Timo is saying. Never throws. */
 export function stop() {
   current++;
   endLine();
+  stopRecording();
+  Speech.stop().catch(() => {});
+}
+
+function stopRecording() {
   const old = player;
   player = undefined;
   try {
@@ -27,15 +36,37 @@ export function stop() {
   } catch (error) {
     console.warn('Could not stop a recording', error);
   }
-  Speech.stop().catch(() => {});
 }
 
 /**
  * Says a line and stops the one before it. Resolves when the line is over: said, stopped, or not
  * possible to say. Never rejects.
  */
-export function say(id: string): Promise<void> {
+export async function say(id: string): Promise<void> {
   stop();
+  const text = voiceLines[id];
+  const withSound = text?.withSound;
+  const sound = withSound && recordings.get(withSound.sound);
+  if (!sound || recordings.has(id)) return part(id, (end) => begin(id, end));
+
+  const line = current;
+  let heard = false; // to its end; "kao torta!" makes no sense after a broken sound
+  await part(withSound.sound, async (end) =>
+    play(withSound.sound, sound, (failed) => {
+      heard = !failed;
+      end();
+    }),
+  );
+  if (line !== current) return;
+  await part(id, async (end) => void setTimeout(end, SOUND_GAP_MS));
+  if (line !== current) return;
+  stopRecording(); // from here isSpeaking() asks the tablet voice
+  const words = heard ? { ...text, spoken: withSound.spoken } : text;
+  return part(id, (end) => speak(words, end));
+}
+
+/** Starts something and waits until it calls `end`, is stopped, fails or takes too long. */
+function part(id: string, start: (end: () => void) => Promise<void>): Promise<void> {
   return new Promise((resolve) => {
     const limit = setTimeout(resolve, LINE_LIMIT_MS);
     const end = () => {
@@ -43,7 +74,7 @@ export function say(id: string): Promise<void> {
       resolve();
     };
     endLine = end;
-    begin(id, end).catch((error) => {
+    start(end).catch((error) => {
       console.warn(`Could not say ${id}`, error);
       end();
     });
@@ -75,12 +106,12 @@ async function begin(id: string, end: () => void) {
   end();
 }
 
-function play(id: string, sources: number[], end: () => void) {
+function play(id: string, sources: number[], end: (failed: boolean) => void) {
   const next = pickNext(sources.length, lastPlayed.get(id));
   lastPlayed.set(id, next);
   player = createAudioPlayer(sources[next]);
   player.addListener('playbackStatusUpdate', ({ didJustFinish, error }) => {
-    if (didJustFinish || error) end();
+    if (didJustFinish || error) end(!!error);
   });
   player.play();
 }
