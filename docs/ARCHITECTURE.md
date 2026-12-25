@@ -55,6 +55,16 @@ Numbers follow the same rules, separately from letters and without a word. A num
 - Then the scene comes alive, in colour and moving, with the big confetti, and Timo says "Bravo!".
 - A word left halfway starts again.
 
+### Slušaj i napiši
+
+- The card is on the letters map, beside the title, when 5 letters are finished and Timo can say at least three of them. Before that there is no card and no gap.
+- Timo can say a vowel with the tablet voice, and a consonant only with a recording. A letter he cannot say is not asked.
+- Three rounds with three different finished letters, hard ones first, then back to the map.
+- Timo says "Slušaj i napiši!" and the sound. The bubble shows only the sentence, never the letter or its sound. A tap on Timo plays the sound again; while he speaks it does nothing.
+- The child writes on an empty card, without the dot and arrow. Right: the sentence of the letter, "O kao OKO!", and Dalje.
+- After any miss the dot and arrow appear and stay until the letter is written. After 2 misses on one line Timo also draws it once. After 4 they draw it together, and it counts as written.
+- No confetti and no reward screen. Only that it was played is saved, as in the number games: see Numbers. They share the screen, `src/count/GameScreen.tsx`.
+
 ## Letter order
 
 | World | Letters | Example words |
@@ -113,7 +123,7 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, number, how-many, which-missing
+app/            screens: start, letters map, numbers map, lesson, word, number, how-many, which-missing, listen-write
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
@@ -189,7 +199,7 @@ export type Progress = {
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
-  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing'
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'listen-write'
   hand: 'left' | 'right';
 };
 ```
