@@ -4,7 +4,15 @@ import { voiceLines } from '../../content/voice-lines';
 import { checkStroke } from '../strokes/checkStroke';
 import { pathToPoints } from '../strokes/path';
 import type { Glyph, Point } from '../types';
-import { nextScene, type Scene, type SceneEvent, startScene, takesInk, wordLine } from './scene';
+import {
+  nextScene,
+  placeOfHelp,
+  type Scene,
+  type SceneEvent,
+  startScene,
+  takesInk,
+  wordLine,
+} from './scene';
 
 const glyph = (id: string): Glyph => [...letters, ...digits].find((one) => one.id === id)!;
 const shown: SceneEvent = { type: 'shown' };
@@ -323,12 +331,11 @@ describe('the help for a letter written alone', () => {
     expect(after(at('T', 'trace'), touch).lesson.misses).toBe(1);
   });
 
-  test('a good line where the letter does not fit is no miss, and is said each time', () => {
+  test('a good line where the letter does not fit is no miss', () => {
     const scene = after(at('T', 'alone'), bad);
     const right = drawn(points('T').map(({ x, y }) => ({ x: x + 80, y })));
     const again = after(scene, right);
-    expect(again).toEqual({ ...scene, mood: 'encourage', say: ['help-shape'] });
-    expect(after(again, right).say).not.toBe(again.say);
+    expect(again).toEqual({ ...scene, offCard: true, mood: 'encourage', say: ['help-shape'] });
   });
 
   test('one line can finish the letter, and the ink keeps a place for every stroke', () => {
@@ -344,4 +351,56 @@ describe('the help for a letter written alone', () => {
       expect(after(at('V', step), drawn(points('V').reverse())).lesson.misses).toBe(1);
     }
   });
+});
+
+describe('good lines that do not fit on the card', () => {
+  const T = pathToPoints(glyph('T').strokes[0].path);
+  const far: SceneEvent = { type: 'line', line: T.map(({ x, y }) => ({ x: x + 80, y })) };
+  const misses = (...events: SceneEvent[]) => after(at('T', 'alone'), ...events).lesson.misses;
+
+  test('only the first in a row is no miss, so the help comes in the end', () => {
+    let scene = at('T', 'alone');
+    const seen = [];
+    for (let i = 0; i < 5; i++) {
+      scene = after(scene, far);
+      seen.push([scene.lesson.misses, scene.busy, scene.say[0]]);
+      if (scene.busy === 'replay') scene = after(scene, shown);
+    }
+    expect(seen).toEqual([
+      [0, null, 'help-shape'],
+      [1, null, 'help-shape'],
+      [2, null, 'help-start'],
+      [3, 'replay', 'help-start'],
+      [0, 'together', 'help-together'], // the engine has moved on to the next line
+    ]);
+    expect(after(scene, shown).lines).toHaveLength(1);
+  });
+
+  test('another miss or a good line ends the row, a touch does not', () => {
+    const touch: SceneEvent = { type: 'line', line: [{ x: 50, y: 50 }] };
+    expect(misses(far, bad, far)).toBe(1);
+    expect(misses(far, touch, far)).toBe(1);
+    expect(after(at('T', 'alone'), far, { type: 'line', line: T }).offCard).toBe(false);
+  });
+
+  test('the card of the line decides', () => {
+    const card = { left: -88, right: 188, top: -24, bottom: 124 };
+    const scene = after(at('T', 'alone'), { ...far, card });
+    expect(scene).toMatchObject({ lesson: { stroke: 1, misses: 0 }, card });
+    expect(placeOfHelp(scene).x).toBeCloseTo(80); // the help needs not move back either
+    expect(placeOfHelp({ ...scene, card: at('T', 'alone').card }).x).toBeLessThan(80);
+  });
+});
+
+test('after a stroke drawn together at the moved place, the next one may go on from there', () => {
+  const strokes = glyph('A').strokes.map(({ path }) => pathToPoints(path));
+  const moved = strokes[0].map(({ x, y }) => ({ x: x + 60, y }));
+  let scene = miss(after(at('A', 'alone'), { type: 'line', line: moved }), 3);
+  scene = after(scene, bad);
+  expect(scene.busy).toBe('together');
+  const help = placeOfHelp(scene);
+  expect(help.x).toBeLessThan(50);
+  scene = after(scene, shown);
+  const bar = strokes[2].map(({ x, y }) => ({ x: x * help.scale + help.x, y: y + help.y }));
+  expect(after(scene, { type: 'line', line: bar }).lesson.done).toBe(true);
 });

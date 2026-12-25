@@ -97,7 +97,7 @@ export function GameScreen({
         lesson={shown}
         place={placeOfHelp(round)}
         lines={inRow ? NO_LINES : lines}
-        onLine={(line) => dispatch({ type: 'line', line })}
+        onLine={(line, card) => dispatch({ type: 'line', line, card })}
         takesInk={takesInk}
         showStroke={phase === 'replay' || phase === 'together'}
         onShown={onShown}

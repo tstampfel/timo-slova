@@ -17,12 +17,14 @@ const TOUCHING = 10; // units: the biggest gap between two strokes that can be w
 const CORNER_ARM = 20; // units before and after a corner, to see how sharply the pen turns there
 const LEAST_TURN = 0.75; // of the turn of the model. Less is a curve: an O is not a D, an S not a 5
 
-// How far the whole letter may reach: the smallest card, 808 x 648 with a square of 440, and 10
-// units more on each side.
-const REACH: Box = { left: -51.8, right: 151.8, top: -33.6, bottom: 133.6 };
-// The part of the card that a stroke and its dot may use when Timo helps, in units. The marks of Č
-// and the hook of J just fit at the normal place.
-const ROOM: Box = { left: -35, right: 135, top: -17, bottom: 117 };
+export type Box = { left: number; right: number; top: number; bottom: number };
+
+/** The card of a lesson and of a word in units: 808 x 648 with a square of 440. */
+export const CARD: Box = { left: -41.8, right: 141.8, top: -23.6, bottom: 123.6 };
+const OVERHANG = 10; // units that the whole letter may stick out of the card on each side
+// Units that a stroke stays away from the edge when Timo helps, so that its dot is seen too. The
+// marks of Č and the hook of J just fit at the normal place.
+const HELP_MARGIN = 6.6;
 
 export type FreeCheck = {
   result: StrokeResult;
@@ -36,7 +38,8 @@ export type FreeCheck = {
 /**
  * Checks a line that the child wrote without the dot, in either direction. It may also cover the
  * next strokes, if their ends touch. A good first line finds the places where the letter may be.
- * Each later line is good at any of them, and the one that it fits comes first.
+ * Each later line is good at any of them, and the one that it fits comes first. `card` is the card
+ * that the child writes on, and `helped` tells that the dot is on it.
  */
 export function checkFree(
   pen: Point[],
@@ -44,17 +47,20 @@ export function checkFree(
   index: number,
   places: Place[],
   tolerance: number,
+  card: Box = CARD,
+  helped = false,
 ): FreeCheck {
   const wrong = { result: { ok: false, why: 'coverage' } as StrokeResult, places, covered: 0 };
   if (pen.length === 0 || measure(boxOf(pen)).side < TAP) return { ...wrong, ignored: 'tap' };
 
+  const help = helped ? [helpPlace(places[0], strokes, card)] : [];
   let first: StrokeResult | null = null; // what is wrong with the expected stroke alone
   for (const expected of linesFrom(strokes, index)) {
     for (const line of [pen, [...pen].reverse()]) {
       const checked =
         index === 0
-          ? findPlaces(line, expected, strokes, tolerance)
-          : checkAt(line, expected, strokes, places, tolerance);
+          ? findPlaces(line, expected, strokes, tolerance, card)
+          : checkAt(line, expected, places, help, tolerance);
       if (checked.result.ok) {
         if (checked.places.length === 0) return { ...wrong, ignored: 'offCard' };
         return { ...checked, covered: expected.covered };
@@ -123,29 +129,30 @@ function turnNear(joint: Point, line: Point[], tolerance: number): number {
   return Math.max(...turns);
 }
 
-/** A later line is good at any of the places, also where Timo shows it. */
+/** A later line is good at any of the places, and where Timo shows it while the help is there. */
 function checkAt(
   line: Point[],
   expected: Expected,
-  strokes: Stroke[],
   places: Place[],
+  help: Place[],
   tolerance: number,
 ): Checked {
   const at = (place: Place) => checkLine(toModel(line, place), expected, tolerance);
-  const fits = places.find((place) => [place, helpPlace(place, strokes)].some((one) => at(one).ok));
+  const fits = [places[0], ...help, ...places.slice(1)].find((place) => at(place).ok);
   if (!fits) return { result: at(places[0]), places };
   return { result: { ok: true }, places: [fits, ...places.filter((place) => place !== fits)] };
 }
 
 /**
  * Moves and scales the first line back to the model, box to box. A good line without a place is one
- * where the whole letter would not be on the card.
+ * where the line or the whole letter would not be on the card.
  */
 function findPlaces(
   line: Point[],
   expected: Expected,
   strokes: Stroke[],
   tolerance: number,
+  card: Box,
 ): Checked {
   const miss = (why: 'shape' | 'coverage') => ({ result: { ok: false, why } as const, places: [] });
   const [drawn, model] = [measure(boxOf(line)), measure(boxOf(expected.points))];
@@ -176,10 +183,17 @@ function findPlaces(
   // What is right at the normal place is never refused.
   const right = check(HOME).ok ? [...free.places, HOME] : free.places;
   if (right.length === 0) return free;
+  const reach = grown(card, OVERHANG);
+  const isOnCard = (place: Place) => isWithin(reach, boxAt(place, strokes));
   return {
     result: { ok: true },
-    places: right.filter((place) => isWithin(REACH, boxAt(place, strokes))),
+    places: isWithin(reach, boxOf(line)) ? right.filter(isOnCard) : [],
   };
+}
+
+/** The part of the card to the right of ink that is already there. */
+export function rightOf(ink: Point[][], card: Box = CARD): Box {
+  return { ...card, left: boxOf(ink.flat()).right + OVERHANG }; // no line may stick out over the ink
 }
 
 /** The box of these strokes at a place. */
@@ -193,6 +207,13 @@ function boxAt({ x, y, scale }: Place, strokes: Stroke[]): Box {
   };
 }
 
+const grown = ({ left, right, top, bottom }: Box, by: number): Box => ({
+  left: left - by,
+  right: right + by,
+  top: top - by,
+  bottom: bottom + by,
+});
+
 const isWithin = (outer: Box, { left, right, top, bottom }: Box) =>
   left >= outer.left && right <= outer.right && top >= outer.top && bottom <= outer.bottom;
 
@@ -200,21 +221,22 @@ const isWithin = (outer: Box, { left, right, top, bottom }: Box) =>
  * Where Timo shows the strokes after the first one: at this place, but moved back, or also made
  * smaller, until all of them and their dots are on the card.
  */
-export function helpPlace(place: Place, [, ...others]: Stroke[]): Place {
-  if (others.length === 0 || isWithin(ROOM, boxAt(place, others))) return place;
+export function helpPlace(place: Place, [, ...others]: Stroke[], card: Box = CARD): Place {
+  const room = grown(card, -HELP_MARGIN);
+  if (others.length === 0 || isWithin(room, boxAt(place, others))) return place;
   const rest = boxAt({ x: 0, y: 0, scale: 1 }, others);
   const scale = Math.min(
     place.scale,
-    (ROOM.right - ROOM.left) / (rest.right - rest.left),
-    (ROOM.bottom - ROOM.top) / (rest.bottom - rest.top),
+    (room.right - room.left) / (rest.right - rest.left),
+    (room.bottom - room.top) / (rest.bottom - rest.top),
   );
   // Smaller around the middle of the strokes.
   const middle = { x: (rest.left + rest.right) / 2, y: (rest.top + rest.bottom) / 2 };
   const x = place.x + middle.x * (place.scale - scale);
   const y = place.y + middle.y * (place.scale - scale);
   return {
-    x: Math.min(Math.max(x, ROOM.left - rest.left * scale), ROOM.right - rest.right * scale),
-    y: Math.min(Math.max(y, ROOM.top - rest.top * scale), ROOM.bottom - rest.bottom * scale),
+    x: Math.min(Math.max(x, room.left - rest.left * scale), room.right - rest.right * scale),
+    y: Math.min(Math.max(y, room.top - rest.top * scale), room.bottom - rest.bottom * scale),
     scale,
   };
 }
@@ -255,8 +277,6 @@ const strokeOf = (points: Point[]): Stroke => ({
 });
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
-
-type Box = { left: number; right: number; top: number; bottom: number };
 
 export function boxOf(line: Point[]): Box {
   const [xs, ys] = [line.map(({ x }) => x), line.map(({ y }) => y)];

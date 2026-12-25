@@ -6,6 +6,7 @@ import { createRoot, type Root, type TestInstance } from 'test-renderer'; // com
 import NumberRoute from '../app/number/[value]';
 import NumbersScreen from '../app/numbers';
 import { checkedGlyphs } from '../content/stroke-order';
+import { cardBox } from '../src/canvas/ink';
 import type { LessonCanvas } from '../src/canvas/LessonCanvas';
 import { digits } from '../content/numbers';
 import type { Pegboard } from '../src/count/Pegboard';
@@ -372,6 +373,28 @@ test('10 is written as 1 and then 0 beside it, each in the last two steps', asyn
   expect(said().at(-1)).toEqual(['count-10']);
   await count(10);
   expect((await loadProgress()).numbers).toContain(10);
+});
+
+test('the 0 of 10 has to stand to the right of the 1, not around it', async () => {
+  await openMap([1, 2, 3, 4, 5, 6, 7, 8, 9, 0]);
+  await press('Broj 10');
+  await write();
+  await press('Dalje');
+  const zero = pathToPoints(mockCanvas.glyph.strokes[0].path);
+  await act(async () => mockCanvas.onLine(zero)); // the step before
+  await act(async () => jest.advanceTimersByTime(1000));
+  expect(mockCanvas.lesson.step).toBe('alone');
+  const card = cardBox({ width: 808, height: 648 });
+  await act(async () => {
+    mockCanvas.onLine(
+      zero.map(({ x, y }) => ({ x: x - 60, y })),
+      card,
+    );
+  });
+  expect(mockCanvas.lines).toHaveLength(1); // only the 1
+  expect(said().at(-1)).toEqual(['help-shape']);
+  await act(async () => mockCanvas.onLine(zero, card));
+  expect(mockCanvas.lines).toHaveLength(2);
 });
 
 test.each([1, 6])('%i: tapping twice in the same places changes nothing', async (value) => {

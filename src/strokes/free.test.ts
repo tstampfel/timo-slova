@@ -1,9 +1,19 @@
 import { letters } from '../../content/letters';
 import { digits } from '../../content/numbers';
+import { cardBox } from '../canvas/ink';
 import { TOLERANCE } from '../lesson/scene';
 import type { Glyph, Point, Stroke } from '../types';
 import { checkStroke } from './checkStroke';
-import { checkFree, helpPlace, HOME, type Place, placeStroke } from './free';
+import {
+  type Box,
+  CARD as LESSON_CARD,
+  checkFree,
+  helpPlace,
+  HOME,
+  type Place,
+  placeStroke,
+  rightOf,
+} from './free';
 import { pathToPoints, resample } from './path';
 
 const glyphs = [...letters, ...digits];
@@ -274,7 +284,7 @@ test('the help stays on the card: it is moved back, then made smaller', () => {
   // The mark is right where the child sees the letter, and also where Timo shows it.
   for (const place of [high, helpPlace(high, strokes)]) {
     const mark = pathToPoints(placeStroke(strokes[1], place).path);
-    expect(check(mark, strokes, 1, [high]).result.ok).toBe(true);
+    expect(checkFree(mark, strokes, 1, [high], TOLERANCE, LESSON_CARD, true).result.ok).toBe(true);
   }
   expect(helpPlace({ x: 0, y: 0, scale: 1.3 }, strokesOf('DŽ')).scale).toBeCloseTo(134 / 117);
   expect(helpPlace(HOME, strokes)).toBe(HOME);
@@ -478,7 +488,9 @@ describe.each(glyphs)('$id', (glyph) => {
             for (const i of others.keys()) {
               const line = pathToPoints(placeStroke(strokes[i + 1], help).path);
               expect(onCard(line, DOT)).toBe(true);
-              expect(check(line, strokes, i + 1, places).result.ok).toBe(true);
+              const now = [place, ...places.filter((one) => one !== place)];
+              const followed = checkFree(line, strokes, i + 1, now, TOLERANCE, LESSON_CARD, true);
+              expect(followed.result.ok).toBe(true);
             }
           }
         }
@@ -486,4 +498,103 @@ describe.each(glyphs)('$id', (glyph) => {
     }
     expect(accepted).toBeGreaterThan(8);
   });
+});
+
+describe('the card of the screen', () => {
+  // The card of a lesson and a word, of "Koji nedostaje?" and up to 5 cogs, and of 6 to 9 cogs.
+  const [lesson, low, lowest] = [648, 504, 424].map((height) =>
+    cardBox({ width: height === 648 ? 808 : 792, height }),
+  );
+  const three = strokesOf('3');
+
+  test('the lesson has the usual one', () => {
+    for (const side of ['left', 'right', 'top', 'bottom'] as const) {
+      expect(lesson[side]).toBeCloseTo(LESSON_CARD[side], 1);
+    }
+  });
+
+  test.each([
+    [75, lesson, false],
+    [75, low, true],
+    [75, lowest, true],
+    [-75, lesson, false],
+    [-75, low, true],
+    [-75, lowest, true],
+    [95, low, false],
+    [95, lowest, true],
+    [130, lowest, false],
+  ])('a 3 moved by %d on the card %j is right: %s', (dx, card, passes) => {
+    const checked = checkFree(move(pointsOf('3'), dx, 0), three, 0, [HOME], TOLERANCE, card);
+    expect(checked.result.ok).toBe(passes);
+    expect(checked.ignored).toBe(passes ? undefined : 'offCard');
+  });
+
+  test.each([
+    ['low', low],
+    ['lowest', lowest],
+  ])('the help for every glyph is on the %s card, and may be followed', (_name, card) => {
+    const DOT = 6; // units around the start of a stroke
+    let seen = 0;
+    for (const { id, strokes } of glyphs.filter((glyph) => glyph.strokes.length > 1)) {
+      for (const dx of [-120, -90, -60, 60, 90, 120]) {
+        const pen = move(grow(pointsOf(id), 0.8), dx, 0);
+        const { result, places } = checkFree(pen, strokes, 0, [HOME], TOLERANCE, card);
+        if (!result.ok) continue;
+        seen++;
+        const help = helpPlace(places[0], strokes, card);
+        for (let i = 1; i < strokes.length; i++) {
+          const line = pathToPoints(placeStroke(strokes[i], help).path);
+          for (const { x, y } of line) {
+            expect(Math.min(x - card.left, card.right - x)).toBeGreaterThan(DOT);
+            expect(Math.min(y - card.top, card.bottom - y)).toBeGreaterThan(DOT);
+          }
+          const followed = checkFree(line, strokes, i, places, TOLERANCE, card, true);
+          expect(followed.result.ok).toBe(true);
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(40);
+  });
+});
+
+describe('a 0 beside the finished 1', () => {
+  const one = [[p(-30, 15), p(-12, 0), p(-12, 100)]];
+  const zero = (dx: number, size = 1, card: Box = rightOf(one)) =>
+    checkFree(move(grow(pointsOf('0'), size), dx, 0), strokesOf('0'), 0, [HOME], TOLERANCE, card);
+
+  test.each([
+    [0, 1, true],
+    [-23, 1, true],
+    [45, 1.2, true],
+    [-25, 1, false], // the 0 would touch the 1
+    [-40, 1, false],
+    [-60, 1, false], // the 1 would be inside
+    [-75, 0.65, false],
+  ])('moved by %d at %d of its size it is right: %s', (dx, size, passes) => {
+    const { result, ignored } = zero(dx, size);
+    expect(result.ok).toBe(passes);
+    expect(ignored).toBe(passes ? undefined : 'offCard');
+  });
+
+  test('without the 1 there is room on the left', () => {
+    expect(zero(-40, 1, LESSON_CARD).result.ok).toBe(true);
+  });
+});
+
+test('the place of the help counts only while the help is on the card', () => {
+  const strokes = strokesOf('A');
+  const { places } = check(move(pointsOf('A'), 60, 0), strokes);
+  const help = helpPlace(places[0], strokes);
+  expect(help.x).toBeLessThan(places[0].x - 10);
+  const atLetter = pathToPoints(placeStroke(strokes[2], places[0]).path);
+  const atHelp = move(atLetter, -25, 0); // half outside the legs, but near the bar that Timo shows
+  const bar = (line: Point[], helped: boolean) =>
+    checkFree(line, strokes, 2, places, TOLERANCE, LESSON_CARD, helped);
+  expect(bar(atHelp, false).result.ok).toBe(false);
+  expect(bar(atLetter, false).result.ok).toBe(true);
+  expect(bar(atLetter, true)).toMatchObject({ result: { ok: true }, places });
+  // From then on it is a place of the letter, also without the help.
+  const followed = bar(atHelp, true);
+  expect(followed.places).toEqual([help, ...places]);
+  expect(checkFree(atHelp, strokes, 2, followed.places, TOLERANCE).result.ok).toBe(true);
 });
