@@ -128,6 +128,7 @@ test('a tap on the picture says the word and plays the movement again', async ()
 test('without a picture a tap on the word does it', async () => {
   await show(glyph('LJ', 'LJULJAČKA'));
   expect(labelled('Poslušaj riječ')).toBeUndefined();
+  expect(labelled('LJULJAČKA').props.accessibilityRole).toBe('button');
   for (let at = 0; at <= 2000; at += 100) mockFrame(at);
   await act(async () => labelled('LJULJAČKA').props.onClick());
   expect(onAgain).toHaveBeenCalledTimes(1);

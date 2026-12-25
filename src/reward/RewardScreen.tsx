@@ -84,6 +84,7 @@ export function RewardScreen({ glyph, ink, says, onAgain, onNext, onLeave }: Pro
         )}
         {/* Without a picture the word is what the child taps. */}
         <Pressable
+          accessibilityRole={picture ? undefined : 'button'}
           accessibilityLabel={word}
           disabled={!!picture || !onAgain}
           onPress={again}
