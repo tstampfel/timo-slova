@@ -3,6 +3,7 @@ import { createRoot, type Root, type TestInstance } from 'test-renderer'; // com
 
 import type { FrameInfo, SharedValue } from 'react-native-reanimated';
 
+import type { ConfettiSize } from '../engine/confetti';
 import type { Glyph } from '../types';
 import { RewardScreen } from './RewardScreen';
 
@@ -12,10 +13,16 @@ jest.mock('./RewardDrawings', () => ({
   Backdrop: () => null,
   RewardPicture: () => mockDrawn('picture'),
   SPILL: 0,
-  Sparks: ({ ms }: { ms: typeof mockClock }) => {
-    mockClock = ms;
-    mockDrawn('sparks');
-    return 'sparks';
+}));
+const mockOpened = jest.fn();
+const mockClosed = jest.fn();
+jest.mock('../confetti/Confetti', () => ({
+  Confetti: ({ size }: { size: string }) => {
+    mockUseEffect(() => {
+      mockOpened(size);
+      return mockClosed;
+    }, [size]);
+    return 'confetti';
   },
 }));
 jest.mock('../timo/Timo', () => ({
@@ -48,7 +55,9 @@ jest.mock('react-native-reanimated', () => ({
   useSharedValue: (initial: unknown) =>
     mockUseState(() => {
       let value = initial;
-      return { get: () => value, set: (next: unknown) => (value = next) };
+      const shared = { get: () => value, set: (next: unknown) => (value = next) };
+      if (initial === 0) mockClock = shared as typeof mockClock;
+      return shared;
     })[0],
 }));
 
@@ -65,24 +74,26 @@ const text = (node: TestInstance | string): string =>
 let root: Root;
 const onNext = jest.fn();
 const onAgain = jest.fn();
+const onLeave = jest.fn();
 
-async function render(shown: Glyph, says?: string) {
+async function render(shown: Glyph, says?: string, confetti: ConfettiSize | null = 'small') {
   await act(async () =>
     root.render(
       <RewardScreen
         glyph={shown}
         ink={[]}
+        confetti={confetti}
         says={says}
         onAgain={onAgain}
         onNext={onNext}
-        onLeave={jest.fn()}
+        onLeave={onLeave}
       />,
     ),
   );
 }
-async function show(shown: Glyph, says?: string) {
+async function show(shown: Glyph, says?: string, confetti?: ConfettiSize | null) {
   root = createRoot();
-  await render(shown, says);
+  await render(shown, says, confetti);
 }
 
 beforeEach(() => {
@@ -96,13 +107,13 @@ const drawn = () => new Set(mockDrawn.mock.calls.flat());
 
 test('a letter with a picture', async () => {
   await show(glyph('I', 'IGLU'));
-  expect(drawn()).toEqual(new Set(['timo cheer', 'picture', 'sparks']));
+  expect(drawn()).toEqual(new Set(['timo cheer', 'picture']));
 });
 
-test('a letter without a picture has the word, the sparks, Timo and the button', async () => {
+test('a letter without a picture has the word, Timo and the button', async () => {
   // Every real letter has a picture, so this one is made up.
   await show(glyph('XY', 'XYLOFON'));
-  expect(drawn()).toEqual(new Set(['timo cheer', 'sparks']));
+  expect(drawn()).toEqual(new Set(['timo cheer']));
   const [word] = root.container.queryAll((n) => n.props.accessibilityLabel === 'XYLOFON');
   expect(word.children.map(text)).toEqual(['XY', 'LOFON']); // the dark tile, then the rest
 
@@ -142,7 +153,9 @@ test.each([
 ])('%s: without onAgain a tap changes nothing', async (id, word, label) => {
   root = createRoot();
   await act(async () =>
-    root.render(<RewardScreen glyph={glyph(id, word)} ink={[]} onLeave={jest.fn()} />),
+    root.render(
+      <RewardScreen glyph={glyph(id, word)} ink={[]} confetti={null} onLeave={onLeave} />,
+    ),
   );
   for (let at = 0; at <= 2000; at += 100) mockFrame(at);
   await act(async () => labelled(label).props.onClick?.());
@@ -161,17 +174,60 @@ test('the animation goes on when Timo says the next line', async () => {
   expect(mockClock.get()).toBeGreaterThanOrEqual(2000);
 });
 
-test('the sparks are behind the word, so they never cover it', async () => {
-  await show(glyph('LJ', 'LJULJAČKA'));
-  const all = text(root.container);
-  expect(all.indexOf('sparks')).toBeGreaterThanOrEqual(0);
-  expect(all.indexOf('sparks')).toBeLessThan(all.indexOf('ULJAČKA'));
+test.each(['small', 'big'] as const)(
+  'the %s confetti is behind Timo and the word',
+  async (size) => {
+    mockDrawn.mockImplementation((what: string) => what);
+    await show(glyph('LJ', 'LJULJAČKA'), 'Bravo!', size);
+    expect(mockOpened.mock.calls).toEqual([[size]]);
+    const all = text(root.container);
+    expect(all.indexOf('confetti')).toBe(0);
+    for (const inFront of ['Bravo!', 'timo cheer', 'ULJAČKA', 'Dalje']) {
+      expect(all.indexOf(inFront)).toBeGreaterThan(0);
+    }
+  },
+);
+
+test('there may be no confetti', async () => {
+  await show(glyph('I', 'IGLU'), undefined, null);
+  expect(mockOpened).not.toHaveBeenCalled();
+});
+
+test('the confetti does not start again when Timo speaks or the picture is tapped', async () => {
+  await show(glyph('I', 'IGLU'), 'Bravo!');
+  await render(glyph('I', 'IGLU'), 'I kao IGLU!');
+  await act(async () => labelled('Poslušaj riječ').props.onClick());
+  expect(mockOpened).toHaveBeenCalledTimes(1);
+  expect(mockClosed).not.toHaveBeenCalled();
+});
+
+test.each([
+  ['Dalje', onNext],
+  ['Natrag', onLeave],
+])('%s ends the confetti and leaves at once', async (name, leave) => {
+  await show(glyph('I', 'IGLU'));
+  const [button] = root.container.queryAll(
+    (n) =>
+      n.props.accessibilityRole === 'button' && (n.props.accessibilityLabel ?? text(n)) === name,
+  );
+  await act(async () => button.props.onClick());
+  expect(leave).toHaveBeenCalledTimes(1);
+  expect(mockClosed).toHaveBeenCalledTimes(1);
+});
+
+test('closing the screen ends the confetti', async () => {
+  await show(glyph('I', 'IGLU'));
+  await act(async () => root.unmount());
+  expect(mockClosed).toHaveBeenCalledTimes(1);
+  root = createRoot(); // for afterEach
 });
 
 test('without onNext there is no button', async () => {
   root = createRoot();
   await act(async () =>
-    root.render(<RewardScreen glyph={glyph('I', 'IGLU')} ink={[]} onLeave={jest.fn()} />),
+    root.render(
+      <RewardScreen glyph={glyph('I', 'IGLU')} ink={[]} confetti={null} onLeave={onLeave} />,
+    ),
   );
   expect(text(root.container)).toContain('GLU');
   expect(text(root.container)).not.toContain('Dalje');

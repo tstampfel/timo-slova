@@ -54,6 +54,14 @@ test('the lesson starts with Timo drawing, and the child cannot', () => {
   expect(takesInk(trace)).toBe(true);
 });
 
+test('a lesson that starts at help says the glyph and the step, and the child can write', () => {
+  const start = startScene(glyph('1'), 'help');
+  expect(start).toMatchObject({ busy: null, say: ['glyph-sound', 'step-help'] });
+  expect(takesInk(start)).toBe(true);
+  const end = write(after(write(start), pauseOver));
+  expect(end).toMatchObject({ lesson: { done: true }, say: ['glyph-sound', 'letter-done'] });
+});
+
 test.each([
   ['I', ['glyph-sound', 'letter-done', 'word-iglu']],
   ['T', ['glyph-sound', 'letter-done', 'word-torta']],

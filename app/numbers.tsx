@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { numbersMap, ROWS } from '../src/map/numbersMap';
@@ -6,6 +6,7 @@ import { NumberWheel } from '../src/map/NumberWheel';
 import { useMap } from '../src/map/useMap';
 import { BobbingTimo } from '../src/timo/BobbingTimo';
 import { HomeButton } from '../src/ui/HomeButton';
+import { useJustOpened } from '../src/ui/useJustOpened';
 
 // Sizes and colours from docs/design/BrojeviKarta.dc.html, on its 1280 x 800 screen.
 // The tablet's navigation bar covers the bottom 60, so everything that matters ends above 740.
@@ -13,6 +14,12 @@ import { HomeButton } from '../src/ui/HomeButton';
 export default function NumbersScreen() {
   const router = useRouter();
   const map = useMap(numbersMap);
+  const justOpened = useJustOpened(useIsFocused()); // the counting screen has its "Dalje" over the wheels
+
+  function open([value, ...rest]: number[]) {
+    if (justOpened()) return;
+    router.navigate({ pathname: '/number/[value]', params: { value, rest: rest.join() } });
+  }
 
   return (
     <View style={styles.screen}>
@@ -23,7 +30,7 @@ export default function NumbersScreen() {
       {map && (
         <>
           <View style={styles.timo}>
-            <BobbingTimo mood="show" letter={String(map.first)} />
+            <BobbingTimo mood="show" letter={String(map.session[0])} />
           </View>
           <View style={styles.numbers}>
             {ROWS.map((row) => (
@@ -33,8 +40,7 @@ export default function NumbersScreen() {
                     key={value}
                     value={value}
                     status={map.status(value)}
-                    // Straight to counting, until the number lesson (#23) comes before it.
-                    onOpen={() => router.navigate(`/count/${value}`)}
+                    onOpen={() => open(map.status(value) === 'next' ? map.session : [value])}
                   />
                 ))}
               </View>

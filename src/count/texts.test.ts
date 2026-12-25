@@ -1,5 +1,5 @@
 import { voiceLines } from '../../content/voice-lines';
-import { bubbleText, countSound, sideText, titleText } from './texts';
+import { bubbleText, countLines, sideText, titleText } from './texts';
 
 test.each([
   [1, 'Stavi 1 kotačić!'],
@@ -36,24 +36,30 @@ test('the title is the number word in capitals', () => {
 });
 
 test('each cog says its own number', () => {
-  expect([1, 2, 3].map((placed) => countSound(3, placed))).toEqual([
-    'number-1',
-    'number-2',
-    'number-3',
-  ]);
+  expect([1, 2].map((placed) => countLines(3, placed))).toEqual([['number-1'], ['number-2']]);
 });
 
-test('nothing is said before the first cog', () => {
-  expect(countSound(3, 0)).toBeUndefined();
+test('the last cog says its number and then "Bravo!"', () => {
+  expect(countLines(3, 3)).toEqual(['number-3', 'bravo']);
+  expect(countLines(1, 1)).toEqual(['number-1', 'bravo']);
+});
+
+test.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])('%i has its own full line before counting', (value) => {
+  const [id] = countLines(value, 0);
+  const word = voiceLines[`number-${value}`].text;
+  expect(voiceLines[id]).toEqual({
+    text: `Ovo je broj ${value}! Sad stavi toliko kotačića na ploču.`,
+    spoken: `Ovo je broj ${word}! Sad stavi toliko kotačića na ploču.`,
+  });
 });
 
 test('0 says its line at once', () => {
-  expect(countSound(0, 0)).toBe('count-zero');
+  expect(countLines(0, 0)).toEqual(['count-zero']);
   expect(voiceLines['count-zero']).toEqual({ text: 'Nula! Nema nijednog kotačića.' });
 });
 
 test('every number up to 10 has a voice line', () => {
   for (let placed = 1; placed <= 10; placed++) {
-    expect(voiceLines).toHaveProperty(countSound(10, placed)!);
+    expect(voiceLines).toHaveProperty(countLines(10, placed)[0]);
   }
 });

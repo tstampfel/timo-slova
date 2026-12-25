@@ -4,7 +4,7 @@ import { next, startLesson } from '../engine/lesson';
 import { reactionFor } from '../engine/reactions';
 import { checkStroke } from '../strokes/checkStroke';
 import { pathToPoints } from '../strokes/path';
-import type { Glyph, LessonState, Mood, Point } from '../types';
+import type { Glyph, LessonState, Mood, Point, Step } from '../types';
 
 /** How far the pen may stray, in writing box units. To be tuned on the tablet. */
 export const TOLERANCE = 20;
@@ -28,17 +28,11 @@ export type SceneEvent =
   | { type: 'listen' } // the child wants to hear the sound
   | { type: 'sayWord' }; // the child wants to hear the word of the reward again
 
-export function startScene(glyph: Glyph): Scene {
-  const lesson = startLesson(glyph);
-  return {
-    glyph,
-    lesson,
-    shown: lesson,
-    lines: [],
-    busy: 'demo',
-    mood: 'show',
-    say: ['step-watch'],
-  };
+export function startScene(glyph: Glyph, step: Step = 'watch'): Scene {
+  const lesson = startLesson(glyph, step);
+  const start = { glyph, lesson, shown: lesson, lines: [] };
+  if (step === 'watch') return { ...start, busy: 'demo', mood: 'show', say: ['step-watch'] };
+  return { ...start, busy: null, mood: 'encourage', say: ['glyph-sound', `step-${step}`] };
 }
 
 /** The letter is finished and turns into its word. A digit has no word. */

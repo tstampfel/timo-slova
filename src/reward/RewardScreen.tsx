@@ -1,17 +1,17 @@
 import { Canvas, Group, type SkSize } from '@shopify/react-native-skia';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import {
-  useDerivedValue,
-  useFrameCallback,
-  useReducedMotion,
-  useSharedValue,
-} from 'react-native-reanimated';
+import { useDerivedValue, useSharedValue } from 'react-native-reanimated';
 
+import { Confetti } from '../confetti/Confetti';
+import type { ConfettiSize } from '../engine/confetti';
 import { Timo } from '../timo/Timo';
 import type { Glyph, Point } from '../types';
-import { ARROW, HOUSE, Icon } from '../ui/Icon';
+import { HOUSE, Icon } from '../ui/Icon';
+import { NextButton } from '../ui/NextButton';
 import { pictures } from './pictures';
-import { Backdrop, pictureFit, RewardPicture, Sparks, SPILL } from './RewardDrawings';
+import { Backdrop, pictureFit, RewardPicture, SPILL } from './RewardDrawings';
+import { useClock } from './useClock';
 
 // Sizes and colours from docs/design/Nagrada.dc.html, on its 1280 x 800 screen.
 
@@ -20,6 +20,7 @@ const MIDDLE = { x: 840, y: 330 }; // of the picture
 type Props = {
   glyph: Glyph; // with at least one word
   ink: Point[][]; // the letter as the child wrote it
+  confetti: ConfettiSize | null;
   says?: string; // what Timo is saying
   onAgain?: () => void; // says the word again; missing while Timo speaks
   // Missing until Timo has said the word. The button is where the lesson has its speaker, so
@@ -29,22 +30,24 @@ type Props = {
 };
 
 /** The finished letter turns into a picture of its first word. */
-export function RewardScreen({ glyph, ink, says, onAgain, onNext, onLeave }: Props) {
+export function RewardScreen({ glyph, ink, confetti, says, onAgain, onNext, onLeave }: Props) {
   const picture = pictures[glyph.id];
   const word = glyph.words[0];
   const window = useWindowDimensions();
   const stretch = [{ scaleX: window.width / 1280 }, { scaleY: window.height / 800 }];
 
-  const still = useReducedMotion();
-  const ms = useSharedValue(0);
-  // Added up, because every render starts the callback's own timeSinceFirstFrame again.
-  useFrameCallback(({ timeSincePreviousFrame }) => {
-    ms.set(ms.get() + (timeSincePreviousFrame ?? 0));
-  }, !still);
+  const { ms, still } = useClock();
 
   const again = () => {
     onAgain?.();
     ms.set(0);
+  };
+
+  // The screen may still be seen for a moment while it closes, but without confetti.
+  const [leaving, setLeaving] = useState(false);
+  const go = (away: () => void) => () => {
+    setLeaving(true);
+    away();
   };
 
   const size = useSharedValue<SkSize>({ width: 0, height: 0 });
@@ -55,9 +58,9 @@ export function RewardScreen({ glyph, ink, says, onAgain, onNext, onLeave }: Pro
       <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
         <Group transform={stretch}>
           <Backdrop />
-          <Sparks from={MIDDLE} ms={ms} still={still} />
         </Group>
       </Canvas>
+      {confetti && !leaving && <Confetti size={confetti} around={MIDDLE} />}
 
       <View style={styles.bubble}>
         <Text style={styles.bubbleText}>{says}</Text>
@@ -100,17 +103,12 @@ export function RewardScreen({ glyph, ink, says, onAgain, onNext, onLeave }: Pro
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Natrag"
-        onPress={onLeave}
+        onPress={go(onLeave)}
         style={styles.home}
       >
         <Icon paths={[HOUSE]} size={38} color="#12304A" />
       </Pressable>
-      {onNext && (
-        <Pressable accessibilityRole="button" onPress={onNext} style={styles.next}>
-          <Text style={styles.nextText}>Dalje</Text>
-          <Icon paths={[ARROW]} size={34} color="#FFFFFF" />
-        </Pressable>
-      )}
+      {onNext && <NextButton onPress={go(onNext)} style={styles.next} />}
     </View>
   );
 }
@@ -158,17 +156,5 @@ const styles = StyleSheet.create({
   tile: { paddingHorizontal: 22, borderRadius: 28, backgroundColor: '#12304A' },
   wordText: { ...text, fontSize: 104, lineHeight: 124 },
   tileText: { color: '#FFFFFF' },
-  next: {
-    position: 'absolute',
-    right: 32,
-    top: 28,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    height: 80,
-    paddingHorizontal: 34,
-    borderRadius: 40,
-    backgroundColor: '#12304A',
-  },
-  nextText: { ...text, fontSize: 34, lineHeight: 44, color: '#FFFFFF' },
+  next: { position: 'absolute', right: 32, top: 28, backgroundColor: '#12304A' },
 });

@@ -21,6 +21,13 @@ export function sideBySide(glyphs: Glyph[]): number[] {
   });
 }
 
+/** Moves finished ink to the left, to stand beside a glyph that is written in the box. */
+export function leftOf({ strokes }: Glyph, ink: Point[][]): Point[][] {
+  const left = Math.min(...strokes.flatMap(({ path }) => pathToPoints(path).map(({ x }) => x)));
+  const right = Math.max(...ink.flat().map(({ x }) => x));
+  return ink.map((line) => line.map(({ x, y }) => ({ x: x + left - GAP - right, y })));
+}
+
 const PEGS_PER_ROW = 5;
 
 type Size = { width: number; height: number };

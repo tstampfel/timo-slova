@@ -5,10 +5,11 @@ const STEPS: Step[] = ['watch', 'trace', 'help', 'alone'];
 const MISSES_TO_REPLAY = 2;
 const MISSES_TO_DRAW_TOGETHER = 4;
 
-export function startLesson(glyph: Glyph): LessonState {
+/** The digits of 10 start later than watch: the child knows them already. */
+export function startLesson(glyph: Glyph, step: Step = 'watch'): LessonState {
   return {
     glyph: glyph.id,
-    step: 'watch',
+    step,
     stroke: 0,
     misses: 0,
     missesPerStroke: glyph.strokes.map(() => 0),

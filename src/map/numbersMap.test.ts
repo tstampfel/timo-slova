@@ -40,7 +40,7 @@ test('counted numbers are done, and the one after them is next', () => {
   const saved = progress([1, 2]);
   expect(withStatus(saved, 'done')).toEqual([1, 2]);
   expect(withStatus(saved, 'next')).toEqual([3]);
-  expect(numbersMap(saved).first).toBe(3);
+  expect(numbersMap(saved).session).toEqual([3, 1]);
 });
 
 test('0 comes after 9, and 10 is the last one', () => {
@@ -67,5 +67,5 @@ test('when all are done, no number is next, also when one is hard', () => {
   expect(withStatus(progress(ALL), 'done')).toEqual(ALL);
   const oneHard = progress(ALL, ['7']);
   expect(withStatus(oneHard, 'done')).toEqual(ALL);
-  expect(numbersMap(oneHard).first).toBe(7);
+  expect(numbersMap(oneHard).session[0]).toBe(7);
 });

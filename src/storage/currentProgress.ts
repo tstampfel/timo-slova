@@ -21,9 +21,22 @@ export async function currentProgress(): Promise<Progress> {
 }
 
 /** Remembers a finished letter or digit, also when it cannot be saved. Never rejects. */
-export async function finishGlyph(id: string, missesPerStroke: number[], now: Date) {
+export function finishGlyph(id: string, missesPerStroke: number[], now: Date) {
+  return change((progress) => {
+    progress.glyphs[id] = { done: true, missesPerStroke, lastSeen: now.toISOString() };
+  });
+}
+
+/** Remembers a counted number, also when it cannot be saved. Never rejects. */
+export function finishNumber(value: number) {
+  return change(({ numbers }) => {
+    if (!numbers.includes(value)) numbers.push(value);
+  });
+}
+
+async function change(edit: (progress: Progress) => void) {
   const { progress, readable } = await currentRun();
-  progress.glyphs[id] = { done: true, missesPerStroke, lastSeen: now.toISOString() };
+  edit(progress);
   if (!readable) return;
   try {
     await saveProgress(progress);
