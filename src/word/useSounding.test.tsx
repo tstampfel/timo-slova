@@ -163,3 +163,79 @@ test('coming back after the end says nothing again', async () => {
   expect(events()).toHaveLength(before);
   expect(now).toMatchObject({ alive: true, over: true });
 });
+
+describe('a tap on the finished word', () => {
+  const REPLAY = [...ROW, 'magic-tata', 'lit [0,1,2,3]', 'lit []'];
+  const tap = () => act(async () => now.onAgain!());
+  beforeEach(async () => {
+    await wait(8000);
+    log = [];
+  });
+
+  test('sounds it out again without Bravo, and then it is over again', async () => {
+    await tap();
+    expect(now).toMatchObject({ alive: true, over: false });
+    await watch(8000);
+    expect(events()).toEqual(REPLAY);
+    expect(now).toMatchObject({ lit: [], alive: true, over: true });
+    log = [];
+    await tap(); // and once more
+    await watch(8000);
+    expect(events()).toEqual(REPLAY);
+  });
+
+  test('two taps at once play it once, and there is no tap while it plays', async () => {
+    const { onAgain } = now;
+    await act(async () => {
+      onAgain!();
+      onAgain!();
+    });
+    expect(now.onAgain).toBeUndefined();
+    await wait(1000);
+    await act(async () => onAgain!()); // a late one
+    await watch(8000);
+    expect(events().filter((event) => event === 'magic-tata')).toHaveLength(1);
+    expect(events().filter((event) => event === 'sound-t')).toHaveLength(2);
+    expect(now.onAgain).toBeDefined();
+  });
+
+  test('without any sound it still comes to the end', async () => {
+    mockLengths = {};
+    await tap();
+    await wait(8000);
+    expect(now).toMatchObject({ lit: [], over: true });
+  });
+
+  test('leaving halfway stops the sound, and nothing is said after it', async () => {
+    await tap();
+    await wait(800); // in the first a
+    expect(now.lit).toEqual([1]);
+    const before = events().length;
+    jest.mocked(stop).mockClear();
+    await act(async () => root.unmount());
+    expect(stop).toHaveBeenCalled();
+    await wait(10_000);
+    expect(events()).toHaveLength(before);
+  });
+
+  test('in the background it is silent, and it starts again after it', async () => {
+    await tap();
+    await wait(800);
+    await appState('background');
+    const before = events().length;
+    await wait(10_000);
+    expect(events()).toHaveLength(before);
+    await appState('active');
+    await watch(8000);
+    expect(events().slice(before)).toEqual(REPLAY);
+    expect(now.over).toBe(true);
+  });
+});
+
+test('there is nothing to tap before Bravo is over', async () => {
+  while (!now.over) {
+    expect(now.onAgain).toBeUndefined();
+    await wait(50);
+  }
+  expect(now.onAgain).toBeDefined();
+});

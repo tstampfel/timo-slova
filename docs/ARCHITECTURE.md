@@ -53,6 +53,7 @@ Numbers follow the same rules, separately from letters and without a word. A num
 - Until the word is finished its scene is pale and still. After each letter Timo says its sound and its small card pops.
 - Then the word is sounded out on large cards: each letter with its sound (its card pops and turns yellow), then the whole word with all cards. The cards follow the sounds; a missing sound still lights its card for 0.6 seconds. See `src/word/useSounding.ts`.
 - Then the scene comes alive, in colour and moving, with the big confetti, and Timo says "Bravo!".
+- A tap on the finished word sounds it out again, letters and whole word, without the confetti and "Bravo!". Taps while Timo speaks do nothing; Dalje comes back afterwards.
 - A word left halfway starts again.
 
 ## Letter order

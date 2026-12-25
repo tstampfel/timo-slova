@@ -56,7 +56,8 @@ jest.mock('../timo/Timo', () => ({ Timo: () => 'timo ' }));
 jest.mock('./WordScene', () => ({ WordScene: () => 'scene ' }));
 jest.mock('./LetterCard', () => ({ LetterCard: () => 'card ' }));
 
-let mockSounding = { lit: [] as number[], alive: false, over: false };
+type Sounding = { lit: number[]; alive: boolean; over: boolean; onAgain?: () => void };
+let mockSounding: Sounding = { lit: [], alive: false, over: false };
 jest.mock('./useSounding', () => ({ useSounding: () => mockSounding }));
 
 const text = (node: TestInstance | string): string =>
@@ -65,13 +66,14 @@ const wait = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
 
 let root: Root;
 const onLeave = jest.fn();
-async function show(sounding: typeof mockSounding) {
+async function show(sounding: Sounding) {
   mockSounding = sounding;
   await act(async () => root.render(<WordDone word={words[0]} ink={[]} onLeave={onLeave} />));
 }
 const wholeWord = { lit: [0, 1, 2, 3], alive: false, over: false };
 const alive = { lit: [], alive: true, over: false };
-const over = { lit: [], alive: true, over: true };
+const onAgain = jest.fn();
+const over = { lit: [], alive: true, over: true, onAgain };
 const HIDDEN = { opacity: 0 };
 
 /** Presses the button with this label or text. */
@@ -159,4 +161,20 @@ test('with reduced motion there are only a few still stars, beside the scene', a
   }
   await wait(2000);
   expect(mockPieces).toBeNull();
+});
+
+test('a tap on the word sounds it out again, and the confetti does not come back', async () => {
+  await show(over);
+  await wait(5000);
+  mockOpened.mockClear();
+  await press('TATA');
+  expect(onAgain).toHaveBeenCalledTimes(1);
+  await show({ lit: [0], alive: true, over: false });
+  expect(text(root.container)).not.toContain('Dalje');
+  await press('TATA'); // does nothing while it plays
+  expect(onAgain).toHaveBeenCalledTimes(1);
+  await show(over);
+  expect(text(root.container)).toContain('Dalje');
+  await wait(5000);
+  expect(mockOpened).not.toHaveBeenCalled();
 });
