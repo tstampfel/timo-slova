@@ -29,6 +29,11 @@ describe('guidesFor', () => {
     expect(guidesFor('alone', 1)).toEqual({ letter: null, arrow: false, dot: true });
     expect(guidesFor('alone', 3)).toEqual(guidesFor('alone', 1));
   });
+
+  test('in a word the first miss brings the arrow too', () => {
+    expect(guidesFor('alone', 0, true)).toEqual({ letter: null, arrow: false, dot: false });
+    expect(guidesFor('alone', 1, true)).toEqual({ letter: null, arrow: true, dot: true });
+  });
 });
 
 test('startOf is the first point of the path', () => {
