@@ -5,6 +5,7 @@ import { createRoot, type Root } from 'test-renderer'; // comes with jest-expo
 
 import { letters } from '../../content/letters';
 import { inkPath } from '../reward/RewardDrawings';
+import { TOLERANCE } from '../lesson/scene';
 import { inkAtLimits } from '../strokes/limits';
 import { pathToPoints } from '../strokes/path';
 import type { Glyph, Point } from '../types';
@@ -127,7 +128,7 @@ describe('the ink of the child', () => {
   }
 
   test.each(letters)('$id is whole on the card, as far away as the check allows', async (glyph) => {
-    const written = inkAtLimits(glyph.strokes);
+    const written = inkAtLimits(glyph.strokes, TOLERANCE);
     expect(written.length).toBeGreaterThanOrEqual(12);
     for (const lines of written) {
       for (const { size, points, half } of await drawn(glyph, lines)) {

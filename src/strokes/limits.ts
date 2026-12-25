@@ -1,5 +1,4 @@
 // Only for tests: letters at the limits of the free check.
-import { TOLERANCE } from '../lesson/scene';
 import type { Point, Stroke } from '../types';
 import { checkFree, HOME, placeStroke } from './free';
 import { pathToPoints } from './path';
@@ -8,7 +7,7 @@ import { pathToPoints } from './path';
  * As in the step Sam: the first line big or normal, and as far away as the check allows in eight
  * directions, the others at the place that it found.
  */
-export function inkAtLimits(strokes: Stroke[]): Point[][][] {
+export function inkAtLimits(strokes: Stroke[], tolerance: number): Point[][][] {
   const [first, ...others] = strokes;
   const line = pathToPoints(first.path);
   const [xs, ys] = [line.map(({ x }) => x), line.map(({ y }) => y)];
@@ -26,7 +25,7 @@ export function inkAtLimits(strokes: Stroke[]): Point[][][] {
           x: middle.x + (x - middle.x) * size + Math.cos(angle) * far,
           y: middle.y + (y - middle.y) * size + Math.sin(angle) * far,
         }));
-        const { result, places } = checkFree(pen, strokes, 0, [HOME], TOLERANCE);
+        const { result, places } = checkFree(pen, strokes, 0, [HOME], tolerance);
         if (!result.ok) continue;
         found.push([
           pen,

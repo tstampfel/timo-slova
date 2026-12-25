@@ -4,6 +4,7 @@ import type { SharedValue } from 'react-native-reanimated';
 
 import { letters } from '../../content/letters';
 import { pathToPoints, resample } from '../strokes/path';
+import { TOLERANCE } from '../lesson/scene';
 import { inkAtLimits } from '../strokes/limits';
 import type { Point } from '../types';
 import type { Move } from './moves';
@@ -485,7 +486,7 @@ test.each(ids)('%s stays inside its canvas while it moves', async (id) => {
 });
 
 test.each(ids)('%s: ink that strays as far as the checker allows is not cut off', async (id) => {
-  const written = inkAtLimits(letters.find((letter) => letter.id === id)!.strokes);
+  const written = inkAtLimits(letters.find((letter) => letter.id === id)!.strokes, TOLERANCE);
   expect(written.length).toBeGreaterThanOrEqual(12);
   for (const lines of written) expect(await paintedOnEdge(id, lines, 0)).toBe(0);
 });

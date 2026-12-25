@@ -43,7 +43,7 @@ test('a 1 that is too wide for the left of the card gets smaller, so it is not c
     { x: 37, y: 119.5 },
   ];
   expect(checkFree(wide, one.strokes, 0, [HOME], TOLERANCE).result.ok).toBe(true);
-  for (const ink of [[wide], ...inkAtLimits(one.strokes)]) {
+  for (const ink of [[wide], ...inkAtLimits(one.strokes, TOLERANCE)]) {
     const moved = leftOf(zero, ink).flat();
     const xs = moved.map(({ x }) => x);
     expect(Math.max(...xs)).toBeCloseTo(-12);
