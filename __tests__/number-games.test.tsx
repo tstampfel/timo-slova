@@ -37,7 +37,6 @@ jest.mock('../src/count/Pegboard', () => ({
 }));
 let mockRow: ComponentProps<typeof NumberRow>;
 jest.mock('../src/count/NumberRow', () => ({
-  ROW_HEIGHT: 164,
   NumberRow: (props: typeof mockRow) => {
     mockRow = props;
     return null;

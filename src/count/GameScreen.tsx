@@ -9,6 +9,7 @@ import { Timo } from '../timo/Timo';
 import type { Mood, Point } from '../types';
 import { HOUSE, Icon } from '../ui/Icon';
 import { NextButton } from '../ui/NextButton';
+import { BOARD } from './layout';
 import type { Round } from './round';
 import type { Task } from './tasks';
 import { readWords } from './texts';
@@ -17,7 +18,6 @@ import { useRound } from './useRound';
 // Sizes and colours as on the counting screen and the lesson, on the 1280 x 800 screen.
 // The tablet's navigation bar covers the bottom 60, so everything that matters ends above 740.
 
-export const BOARD = { left: 440, top: 40, width: 792 }; // the card has the same sides
 export const CARD_BOTTOM = 72; // from the bottom of the screen
 const CARD_MIDDLE = { x: 836, y: 480 };
 const GAP = 20;

@@ -3,10 +3,10 @@ import { useWindowDimensions } from 'react-native';
 
 import { writingSquare } from '../canvas/ink';
 import type { MissingRow } from '../engine/whichMissing';
-import { BOARD, CARD_BOTTOM, GameScreen } from './GameScreen';
-import { pegCentres } from './layout';
+import { CARD_BOTTOM, GameScreen } from './GameScreen';
+import { BOARD, ROW, rowCentres } from './layout';
 import { MovingDigit, type Square } from './MovingDigit';
-import { NumberRow, ROW_HEIGHT } from './NumberRow';
+import { NumberRow } from './NumberRow';
 import type { Round } from './round';
 import { whichMissingTask } from './tasks';
 import { MOVE_MS } from './useRound';
@@ -30,7 +30,7 @@ export function WhichMissingScreen({ rows, ...rest }: Props) {
   return (
     <GameScreen
       tasks={rows.map(whichMissingTask)}
-      boardHeight={() => ROW_HEIGHT}
+      boardHeight={() => ROW.height}
       board={numberRow}
       over={digit}
       {...rest}
@@ -57,7 +57,7 @@ export function onCard(cardTop: number, screenHeight: number): Square {
 
 /** In the middle of a place in the row, counted from 0. */
 export function inGap(place: number): Square {
-  const { x, y } = pegCentres(5, { width: BOARD.width - 12, height: ROW_HEIGHT - 12 })[place];
-  const corner = 6 - DIGIT_SIDE / 2; // 6 is the border of the board
+  const { x, y } = rowCentres[place];
+  const corner = ROW.border - DIGIT_SIDE / 2;
   return { left: BOARD.left + corner + x, top: BOARD.top + corner + y, side: DIGIT_SIDE };
 }

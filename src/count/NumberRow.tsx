@@ -1,5 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { BOARD, ROW, rowCentres } from './layout';
+
 type Props = {
   row: number[];
   missing: number;
@@ -13,7 +15,7 @@ export function NumberRow({ row, missing, lit }: Props) {
       {row.map((value, i) => (
         <View
           key={value}
-          style={[styles.tile, value === missing && styles.gap, i < lit && styles.lit]}
+          style={[styles.tile, tileAt(i), value === missing && styles.gap, i < lit && styles.lit]}
         >
           {value !== missing && <Text style={styles.number}>{value}</Text>}
         </View>
@@ -22,22 +24,26 @@ export function NumberRow({ row, missing, lit }: Props) {
   );
 }
 
-export const ROW_HEIGHT = 164;
+const TILE = 120;
+
+const tileAt = (place: number) => ({
+  left: rowCentres[place].x - TILE / 2,
+  top: rowCentres[place].y - TILE / 2,
+});
 
 const styles = StyleSheet.create({
   board: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around', // the same places as the pegs: see pegCentres
-    height: ROW_HEIGHT,
-    borderWidth: 6,
+    width: BOARD.width,
+    height: ROW.height,
+    borderWidth: ROW.border,
     borderRadius: 36,
     borderColor: '#34495A',
     backgroundColor: '#C3D0D8',
   },
   tile: {
-    width: 120,
-    height: 120,
+    position: 'absolute',
+    width: TILE,
+    height: TILE,
     borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
