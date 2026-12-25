@@ -5,7 +5,7 @@ import type { Glyph, Step } from '../types';
 import { sayAll, stop } from '../voice';
 import { afterSpeech } from '../voice/afterSpeech';
 import { useAway } from '../voice/useAway';
-import { nextScene, startScene, takesInk } from './scene';
+import { nextScene, type Scene, type SceneEvent, startScene, takesInk } from './scene';
 
 /** How long a finished letter stays on the card before the next step. */
 const FINISHED_MS = 1000;
@@ -15,19 +15,35 @@ export type LessonOptions = {
   doneSound?: string; // said in place of the sound of the glyph when the lesson is done
 };
 
-/** Runs a lesson: carries out what the scene asks for and tells it when that is over. */
+/** Runs a lesson and saves the finished letter or digit. */
 export function useLesson(glyph: Glyph, { start, doneSound = glyph.sound }: LessonOptions = {}) {
   const [scene, dispatch] = useReducer(nextScene, null, () => startScene(glyph, start));
-  const { busy, lesson, say } = scene;
+  const { busy, lesson } = scene;
+  const played = usePlay(scene, dispatch, lesson.done ? doneSound : glyph.sound);
+
+  const { missesPerStroke } = lesson;
+  const written = lesson.done && busy !== 'together'; // Timo may still have to draw the last stroke
+  useEffect(() => {
+    if (written) finishGlyph(glyph.id, missesPerStroke, new Date());
+  }, [written, glyph, missesPerStroke]);
+
+  return { scene, dispatch, ...played };
+}
+
+/**
+ * Carries out what a scene asks for and tells it when that is over. `sound` is what 'glyph-sound'
+ * stands for; a word names its sounds itself.
+ */
+export function usePlay(scene: Scene, dispatch: (event: SceneEvent) => void, sound?: string) {
+  const { busy, say } = scene;
 
   const [line, setLine] = useState(say[0]);
   const spoken = useRef<Promise<void>>(Promise.resolve());
   const [heard, setHeard] = useState<string[]>(); // the last list that is over
   const away = useAway();
-  const sound = lesson.done ? doneSound : glyph.sound;
   useEffect(() => {
     if (away) return; // said again from the start when the child comes back
-    const ids = say.map((id) => (id === 'glyph-sound' ? sound : id));
+    const ids = say.map((id) => (id === 'glyph-sound' && sound ? sound : id));
     spoken.current = sayAll(ids, setLine);
     const cancel = afterSpeech(spoken.current, () => setHeard(say));
     return () => {
@@ -52,23 +68,15 @@ export function useLesson(glyph: Glyph, { start, doneSound = glyph.sound }: Less
     return () => {
       waiting = false;
     };
-  }, [drawn, away]);
+  }, [drawn, away, dispatch]);
 
   useEffect(() => {
     if (busy !== 'finished') return;
     const pause = setTimeout(() => dispatch({ type: 'pauseOver' }), FINISHED_MS);
     return () => clearTimeout(pause);
-  }, [busy]);
-
-  const { missesPerStroke } = lesson;
-  const written = lesson.done && busy !== 'together'; // Timo may still have to draw the last stroke
-  useEffect(() => {
-    if (written) finishGlyph(glyph.id, missesPerStroke, new Date());
-  }, [written, glyph, missesPerStroke]);
+  }, [busy, dispatch]);
 
   return {
-    scene,
-    dispatch,
     onShown,
     line,
     allSaid: heard === say, // or there is no voice: see afterSpeech
