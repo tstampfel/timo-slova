@@ -4,12 +4,21 @@ import type { SharedValue } from 'react-native-reanimated';
 
 import { letters } from '../../content/letters';
 import { pathToPoints, resample } from '../strokes/path';
-import { checkStroke } from '../strokes/checkStroke';
+import { checkFree, HOME, placeStroke } from '../strokes/free';
 import { TOLERANCE } from '../lesson/scene';
 import type { Point } from '../types';
 import type { Move } from './moves';
 import { LETTER_WIDTH, type Part, PICTURE, pictures } from './pictures';
-import { inkPath, pictureFit, placeOf, RewardPicture, Sparks, SPILL } from './RewardDrawings';
+import {
+  inkPath,
+  pictureFit,
+  placeOf,
+  RewardPicture,
+  ROOM,
+  shrinkOf,
+  Sparks,
+  SPILL,
+} from './RewardDrawings';
 
 // Draws the real pictures with Skia's web build, as in src/timo/timo.test.tsx.
 jest.mock('@shopify/react-native-skia', () =>
@@ -476,20 +485,99 @@ test.each(ids)('%s stays inside its canvas while it moves', async (id) => {
   }
 });
 
+// As in the step Sam: the first line as big and as far away as the check allows, the others at the
+// place that it found.
 test.each(ids)('%s: ink that strays as far as the checker allows is not cut off', async (id) => {
-  const far = TOLERANCE - 0.1; // exactly on the limit, rounding decides
-  for (const [dx, dy] of [
-    [0, far],
-    [0, -far],
-    [far, 0],
-    [-far, 0],
-  ]) {
-    const strayed = ink(id).map((line) => line.map(({ x, y }) => ({ x: x + dx, y: y + dy })));
-    strayed.forEach((line, i) => {
-      expect(checkStroke(line, { path: APPROVED[id][i][0] }, TOLERANCE)).toEqual({ ok: true });
-    });
-    expect(await paintedOnEdge(id, strayed, 0)).toBe(0);
+  const { strokes } = letters.find((letter) => letter.id === id)!;
+  const [first, ...others] = strokes;
+  const line = pathToPoints(first.path);
+  const [xs, ys] = [line.map(({ x }) => x), line.map(({ y }) => y)];
+  const middle = {
+    x: (Math.min(...xs) + Math.max(...xs)) / 2,
+    y: (Math.min(...ys) + Math.max(...ys)) / 2,
+  };
+  let accepted = 0;
+  for (const size of [1.39, 1]) {
+    for (const [dx, dy] of [
+      [0, 1],
+      [0, -1],
+      [1, 0],
+      [-1, 0],
+    ]) {
+      // The farthest place that is still right.
+      for (let far = 39.9; far > 0; far -= 5) {
+        const pen = line.map(({ x, y }) => ({
+          x: middle.x + (x - middle.x) * size + dx * far,
+          y: middle.y + (y - middle.y) * size + dy * far,
+        }));
+        const { result, places } = checkFree(pen, strokes, 0, [HOME], TOLERANCE);
+        if (!result.ok) continue;
+        const rest = others.map((stroke) => pathToPoints(placeStroke(stroke, places[0]).path));
+        expect(await paintedOnEdge(id, [pen, ...rest], 0)).toBe(0);
+        accepted++;
+        break;
+      }
+    }
   }
+  expect(accepted).toBeGreaterThanOrEqual(6);
+});
+
+test('no move takes ink off the canvas', () => {
+  const [{ translateX }, { translateY }, { scale }] = pictureFit(CANVAS) as [
+    { translateX: number },
+    { translateY: number },
+    { scale: number },
+  ];
+  const corners = [ROOM.left, ROOM.right].flatMap((x) =>
+    [ROOM.top, ROOM.bottom].map((y) => ({ x, y })),
+  );
+  for (const { letter } of Object.values(pictures)) {
+    for (let ms = 0; ms < 12_000; ms += 20) {
+      for (const corner of corners) {
+        const { x, y } = letter.move ? movedPoint(corner, letter.move, ms) : corner;
+        const [left, top] = [translateX + x * scale, translateY + y * scale];
+        if (left < 0 || left > CANVAS.width || top < 0 || top > CANVAS.height) {
+          throw new Error(`${letter.x}: ${x}, ${y} at ${ms} ms`);
+        }
+      }
+    }
+  }
+});
+
+/** Where a point of the picture is while its part moves. */
+function movedPoint(point: Point, { origin = { x: 0, y: 0 }, at }: Move, ms: number): Point {
+  let [x, y] = [point.x - origin.x, point.y - origin.y];
+  for (const step of [...at(ms).transform].reverse()) {
+    const [[kind, by]] = Object.entries(step) as [string, number][];
+    if (kind === 'translateX') x += by;
+    else if (kind === 'translateY') y += by;
+    else if (kind === 'scaleY') y *= by;
+    else if (kind === 'scale') [x, y] = [x * by, y * by];
+    else if (kind === 'rotate') {
+      [x, y] = [x * Math.cos(by) - y * Math.sin(by), x * Math.sin(by) + y * Math.cos(by)];
+    } else throw new Error(`No rule for ${kind}`);
+  }
+  return { x: x + origin.x, y: y + origin.y };
+}
+
+test('ink that has room keeps its size, and a letter that has not shrinks as a whole', () => {
+  for (const id of ids) {
+    const { letter } = pictures[id];
+    expect(shrinkOf(letter, ink(id))(letter)).toEqual({
+      x: expect.closeTo(letter.x),
+      y: expect.closeTo(letter.y),
+      width: letter.width,
+      height: letter.height,
+    });
+  }
+  const { letter } = pictures.Č;
+  const far = ink('Č').map((line) => line.map(({ x, y }) => ({ x: x * 4, y })));
+  const shrink = shrinkOf(letter, far);
+  const [body, mark] = [shrink(letter), shrink(placeOf(letter, 1))];
+  const scale = body.width / letter.width;
+  expect(scale).toBeLessThan(1);
+  expect(mark.width / placeOf(letter, 1).width).toBeCloseTo(scale);
+  expect(mark.y - body.y).toBeCloseTo((placeOf(letter, 1).y - letter.y) * scale);
 });
 
 test('the picture itself fills the space without the spill', () => {
