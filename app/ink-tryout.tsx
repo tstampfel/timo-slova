@@ -9,7 +9,7 @@ import { RATE, VOWEL_RATE, voiceLines } from '../content/voice-lines';
 import { writingSquare } from '../src/canvas/ink';
 import { type TouchReport, WritingCanvas } from '../src/canvas/WritingCanvas';
 import type { Point } from '../src/types';
-import { stop } from '../src/voice';
+import { LONG_PAUSE, type Pauses, say, SHORT_PAUSE, stop } from '../src/voice';
 import { chooseVoice, isOffline, PITCH } from '../src/voice/tabletVoice';
 
 const CARD = { width: 808, height: 648 }; // from docs/design/Main.dc.html
@@ -29,6 +29,17 @@ const LINES = [
   'Torta!',
   'Bravo!',
   'Kreni od žute točke!',
+];
+// The sentence of a letter with its two pauses, said as in the lesson (#97). C needs its recording:
+// without it all three are only "Cvijet!".
+const SENTENCES = [
+  { letter: 'O', id: 'word-oko' },
+  { letter: 'C', id: 'word-cvijet' },
+];
+const PAUSES: { label: string; pauses: Pauses }[] = [
+  { label: 'zarezi', pauses: 'commas' },
+  { label: 'kratka stanka', pauses: SHORT_PAUSE },
+  { label: 'duža stanka', pauses: LONG_PAUSE },
 ];
 const VOWELS = ['I', 'O', 'A', 'E', 'U'];
 const CONSONANTS = ['T', 'M', 'S', 'L'];
@@ -136,6 +147,23 @@ function SoundTest() {
     </Pressable>
   );
 
+  const sentence = (letter: string, id: string, label: string, pauses: Pauses) => {
+    const choice = `${letter} kao: ${label}`;
+    return (
+      <Pressable
+        key={choice}
+        accessibilityRole="button"
+        onPress={() => {
+          setLast(choice);
+          say(id, pauses);
+        }}
+        style={[styles.spelling, last === choice && styles.chosen]}
+      >
+        <Text style={styles.spellingText}>{choice}</Text>
+      </Pressable>
+    );
+  };
+
   return (
     <View style={styles.sounds}>
       <Choice
@@ -154,6 +182,11 @@ function SoundTest() {
       />
       <Text style={styles.last}>Zadnje: {last}</Text>
       <ScrollView contentContainerStyle={styles.letters}>
+        {SENTENCES.map(({ letter, id }) => (
+          <View key={id} style={styles.lines}>
+            {PAUSES.map(({ label, pauses }) => sentence(letter, id, label, pauses))}
+          </View>
+        ))}
         <View style={styles.lines}>{LINES.map((text) => sample('Rečenica', text, lineSpeed))}</View>
         <View style={styles.lines}>
           {VOWELS.map((letter) =>
