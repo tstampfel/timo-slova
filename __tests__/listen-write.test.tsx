@@ -5,6 +5,7 @@ import { createRoot, type Root, type TestInstance } from 'test-renderer'; // com
 
 import LettersScreen from '../app/letters';
 import ListenWriteRoute from '../app/listen-write';
+import { guidesFor } from '../src/canvas/guides';
 import type { LessonCanvas } from '../src/canvas/LessonCanvas';
 import type * as CurrentProgress from '../src/storage/currentProgress';
 import { freshProgress, loadProgress, saveProgress } from '../src/storage/progress';
@@ -340,6 +341,45 @@ test('after a miss the card gets the place where the child wrote', async () => {
   expect(mockCanvas.place!.x).toBeCloseTo(30);
   expect(mockCanvas.place!.y).toBeCloseTo(5);
   jest.mocked(Math.random).mockRestore();
+});
+
+/** Opens the game and writes until the A is on the card. */
+async function openA() {
+  jest.spyOn(Math, 'random').mockReturnValue(0);
+  await openGame();
+  while (mockCanvas.glyph.id !== 'A') {
+    await write();
+    await press('Dalje');
+    await wait(500);
+  }
+  jest.mocked(Math.random).mockRestore();
+}
+
+test('a letter may be far to the side, backwards and partly in one go', async () => {
+  await openA();
+  const place = { x: 60, y: 30, scale: 0.7 };
+  const [left, right, bar] = mockCanvas.glyph.strokes.map(({ path }) => at(place, path));
+  const legs = [...left.reverse(), ...right];
+  await draw(legs);
+  expect(mockCanvas).toMatchObject({ lesson: { stroke: 2, misses: 0 }, lines: [legs, []] });
+  await draw(bar.reverse());
+  expect(mockCanvas.lines).toEqual([legs, [], bar]);
+  expect(shown()).toContain('A kao ');
+});
+
+test('the dot comes with the second miss, and a line that does not fit on the card is none', async () => {
+  await openA();
+  const help = () => guidesFor(mockCanvas.lesson.step, mockCanvas.lesson.misses);
+  await draw(at({ x: 100, y: 0, scale: 1 }, mockCanvas.glyph.strokes[0].path));
+  expect(said().at(-1)).toEqual(['help-shape']);
+  expect(mockCanvas).toMatchObject({ takesInk: true, lesson: { misses: 0 }, lines: [] });
+  await miss();
+  expect(help()).toMatchObject({ dot: false, arrow: false });
+  await miss();
+  expect(help()).toMatchObject({ dot: true, arrow: true });
+  await draw(at({ x: 0, y: 0, scale: 1 }, mockCanvas.glyph.strokes[0].path));
+  expect(mockCanvas.lesson).toMatchObject({ stroke: 1, misses: 0 });
+  expect(help()).toMatchObject({ dot: false, arrow: false }); // counted for each line
 });
 
 test('leaving halfway stops Timo, goes to the letters map and saves nothing', async () => {

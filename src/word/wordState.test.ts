@@ -162,3 +162,45 @@ test.each(words)('$id can be written with each letter at its own place and size'
   });
   expect(isOver(state)).toBe(true);
 });
+
+// Only the free check lets this pass: far away, small, and each line from its end to its start.
+test.each(words)('$id can be written far to the side, with every line backwards', (word) => {
+  let state = startWord(word, letters);
+  word.glyphs.forEach((_, i) => {
+    const drawn = state.scene.glyph.strokes.map(({ path }) =>
+      pathToPoints(path)
+        .map(({ x, y }) => ({ x: (i % 2 ? -30 : 60) + x * 0.7, y: 30 + y * 0.7 }))
+        .reverse(),
+    );
+    state = drawn.reduce((now, line) => after(now, { type: 'line', line }), state);
+    expect(state.written[i]).toEqual(drawn);
+    state = after(state, pauseOver);
+  });
+  expect(isOver(state)).toBe(true);
+});
+
+test.each(words)('in $id each letter gets the help of writing alone', (word) => {
+  let state = startWord(word, letters);
+  word.glyphs.forEach(() => {
+    state = after(state, bad);
+    expect(state.scene).toMatchObject({ busy: null, shown: { misses: 1 }, say: ['help-shape'] });
+    state = after(state, bad);
+    expect(state.scene).toMatchObject({ busy: null, shown: { misses: 2 }, say: ['help-start'] });
+    state = after(state, bad);
+    expect(state.scene).toMatchObject({ busy: 'replay', shown: { misses: 3 } });
+    state = after(state, shown, bad);
+    expect(state.scene.busy).toBe('together');
+    state = after(writeLetter(after(state, shown)), pauseOver);
+  });
+  expect(isOver(state)).toBe(true);
+});
+
+test('a letter in one go is written, and the next one begins', () => {
+  const krava = words.find(({ id }) => id === 'KRAVA')!;
+  const state = writeLetters(startWord(krava, letters), 3);
+  const [down, up] = state.scene.glyph.strokes.map(({ path }) => pathToPoints(path));
+  const line = [...down, ...up.reverse()];
+  const next = after(state, { type: 'line', line });
+  expect(next.written[3]).toEqual([line, []]);
+  expect(after(next, pauseOver).scene.glyph.id).toBe('A');
+});
