@@ -367,6 +367,17 @@ describe('a U in the two lines of before', () => {
     expect(done.lesson).toMatchObject({ done: true, missesPerStroke: [0, 4] });
   });
 
+  test('may also end with a line that goes on up, and the misses stay', () => {
+    const up = [
+      { x: 78, y: 74 },
+      { x: 78, y: 0 },
+    ];
+    const missed = miss(after(at('U', 'alone'), drawn(first)), 2);
+    const done = after(missed, drawn(up));
+    expect(done).toMatchObject({ busy: 'finished', lines: [first, up] });
+    expect(done.lesson).toMatchObject({ done: true, missesPerStroke: [0, 1] });
+  });
+
   test('is a miss in the steps with help', () => {
     for (const step of ['trace', 'help'] as const) {
       expect(after(at('U', step), drawn(first)).lesson.misses).toBe(1);

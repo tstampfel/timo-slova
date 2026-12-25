@@ -101,14 +101,17 @@ function afterFreeLine(scene: Scene, line: Point[]): Scene {
 type Writing = Pick<Scene, 'glyph' | 'lesson' | 'places'>;
 
 /**
- * Checks a line written alone. If the first one does not fit the letter, but another way to write
- * it, the glyph gets the strokes of that way, and the lesson an entry for each of them.
+ * Checks a line written alone. If it does not fit, but another way to write the letter that begins
+ * with the lines written so far, the glyph gets the strokes of that way, and the lesson an entry for
+ * each of them.
  */
 export function checkAlone({ glyph, lesson, places }: Writing, line: Point[]): Writing & FreeCheck {
   const check = (strokes: Stroke[]) => checkFree(line, strokes, lesson.stroke, places, TOLERANCE);
   const normal = check(glyph.strokes);
-  if (lesson.stroke === 0 && !normal.result.ok && !normal.ignored) {
+  if (!normal.result.ok && !normal.ignored) {
+    const written = glyph.strokes.slice(0, lesson.stroke);
     for (const strokes of glyph.otherWays ?? []) {
+      if (written.some(({ path }, i) => path !== strokes[i]?.path)) continue;
       const other = check(strokes);
       if (!other.result.ok && !other.ignored) continue;
       const missesPerStroke = strokes.map((_, i) => lesson.missesPerStroke[i] ?? 0);

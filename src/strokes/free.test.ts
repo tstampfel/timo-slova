@@ -1,6 +1,7 @@
 import { letters } from '../../content/letters';
 import { digits } from '../../content/numbers';
-import { TOLERANCE } from '../lesson/scene';
+import { strokesDone } from '../engine/lesson';
+import { checkAlone, startScene, TOLERANCE } from '../lesson/scene';
 import type { Glyph, Point, Stroke } from '../types';
 import { checkStroke } from './checkStroke';
 import { checkFree, helpPlace, HOME, type Place, placeStroke } from './free';
@@ -400,6 +401,65 @@ describe('U in one line', () => {
     for (const { id, strokes } of glyphs.filter((glyph) => glyph.id !== 'U')) {
       for (const { path } of strokes) expect([id, passes(path)]).toEqual([id, 0]);
     }
+  });
+});
+
+// As in the app, where the other ways to write a U count too.
+describe('U in any of its ways', () => {
+  const U = letters.find(({ id }) => id === 'U')!;
+  const TRIES = 20;
+
+  /** How many of the shaky tries end as a whole U, and how many as a part of one. */
+  function tries(paths: string[]) {
+    const count = { whole: 0, part: 0 };
+    for (let seed = 0; seed < TRIES; seed++) {
+      const lines = childLines({ ...U, strokes: paths.map((path) => ({ path })) }, seed);
+      let now: Parameters<typeof checkAlone>[0] = startScene(U, 'alone');
+      const right = lines.every((line) => {
+        if (now.lesson.done) return false;
+        const { result, covered, lesson, ...rest } = checkAlone(now, line);
+        if (result.ok) now = { ...rest, lesson: strokesDone(lesson, covered).state };
+        return result.ok;
+      });
+      if (right && now.lesson.done) count.whole++;
+      else if (now.lesson.stroke > 0) count.part++;
+    }
+    return count;
+  }
+
+  const TO_THE_CURVE = 'M22 0 V62 C22 88 34 100 50 100 C66 100 78 88 78 ';
+
+  test.each([
+    ['the curve ends', 62, 62],
+    ['it is a little lower', 74, 74],
+    ['the curve ends, with some overlap', 62, 72],
+  ])('the pen may be lifted where %s, and then go on up', (_name, end, from) => {
+    const first = `${TO_THE_CURVE}${end}`;
+    expect(tries([first, `M78 ${from} V0`]).whole).toBeGreaterThanOrEqual(TRIES - 1);
+    // Also downwards to the first line, and as in the school books.
+    expect(tries([first, `M78 0 V${from}`]).whole).toBeGreaterThanOrEqual(TRIES - 1);
+    expect(tries([first, 'M78 0 V100']).whole).toBeGreaterThanOrEqual(TRIES - 1);
+  });
+
+  test.each([
+    ['a V in one go', ['M18 0 L50 100 L82 0']],
+    ['a V in two lines', ['M18 0 L50 100', 'M82 0 L50 100']],
+    ['half a U', ['M22 0 V62 C22 88 34 100 50 100']],
+    ['a right side that stops at half', [`${TO_THE_CURVE}62 V50`]],
+    ['a U upside down', ['M22 100 V38 C22 12 34 0 50 0 C66 0 78 12 78 38 V100']],
+    ['a U with half of its right side missing', [`${TO_THE_CURVE}62`, 'M78 62 V31']],
+    ['a U with a gap in its right side', [`${TO_THE_CURVE}74`, 'M78 0 V31']],
+  ])('%s is never a whole U', (_name, paths) => {
+    expect(tries(paths).whole).toBe(0);
+  });
+
+  test.each(glyphs.filter(({ id }) => id !== 'U'))('$id is not a U', ({ id, strokes }) => {
+    const paths = strokes.map(({ path }) => path);
+    // Known: an L can be the first of two lines, and an LJ both.
+    const { whole, part } = tries(paths);
+    if (id !== 'LJ') expect(whole).toBe(0);
+    if (id !== 'L' && id !== 'LJ') expect(part).toBe(0);
+    for (const path of paths) expect(tries([path]).whole).toBe(0);
   });
 });
 

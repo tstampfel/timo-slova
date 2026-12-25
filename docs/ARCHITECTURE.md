@@ -258,8 +258,8 @@ Without the dot, in Sam, the magic words and the games, the result should look l
 
 **Other ways to write a letter**
 
-- `Glyph.otherWays` lists other strokes that are right too. Only U has them: the two lines of the school books, and one line that goes back down at the end.
-- If the first line does not fit the normal way, the others are tried in turn, and the letter stays with the one that fits. Its number of lines, the help and the saved misses are then those of that way. See `checkAlone` in `src/lesson/scene.ts`.
+- `Glyph.otherWays` lists other strokes that are right too. Only U has them: the two lines of the school books, the same with the second line going on up from the first (the pen was lifted), and one line that goes back down at the end.
+- If a line does not fit, the other ways that begin with the lines written so far are tried in turn, and the letter stays with the one that fits. Its number of lines, the help and the saved misses are then those of that way. See `checkAlone` in `src/lesson/scene.ts`.
 
 **Help**
 
@@ -288,6 +288,7 @@ The misses are counted for each line, and a good line sets them back to 0. A tou
 - A P in one go is also the first two lines of a B or an R: then the other lines are still missing. The first three lines of an M can pass for an N.
 - A U whose right side stops at three quarters passes when it is drawn more than 1.2 times as big: it is then nearly as high as a U of the normal size.
 - A shaky or slanted L can pass for the first of the two lines of U, and an LJ then for both, as when U had only these two lines. A V that goes back down on its right side can pass for the U that does.
+- A U that goes only a part of the way back down is a miss. So is one whose pen is lifted at half of the right side or higher: up to there it is a U that stops too early.
 
 ## Voice
 
