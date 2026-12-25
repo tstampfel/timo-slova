@@ -57,6 +57,12 @@ The build signs with the public Expo debug key in `android/`, so this shows its 
 
 If the install fails because the signature is different (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`), stop and ask the owner. Never uninstall the app or clear its data to get past it.
 
+## A private magic word
+
+1. Copy `content/private-word.example.json` to `content/private-word.json`. Git ignores this file, so the word stays on your laptop.
+2. Write the word in it as a list of capital letters, at most 6; `LJ`, `NJ` and `DŽ` are one letter each.
+3. Run `npm run install:device`. A mistake in the file stops the build; without the file there is no extra word.
+
 ## Prepare the tablet for a child
 
 The app hides the navigation bar, but a swipe from the edge brings it back for a moment. These steps are for a Samsung tablet; menu names can differ between versions, so search in Settings if one is missing.
