@@ -10,6 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { inkPath } from '../reward/RewardDrawings';
+import { scaleToFit } from '../strokes/shrink';
 import type { Glyph, Point } from '../types';
 import { StillCanvas } from '../ui/StillCanvas';
 
@@ -19,6 +20,10 @@ const LOOKS = {
   yellow: { card: '#FFC533', ink: '#12304A' },
 };
 const PALE = '#BCD6E4';
+const BOX = 0.6; // the writing box, of the size of the card
+const CORNER = 0.25; // of the size of the card
+const INK_WIDTH = 13; // in units of the writing box
+const MIDDLE = { x: 50, y: 50 };
 const line = { style: 'stroke', strokeCap: 'round', strokeJoin: 'round' } as const;
 
 type Props = {
@@ -41,16 +46,24 @@ export function LetterCard({ glyph, ink, look, size, framed, popped }: Props) {
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
   const { card, ink: color } = LOOKS[look];
-  const box = { x: size * 0.2, y: size * 0.2, width: size * 0.6, height: size * 0.6 };
-  const shape = { width: size, height: size, borderRadius: size / 4, backgroundColor: card };
+  const edge = (size * (1 - BOX)) / 2;
+  const box = { x: edge, y: edge, width: size * BOX, height: size * BOX };
+  const shape = {
+    width: size,
+    height: size,
+    borderRadius: size * CORNER,
+    backgroundColor: card,
+  };
   return (
     <Animated.View style={[shape, framed && styles.framed, pop]}>
       <StillCanvas style={{ width: size, height: size }} pointerEvents="none">
         {ink ? (
           <Path
-            path={ink.map((one) => inkPath(one, box)).join(' ')}
+            path={onCard(ink)
+              .map((one) => inkPath(one, box))
+              .join(' ')}
             {...line}
-            strokeWidth={box.width * 0.13}
+            strokeWidth={(box.width * INK_WIDTH) / 100}
             color={color}
           />
         ) : (
@@ -64,6 +77,28 @@ export function LetterCard({ glyph, ink, look, size, framed, popped }: Props) {
         )}
       </StillCanvas>
     </Animated.View>
+  );
+}
+
+/**
+ * A letter that was written far to the side, or big, is made smaller as a whole around the middle of
+ * the card until it is on the card with its width, also in the round corners. In units.
+ */
+function onCard(ink: Point[][]): Point[][] {
+  const side = 100 / BOX;
+  const flat = side / 2 - side * CORNER; // from the middle to where a corner begins
+  const reach = side * CORNER - INK_WIDTH / 2;
+  const scale = scaleToFit(
+    ink.flat(),
+    MIDDLE,
+    (x, y) => Math.hypot(Math.max(Math.abs(x) - flat, 0), Math.max(Math.abs(y) - flat, 0)) <= reach,
+  );
+  if (scale === 1) return ink;
+  return ink.map((line) =>
+    line.map(({ x, y }) => ({
+      x: MIDDLE.x + (x - MIDDLE.x) * scale,
+      y: MIDDLE.y + (y - MIDDLE.y) * scale,
+    })),
   );
 }
 

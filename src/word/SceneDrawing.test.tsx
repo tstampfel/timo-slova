@@ -4,7 +4,7 @@ import type { SharedValue } from 'react-native-reanimated';
 
 import { words } from '../../content/words';
 import { SceneDrawing } from './SceneDrawing';
-import { SCENE, scenes } from './scenes';
+import { RIDE, rideAt, SCENE, scenes } from './scenes';
 
 // Draws the real scenes with Skia's web build, as in src/reward/RewardDrawings.test.tsx.
 jest.mock('@shopify/react-native-skia', () =>
@@ -63,6 +63,28 @@ test.each<[string, string, [number, number], number[]]>([
   ['TIMO', 'the nose of the rocket', [370, 120], RED],
   ['TIMO', 'the flame', [50, 120], YELLOW],
   ['TIMO', 'the window', [226, 68], [191, 228, 242, 255]],
+  ['AUTO', 'the door', [180, 160], RED],
+  ['AUTO', 'the window', [180, 80], [191, 228, 242, 255]],
+  ['AUTO', 'the road', [10, 235], [143, 166, 181, 255]],
+  ['SLON', 'the body', [300, 100], [169, 188, 200, 255]],
+  ['SLON', 'the ear', [195, 95], [195, 208, 216, 255]],
+  ['SLON', 'the trunk', [70, 175], [169, 188, 200, 255]],
+  ['VUK', 'the head', [148, 60], [143, 166, 181, 255]],
+  ['VUK', 'the left ear', [98, 35], [143, 166, 181, 255]],
+  ['VUK', 'the tail', [360, 170], [143, 166, 181, 255]],
+  ['VUK', 'the moon', [352, 48], [255, 241, 196, 255]],
+  ['LAV', 'the face', [154, 60], [255, 214, 92, 255]],
+  ['LAV', 'the mane', [90, 90], [201, 112, 46, 255]],
+  ['LAV', 'the end of the tail', [361, 102], [201, 112, 46, 255]],
+  ['KIT', 'the whale', [200, 110], [127, 185, 220, 255]],
+  ['KIT', 'the left jet', [146, 26], [46, 143, 192, 255]],
+  ['KIT', 'the sea', [210, 230], [46, 143, 192, 255]],
+  ['VLAK', 'the first wagon', [30, 170], YELLOW],
+  ['VLAK', 'the engine', [350, 160], RED],
+  ['VLAK', 'the smoke', [336, 26], [195, 208, 216, 255]],
+  ['AVION', 'the nose', [340, 140], [247, 250, 251, 255]],
+  ['AVION', 'the wing', [215, 160], RED],
+  ['AVION', 'a cloud', [74, 185], [255, 255, 255, 255]],
   ['private', 'Timo', [210, 166], [195, 208, 216, 255]],
   ['ATOM', 'the middle', [210, 121], YELLOW],
   ['ATOM', 'the ball on the blue ring', [390, 120], MINT],
@@ -140,11 +162,82 @@ const every40 = (length: number) => Array.from({ length: length / 40 }, (_, i) =
 
 test.each(ids)('nothing of %s is cut at the edge while it moves', async (id) => {
   const past = await outside(id, every40(5000));
-  // The rocket leaves on the right and comes in on the left. Only while it rests it is all there.
-  if (id === 'TIMO') Object.assign(past, { left: 0, right: 0 });
+  // These leave on the right and come in on the left. Only while they rest they are all there.
+  if (['TIMO', 'AUTO', 'VLAK', 'AVION'].includes(id)) Object.assign(past, { left: 0, right: 0 });
   expect(past).toEqual({ left: 0, right: 0, top: 0, bottom: 0 });
 });
 
 test('nothing of the rocket is cut while it rests', async () => {
   expect(await outside('TIMO', every40(800))).toEqual({ left: 0, right: 0, top: 0, bottom: 0 });
+});
+
+/** The first and last column, at this height, where the drawing has this colour. */
+async function across(id: string, ms: number, y: number, color: number[]) {
+  const { at } = await draw(id, ms);
+  const columns = Array.from({ length: SCENE.width }, (_, x) => x);
+  const filled = columns.filter((x) => String(at(x, y)) === String(color));
+  return { first: filled[0], last: filled.at(-1) };
+}
+
+test.each<[string, number, number[]]>([
+  ['AUTO', 160, RED],
+  ['VLAK', 160, RED],
+  ['AVION', 150, RED],
+])('%s leaves on the right, comes in from the left and stops at its place', async (id, y, red) => {
+  const start = await across(id, 0, y, red);
+  expect((await across(id, 1200, y, red)).first).toBeGreaterThan(start.first + 40);
+  expect((await across(id, RIDE.start + RIDE.length / 2, y, red)).first).toBeUndefined();
+  expect((await across(id, 3000, y, red)).last).toBeLessThan(start.last! - 40);
+  // The plane goes on a little up and down, so its slanted wing may be a few columns off.
+  const end = await across(id, 6000, y, red);
+  expect(Math.abs(end.first - start.first)).toBeLessThan(id === 'AVION' ? 8 : 1);
+});
+
+test('the car stands as it was drawn when its ride is over, and nothing of it is cut', async () => {
+  const drawn = await draw('AUTO', 0);
+  for (const ms of [5000, 60_000]) {
+    expect(Buffer.compare((await draw('AUTO', ms)).pixels, drawn.pixels)).toBe(0);
+  }
+  expect(await outside('AUTO', [4100, 4200, 5000])).toEqual({
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+  });
+});
+
+test('the train stands at its place while the smoke goes on, and nothing of it is cut', async () => {
+  const moments = every40(6000).map((ms) => ms + 5000);
+  expect(await outside('VLAK', moments)).toEqual({ left: 0, right: 0, top: 0, bottom: 0 });
+  const [drawn, later] = [await draw('VLAK', 0), await draw('VLAK', 60_000)];
+  const below = 60 * SCENE.width * 4; // the smoke is above
+  expect(Buffer.compare(later.pixels.slice(below), drawn.pixels.slice(below))).toBe(0);
+});
+
+test('the wheels turn while the car moves', async () => {
+  const hub = async (ms: number, x: number) => {
+    const { at } = await draw('AUTO', ms);
+    return [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
+      at(x + 9 * Math.cos((i * Math.PI) / 4), 190 + 9 * Math.sin((i * Math.PI) / 4)).join(),
+    );
+  };
+  const ms = 1000;
+  expect(await hub(ms, 126 + rideAt(ms))).not.toEqual(await hub(0, 126));
+});
+
+test('the sea and the road stay where they are', async () => {
+  const sea = await Promise.all([0, 700, 1900].map((ms) => draw('KIT', ms)));
+  const road = await Promise.all([0, 1200, 3000].map((ms) => draw('AUTO', ms)));
+  const bottom = 226 * SCENE.width * 4;
+  for (const [first, ...later] of [sea, road]) {
+    for (const { pixels } of later) {
+      expect(Buffer.compare(pixels.slice(bottom), first.pixels.slice(bottom))).toBe(0);
+    }
+  }
+});
+
+test('the clouds slide to the left and come in again on the right', async () => {
+  const left = async (ms: number) => (await across('AVION', ms, 190, [255, 255, 255, 255])).first;
+  expect(await left(1000)).toBeLessThan((await left(0))!);
+  expect(await left(5000)).toBeGreaterThan(300);
 });

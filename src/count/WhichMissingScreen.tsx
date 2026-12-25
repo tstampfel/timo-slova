@@ -3,6 +3,8 @@ import { useWindowDimensions } from 'react-native';
 
 import { writingSquare } from '../canvas/ink';
 import type { MissingRow } from '../engine/whichMissing';
+import { scaleToFit } from '../strokes/shrink';
+import type { Point } from '../types';
 import { CARD_BOTTOM, GameScreen } from './GameScreen';
 import { BOARD, ROW, rowCentres } from './layout';
 import { MovingDigit, type Square } from './MovingDigit';
@@ -23,7 +25,7 @@ export function WhichMissingScreen({ rows, ...rest }: Props) {
       <MovingDigit
         lines={lines}
         from={onCard(cardTop, window.height)}
-        to={inGap(task.row!.indexOf(valueOf(task)))}
+        to={inGap(task.row!.indexOf(valueOf(task)), lines)}
         ms={MOVE_MS}
       />
     );
@@ -41,6 +43,7 @@ const numberRow = ({ task, phase, lit }: Round) => (
 const board = { height: () => ROW.height, draw: numberRow };
 
 const DIGIT_SIDE = 74; // larger than the numbers beside it, so it looks like the writing of the child
+const DIGIT_REACH = 62; // units from the middle of the gap, so that the ink stays inside its border
 
 /** The writing square of the card. */
 export function onCard(cardTop: number, screenHeight: number): Square {
@@ -49,9 +52,23 @@ export function onCard(cardTop: number, screenHeight: number): Square {
   return { left: BOARD.left + left, top: cardTop + top, side };
 }
 
-/** In the middle of a place in the row, counted from 0. */
-export function inGap(place: number): Square {
+/**
+ * Brings the middle of the ink to the middle of a place in the row, counted from 0, wherever it was
+ * written on the card. Ink that is too big for the gap gets smaller.
+ */
+export function inGap(place: number, lines: Point[][]): Square {
+  const ink = lines.flat();
+  const [xs, ys] = [ink.map(({ x }) => x), ink.map(({ y }) => y)];
+  const middle = {
+    x: (Math.min(...xs) + Math.max(...xs)) / 2,
+    y: (Math.min(...ys) + Math.max(...ys)) / 2,
+  };
+  const fits = (x: number, y: number) => Math.max(Math.abs(x), Math.abs(y)) <= DIGIT_REACH;
+  const side = DIGIT_SIDE * scaleToFit(ink, middle, fits);
   const { x, y } = rowCentres[place];
-  const corner = ROW.border - DIGIT_SIDE / 2;
-  return { left: BOARD.left + corner + x, top: BOARD.top + corner + y, side: DIGIT_SIDE };
+  return {
+    left: BOARD.left + ROW.border + x - (middle.x / 100) * side,
+    top: BOARD.top + ROW.border + y - (middle.y / 100) * side,
+    side,
+  };
 }

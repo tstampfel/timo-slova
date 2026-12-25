@@ -132,11 +132,14 @@ const miss = () =>
   ]);
 
 /** Writes the right letter, from the line that is next. */
-async function write() {
+async function write(place = { x: 0, y: 0, scale: 1 }) {
   const strokes = mockCanvas.glyph.strokes.slice(mockCanvas.lesson.stroke);
-  for (const { path } of strokes) await draw(pathToPoints(path));
+  for (const { path } of strokes) await draw(at(place, path));
   await wait(1000);
 }
+
+const at = ({ x, y, scale }: { x: number; y: number; scale: number }, path: string) =>
+  pathToPoints(path).map((point) => ({ x: x + point.x * scale, y: y + point.y * scale }));
 
 beforeEach(async () => {
   jest.useFakeTimers({ now: new Date('2030-02-01T10:00:00.000Z') });
@@ -292,6 +295,48 @@ test('after the second miss Timo draws the line, and the bubble still asks', asy
   expect(shown()).toContain('Slušaj i napiši!');
   await act(async () => mockCanvas.onShown());
   expect(mockCanvas).toMatchObject({ takesInk: true, showStroke: false, showWay: true });
+});
+
+test('a letter may be smaller and to the side, but only after the sound, and is not shown before', async () => {
+  let over = () => {};
+  jest.mocked(sayAll).mockImplementation(() => new Promise((resolve) => (over = resolve)));
+  const place = { x: 30, y: 5, scale: 0.75 };
+  await openGame();
+  for (let round = 1; round <= 3; round++) {
+    const hidden = () => {
+      expect(mockCanvas).toMatchObject({ lines: [], showWay: false, showStroke: false });
+      expect(mockCanvas.lesson).toMatchObject({ step: 'alone', stroke: 0, misses: 0 });
+      expect(shown().endsWith('Slušaj i napiši!chest:?')).toBe(true);
+    };
+    await write(place);
+    hidden();
+    await act(async () => over());
+    hidden();
+    await write(place);
+    expect(mockCanvas.lines).toHaveLength(mockCanvas.glyph.strokes.length);
+    expect(shown()).toContain(`${mockCanvas.glyph.id} kao `);
+    await act(async () => over());
+    await press('Dalje');
+    await wait(500);
+  }
+  expect(isMap()).toBe(true);
+});
+
+test('after a miss the card gets the place where the child wrote', async () => {
+  jest.spyOn(Math, 'random').mockReturnValue(0);
+  await openGame();
+  while (mockCanvas.glyph.id !== 'A') {
+    await write();
+    await press('Dalje');
+    await wait(500);
+  }
+  await draw(at({ x: 30, y: 5, scale: 0.75 }, mockCanvas.glyph.strokes[0].path));
+  await miss();
+  expect(mockCanvas).toMatchObject({ showWay: true, lesson: { stroke: 1, misses: 1 } });
+  expect(mockCanvas.place!.scale).toBeCloseTo(0.75);
+  expect(mockCanvas.place!.x).toBeCloseTo(30);
+  expect(mockCanvas.place!.y).toBeCloseTo(5);
+  jest.mocked(Math.random).mockRestore();
 });
 
 test('leaving halfway stops Timo, goes to the letters map and saves nothing', async () => {

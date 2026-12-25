@@ -126,3 +126,22 @@ test('the speaker does nothing while the card takes no ink', () => {
   ]);
   for (const state of [replay, together, finished, over]) expect(after(state, listen)).toBe(state);
 });
+
+test('each letter has its own place', () => {
+  const moved = (state: WordState, dx: number): SceneEvent => {
+    const event = good(state);
+    if (event.type !== 'line') return event;
+    return { type: 'line', line: event.line.map(({ x, y }) => ({ x: x + dx, y })) };
+  };
+  let state = startWord(TATA, letters);
+  for (const dx of [30, -30]) {
+    while (state.scene.busy !== 'finished') {
+      state = after(state, moved(state, dx));
+      expect(state.scene.lesson.misses).toBe(0);
+      expect(state.scene.places[0].x).toBeCloseTo(dx);
+    }
+    state = after(state, pauseOver);
+    expect(state.scene.places[0]).toEqual({ x: 0, y: 0, scale: 1 });
+  }
+  expect(state.written).toHaveLength(2);
+});

@@ -55,7 +55,7 @@ Numbers follow the same rules, separately from letters and without a word. A num
 - Then the scene comes alive, in colour and moving, with the big confetti, and Timo says "Bravo!".
 - A tap on the finished word sounds it out again, letters and whole word, without the confetti and "Bravo!". Taps while Timo speaks do nothing; Dalje comes back afterwards.
 - A word left halfway starts again.
-- One private word can come from `content/private-word.json`, which git ignores. It is the last in the word list and has a general scene. Its ID is always `private`, also in the saved progress, so a changed word counts as made if the old one was. `metro.config.js` checks the file before every build; no message shows the word.
+- One private word can come from `content/private-word.json`, which git ignores. It comes after ATOM in the word list and has a general scene. Its ID is always `private`, also in the saved progress, so a changed word counts as made if the old one was. `metro.config.js` checks the file before every build; no message shows the word.
 
 ### Slušaj i napiši
 
@@ -64,7 +64,7 @@ Numbers follow the same rules, separately from letters and without a word. A num
 - Three rounds with three different finished letters, hard ones first, then back to the map.
 - Timo says "Slušaj i napiši!" and the sound. The bubble shows only the sentence, never the letter or its sound. A tap on Timo plays the sound again; while he speaks it does nothing.
 - The card takes ink only when the sentence and the sound are over, or after 3 seconds without speech, so nobody can miss a letter that was not heard. After that it stays open, also while the sound is said again.
-- The child writes on an empty card, without the dot and arrow. Right: the sentence of the letter, "O kao OKO!", and Dalje.
+- The child writes on an empty card, without the dot and arrow. The start and the size are free, and the help after a miss is where the child wrote: see Writing alone. Right: the sentence of the letter, "O kao OKO!", and Dalje.
 - After any miss the dot and arrow appear and stay until the letter is written. After 2 misses on one line Timo also draws it once. After 4 they draw it together, and it counts as written.
 - No confetti and no reward screen. Only that it was played is saved, as in the number games: see Numbers. They share the screen, `src/count/GameScreen.tsx`.
 
@@ -74,7 +74,7 @@ Numbers follow the same rules, separately from letters and without a word. A num
 | --- | --- | --- |
 | 1 | I T A M O | MAMA, TATA, TIMO, ATOM |
 | 2 | E U S L | AUTO, STOL, SOL, METLA |
-| 3 | N V K J | VUK, SOVA, SLON, VLAK, JAJE |
+| 3 | N V K J | SLON, LAV, AVION, KIT, VUK, VLAK, SOVA, JAJE |
 | 4 | R P D B | ROBOT, RIBA, PATKA, BROD |
 | 5 | Z G C H F | ZEC, ZMAJ, KRUH, CVIJET |
 | 6 | Č Ć Š Ž Đ | MIŠ, ŽABA, KUĆA, ĐAK |
@@ -113,10 +113,22 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 - After any miss Timo reads the row up to the gap and stops. Then the dot and arrow appear.
 - The rest is as in "Koliko ih je?": the time for each number, the help after 2 and 4 misses, and what is saved. Neither game has confetti.
 
+### Timo's machine
+
+Ten cogs start Timo's rocket. Its card is on the numbers map as soon as 10 is done, and stays. Only that it was played is saved.
+
+1. "Stavi deset kotačića!" The cogs lie below the machine. A finger that lands on a peg places one, as on the counting screen; on a cog in the row it puts that cog on the first free peg. Every finger works at once. Timo counts each one, the next of the six lamps glows and the gears turn.
+2. All ten are in: the red button appears, "Pritisni gumb!".
+3. The countdown from "deset" to "nula": one more yellow cog per number, more smoke, more shaking. Every word gets at least 0.7 s, so a missing word is a pause.
+4. "Polijećemo!" The big confetti falls behind everything and the rocket flies out of the screen, is away for 2 s and comes down.
+5. "Juhu! Bravo!", then Dalje (to the map) and a round arrow (again, with empty pegs).
+
+With reduced motion nothing shakes, and the rocket fades out and in. After the background the current step starts again.
+
 ## Confetti
 
 - Small, 2 seconds and 40 pieces: a finished letter, or a number that is written and counted.
-- Big, 4 seconds and 120 pieces: a magic word, or the letter or number that completes its world or stage for the first time. It plays instead of the small one, never with it.
+- Big, 4 seconds and 120 pieces: a magic word, or the letter or number that completes its world or stage for the first time, or the take-off of Timo's rocket. It plays instead of the small one, never with it.
 - None after a stroke, a step or a digit that still has to be counted.
 - It is behind everything that matters, takes no taps, makes no sound and delays nothing. It plays once and ends when the child goes on.
 - With reduced motion: a few still stars around the picture for 2 seconds.
@@ -126,10 +138,11 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, number, how-many, which-missing, listen-write
+app/            screens: start, letters map, numbers map, lesson, word, number, how-many, which-missing, machine, listen-write
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
+src/machine/    Timo's machine, the game after 10
 src/timo/       robot drawing and moods
 src/canvas/     ink, guides
 src/reward/     the picture a finished letter turns into
@@ -202,7 +215,7 @@ export type Progress = {
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
-  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'listen-write'
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write'
   hand: 'left' | 'right';
 };
 ```
@@ -217,8 +230,25 @@ In `say`, the reserved ID `glyph-sound` stands for the sound of the current glyp
 
 - Resample the pen line to 32 evenly spaced points and compare with the expected stroke.
 - Check start, direction, shape and coverage. Order is implicit: only the next stroke is expected.
+- Writing alone (Sam, magic words, games), the start and the size are free: see below.
 - After 2 misses Timo shows the stroke again. After 4 they draw it together and move on; the glyph is then hard: see "What a session contains".
 - One pointer draws. While a pen is in use, touches are ignored. A short lift mid-stroke is joined.
+
+### Writing alone
+
+Without the dot, in Sam, the magic words and the games, the result should look like the letter: it does not matter exactly where it starts or how big it is. The number, order and direction of the strokes stay. Prati and Pomozi compare with the fixed place on the lines. See `src/strokes/free.ts`.
+
+- The first stroke of a glyph is moved and scaled back to the model, box to box, and then checked by the rules above. It is moved by the middle of the box. The size is the longer side of the drawn box / the longer side of the model box.
+- A size below 0.6 or above 1.4, or a middle more than 40 units away, is a miss.
+- A box that is too thin is a miss: at the size of the model, its shorter side is less than half of the model's and more than the tolerance too small. So an L needs about half of its foot.
+- A closed stroke (O, 0, 8) may start anywhere: the model is turned to begin at its point nearest to the pen. Where the 8 crosses itself the child may go on along either part. The direction still counts.
+- What is right at the normal place is never refused, as in Prati and Pomozi.
+- The first stroke finds up to three places (`Place`, a move and a size) where the letter may be: the one of its own box; the same middle in the normal size, because a child often makes one line too short or too long; and the normal place. The last two count only if the first stroke fits them too.
+- Every other stroke is good if it fits any of these places, each stroke by itself. Each letter of a word and each digit has its own places.
+- The other strokes and their dots must lie on the card, so a place is made smaller and moved back until they do. If the first stroke no longer fits there, it is a miss.
+- The dot, the arrow, the replay and "draw together" are at the place that the last good stroke fitted. After a miss on the first stroke they are at the normal place, but the check stays free. A first stroke drawn together sets the normal place.
+- The ink of the child is never moved or straightened. Where it is shown again, ink that would be cut off is made smaller as a whole: in the reward picture (`shrinkOf`), on the small cards of a word (`LetterCard`) and as the finished 1 beside the 0 of a 10 (`leftOf`). In "Koji nedostaje?" the digit lands in the middle of its gap, wherever it was written on the card, and gets smaller only if it is too big for the gap (`inGap`).
+- Known and accepted: a slanted I passes, up to about 20 degrees, as before. A J passes for an I too, because its box is thinner than that of a slanted I.
 
 ## Voice
 

@@ -94,6 +94,7 @@ export function GameScreen({
       <LessonCanvas
         glyph={glyph}
         lesson={shown}
+        place={round.places[0]}
         lines={inRow ? NO_LINES : lines}
         onLine={(line) => dispatch({ type: 'line', line })}
         takesInk={takesInk}

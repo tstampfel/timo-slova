@@ -108,6 +108,23 @@ test('the next round starts fresh, but only when this one is done', () => {
   expect(play(next, start)).toBe(next); // the second tap of a double tap
 });
 
+test('the digit may be written to the side, and its next line belongs there', () => {
+  const beside = (stroke: number, dx: number): RoundEvent => ({
+    type: 'line',
+    line: pathToPoints(digit(4).strokes[stroke].path).map(({ x, y }) => ({ x: x + dx, y })),
+  });
+  const first = play(startRound(4), beside(0, 30));
+  expect(first.phase).toBe('write');
+  expect(first.places[0]).toEqual({ x: 30, y: 0, scale: 1 });
+  expect(play(first, beside(1, 30)).phase).toBe('done');
+  expect(play(first, beside(1, 0)).phase).toBe('count');
+
+  const done = play(fourMisses(first), { type: 'shown' });
+  expect(done.lines[1][0]).toEqual({ x: 90, y: 0 });
+  const next = play(done, { type: 'start', task: howManyTask(5) });
+  expect(next.places[0]).toEqual({ x: 0, y: 0, scale: 1 });
+});
+
 describe('with a row of numbers', () => {
   const task = whichMissingTask({ row: [3, 4, 5, 6, 7], missing: 5 });
   const five = [right(5, 0), right(5, 1)];
@@ -187,6 +204,42 @@ describe('with a letter that Timo says', () => {
   test('a letter written right gets its sentence', () => {
     const done = play(start('O'), line('O'));
     expect(done).toMatchObject({ phase: 'done', helped: false, say: ['word-oko'] });
+  });
+
+  test('an O may be started at the top', () => {
+    const loop = pathToPoints(letter('O').strokes[0].path).slice(1);
+    const top = loop.findIndex(({ y }) => y === Math.min(...loop.map((point) => point.y)));
+    const fromTop = [...loop.slice(top), ...loop.slice(0, top + 1)];
+    expect(play(start('O'), { type: 'line', line: fromTop }).phase).toBe('done');
+    // The direction still counts.
+    expect(play(start('O'), { type: 'line', line: fromTop.reverse() }).helped).toBe(true);
+  });
+
+  describe('written smaller and to the side', () => {
+    const PLACE = { x: 30, y: 5, scale: 0.75 };
+    const small = (id: string, stroke: number): RoundEvent => ({
+      type: 'line',
+      line: pathToPoints(letter(id).strokes[stroke].path).map(({ x, y }) => ({
+        x: PLACE.x + x * PLACE.scale,
+        y: PLACE.y + y * PLACE.scale,
+      })),
+    });
+
+    test.each(['O', 'S', 'T', 'A'])('%s is accepted', (id) => {
+      const lines = letter(id).strokes.map((_, stroke) => small(id, stroke));
+      const done = play(start(id), ...lines);
+      expect(done).toMatchObject({ phase: 'done', helped: false });
+      expect(done.lines).toHaveLength(lines.length);
+    });
+
+    test('after a miss the help is where the child wrote', () => {
+      const missed = play(start('A'), small('A', 0), wrong);
+      expect(missed).toMatchObject({ phase: 'write', helped: true });
+      expect(missed.shown.stroke).toBe(1);
+      expect(missed.places[0].scale).toBeCloseTo(PLACE.scale);
+      expect(missed.places[0].x).toBeCloseTo(PLACE.x);
+      expect(missed.places[0].y).toBeCloseTo(PLACE.y);
+    });
   });
 
   test('after a miss the help appears at once, because there is nothing to count', () => {

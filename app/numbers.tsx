@@ -2,6 +2,7 @@ import { useIsFocused, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { GameCard } from '../src/map/GameCard';
+import { MachineCard } from '../src/map/MachineCard';
 import { numbersMap, ROWS } from '../src/map/numbersMap';
 import { NumberWheel } from '../src/map/NumberWheel';
 import { useMap } from '../src/map/useMap';
@@ -24,6 +25,10 @@ export default function NumbersScreen() {
 
   function openGame(path: '/how-many' | '/which-missing') {
     if (!justOpened()) router.navigate(path);
+  }
+
+  function openMachine() {
+    if (!justOpened()) router.navigate('/machine');
   }
 
   return (
@@ -61,6 +66,7 @@ export default function NumbersScreen() {
                 {row.includes(0) && map.whichMissing && (
                   <GameCard name="Koji nedostaje?" onOpen={() => openGame('/which-missing')} />
                 )}
+                {row.includes(0) && map.machine && <MachineCard onOpen={openMachine} />}
               </View>
             ))}
           </View>

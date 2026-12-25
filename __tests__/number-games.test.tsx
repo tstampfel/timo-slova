@@ -468,6 +468,19 @@ describe('Koji nedostaje?', () => {
     expect(await loadProgress()).toEqual({ ...before, games: ['which-missing'] });
   });
 
+  test('a digit may be written to the side, and the help goes there too', async () => {
+    await openRow();
+    const [first, ...others] = mockCanvas.glyph.strokes.map(({ path }) =>
+      pathToPoints(path).map(({ x, y }) => ({ x: x + 30, y })),
+    );
+    await draw(first);
+    // The digit may have only one line, and then it is on its way to the gap.
+    expect(mockCanvas.place).toEqual({ x: 30, y: 0, scale: 1 });
+    for (const line of others) await draw(line);
+    expect(mockCanvas.lesson.misses).toBe(0);
+    expect(mockMoving!.lines).toEqual([first, ...others]);
+  });
+
   test('the written digit moves into the gap, then each number lights up as Timo says it', async () => {
     await openRow();
     const { row, missing } = mockRow;
