@@ -12,8 +12,8 @@ const mockDrawn = jest.fn();
 let mockClock: SharedValue<number>;
 jest.mock('./RewardDrawings', () => ({
   Backdrop: () => null,
+  HOME_MS: 400,
   RewardPicture: () => mockDrawn('picture'),
-  SPILL: 0,
 }));
 let mockHidden: boolean;
 const mockOpened = jest.fn();
@@ -38,6 +38,7 @@ jest.mock('@shopify/react-native-skia', () => ({
 }));
 // Like the real one, a new callback is registered again, and its time starts from 0.
 let mockFrame: (at: number) => void;
+let mockLessMotion = false;
 jest.mock('react-native-reanimated', () => ({
   useDerivedValue: jest.fn(),
   useFrameCallback: (callback: (frame: FrameInfo) => void) => {
@@ -63,12 +64,12 @@ jest.mock('react-native-reanimated', () => ({
     }, [callback, loop]);
     return loop;
   },
-  useReducedMotion: () => false,
+  useReducedMotion: () => mockLessMotion,
   useSharedValue: (initial: unknown) =>
     mockUseState(() => {
       let value = initial;
       const shared = { get: () => value, set: (next: unknown) => (value = next) };
-      if (initial === 0) mockClock = shared as typeof mockClock;
+      if (typeof initial === 'number') mockClock = shared as typeof mockClock;
       return shared;
     })[0],
 }));
@@ -110,6 +111,7 @@ async function show(shown: Glyph, says?: string, confetti?: ConfettiSize | null)
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockLessMotion = false;
   mockDrawn.mockReturnValue(null);
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 });
@@ -149,6 +151,15 @@ test('a tap on the picture says the word and plays the movement again', async ()
   expect(mockClock.get()).toBe(100);
 });
 
+test('the ink has 400 ms to come to its place, and none with less motion', async () => {
+  await show(glyph('I', 'IGLU'));
+  expect(mockClock.get()).toBe(-400);
+  await act(async () => root.unmount());
+  mockLessMotion = true;
+  await show(glyph('I', 'IGLU'));
+  expect(mockClock.get()).toBe(0);
+});
+
 test('without a picture a tap on the word does it', async () => {
   await show(glyph('XY', 'XYLOFON'));
   expect(labelled('Poslušaj riječ')).toBeUndefined();
@@ -171,19 +182,19 @@ test.each([
   );
   for (let at = 0; at <= 2000; at += 100) mockFrame(at);
   await act(async () => labelled(label).props.onClick?.());
-  expect(mockClock.get()).toBe(2000);
+  expect(mockClock.get()).toBe(1600);
 });
 
 test('the animation goes on when Timo says the next line', async () => {
   await show(glyph('I', 'IGLU'), 'Bravo!');
   for (let at = 5000; at <= 7000; at += 100) mockFrame(at);
-  expect(mockClock.get()).toBe(2000);
+  expect(mockClock.get()).toBe(1600);
 
   await render(glyph('I', 'IGLU'), 'I kao IGLU!');
   expect(text(root.container)).toContain('I kao IGLU!');
   mockFrame(7100);
   mockFrame(7200);
-  expect(mockClock.get()).toBeGreaterThanOrEqual(2000);
+  expect(mockClock.get()).toBeGreaterThanOrEqual(1600);
 });
 
 test.each(['small', 'big'] as const)(

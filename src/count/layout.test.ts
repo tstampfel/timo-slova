@@ -21,17 +21,19 @@ test.each(numbers.map(({ value }) => value))('%i is centred around 0', (value) =
 });
 
 test('the written 1 moves to the left of the 0, however it was written', () => {
-  const zero = digits.find(({ id }) => id === '0')!; // its left edge is 12
+  // The left edge of the 0 is 12.
+  const [one, zero] = ['1', '0'].map((id) => digits.find((digit) => digit.id === id)!);
   const slanted = [
     { x: 60, y: 0 },
     { x: 40, y: 100 },
   ];
-  expect(leftOf(zero, [slanted])).toEqual([
-    [
-      { x: -12, y: 0 },
-      { x: -32, y: 100 },
-    ],
-  ]);
+  const small = slanted.map(({ x, y }) => ({ x: x * 0.7 + 60, y: y * 0.7 - 20 }));
+  for (const line of [slanted, small]) {
+    const [[top, foot]] = leftOf(zero, one, [line]);
+    expect([top.x, top.y, foot.x, foot.y].map((at) => Math.round(at * 1e6) / 1e6)).toEqual([
+      -12, 0, -32, 100,
+    ]);
+  }
 });
 
 test('a 1 that is too wide for the left of the card gets smaller, so it is not cut off', () => {
@@ -44,13 +46,13 @@ test('a 1 that is too wide for the left of the card gets smaller, so it is not c
   ];
   expect(checkFree(wide, one.strokes, 0, [HOME], TOLERANCE).result.ok).toBe(true);
   for (const ink of [[wide], ...inkAtLimits(one.strokes, TOLERANCE)]) {
-    const moved = leftOf(zero, ink).flat();
+    const moved = leftOf(zero, one, ink).flat();
     const xs = moved.map(({ x }) => x);
     expect(Math.max(...xs)).toBeCloseTo(-12);
     // The card ends at -41.8, and half of the line is 3.4.
     expect(Math.min(...xs)).toBeGreaterThanOrEqual(-38.01);
   }
-  const [nose, top, foot] = leftOf(zero, [wide])[0];
+  const [nose, top, foot] = leftOf(zero, one, [wide])[0];
   expect((top.x - nose.x) / (foot.y - top.y)).toBeCloseTo(67.5 / 139);
 });
 
