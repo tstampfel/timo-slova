@@ -39,7 +39,7 @@ Numbers: see Numbers. A session is one new number and one review number.
 - The current world is the one of the first letter of the session. Its card always has a yellow frame. The card of the shown world is dark.
 - A tap on a world card shows that world, if it has a finished letter or is the current one. The other worlds are closed: pale, and a tap does nothing.
 - Any world but the current one shows only its finished letters, without Timo and a yellow letter. The dots count the shown world. The star and the game card stay.
-- After a tap that opens something, the map takes no other tap until it is shown again, except on the house.
+- After a tap that opens something, the map takes no other tap until it is shown again, except on the house. The numbers map does the same: `src/map/useLeaveFor.ts`.
 - After a picked letter the map shows the world it was picked in, also when the current world has changed. After a session, or from the start screen, it shows the current world.
 - A picked letter is saved like any other: its misses and date are new, and it stays finished. Stopped in the middle, nothing is saved. So it can become hard, or stop being hard, and the next session follows the rules below.
 
@@ -91,10 +91,10 @@ Numbers follow the same rules, separately from letters and without a word. A num
 | World | Letters | Example words |
 | --- | --- | --- |
 | 1 | I T A M O | MAMA, TATA, TIMO, ATOM |
-| 2 | E U S L | AUTO, STOL, SOL, METLA |
-| 3 | N V K J | SLON, LAV, AVION, KIT, VUK, VLAK, SOVA, JAJE |
+| 2 | E U S L | AUTO, MAMUT, SAT, LIST, STOL, SOL, METLA |
+| 3 | N V K J | SLON, LAV, AVION, KIT, VUK, VLAK, JAJE, SOVA |
 | 4 | R P D B | KRAVA, PAS, MEDO, RIBA, ROBOT, PATKA, BROD |
-| 5 | Z G C H F | ZEC, OVCA, MUHA, FEN, ZMAJ, KRUH, CVIJET |
+| 5 | Z G C H F | GOL, ZEC, OVCA, MUHA, FEN, ZMAJ, KRUH, CVIJET |
 | 6 | Č Ć Š Ž Đ | MAČAK, VOĆE, MIŠ, PUŽ, ANĐEO, ŽABA, KUĆA, ĐAK |
 | 7 | LJ NJ DŽ | KRALJ, KONJ, DŽIP, DŽEP, LJULJAČKA |
 

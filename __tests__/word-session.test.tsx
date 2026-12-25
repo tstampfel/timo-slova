@@ -269,14 +269,18 @@ test('the star brings each word after its last letter', async () => {
     return word;
   };
   for (const [done, ...news] of [
-    ['ITAMOEU', 'AUTO'],
+    ['ITAMOEU', 'AUTO', 'MAMUT'],
+    ['ITAMOEUS', 'SAT'],
+    ['ITAMOEUSL', 'LIST'],
     ['ITAMOEUSLN', 'SLON'],
     ['ITAMOEUSLNV', 'LAV', 'AVION'],
     ['ITAMOEUSLNVK', 'KIT', 'VUK', 'VLAK'],
+    ['ITAMOEUSLNVKJ', 'JAJE'],
     ['ITAMOEUSLNVKJR', 'KRAVA'],
     ['ITAMOEUSLNVKJRP', 'PAS'],
     ['ITAMOEUSLNVKJRPD', 'MEDO'],
     ['ITAMOEUSLNVKJRPDB', 'RIBA', 'ROBOT'],
+    ['ITAMOEUSLNVKJRPDBZG', 'GOL'],
     ['ITAMOEUSLNVKJRPDBZGC', 'ZEC', 'OVCA'],
     ['ITAMOEUSLNVKJRPDBZGCH', 'MUHA'],
     ['ITAMOEUSLNVKJRPDBZGCHF', 'FEN'],
@@ -297,13 +301,14 @@ test('the star brings each word after its last letter', async () => {
 
 test.each([
   ['AVION', ['sound-a', 'sound-v', 'sound-i', 'sound-o', 'sound-n'], 'magic-avion', 'Avion!'],
+  ['MAMUT', ['sound-m', 'sound-a', 'sound-m', 'sound-u', 'sound-t'], 'magic-mamut', 'Mamut!'],
   ['KRAVA', ['sound-k', 'sound-r', 'sound-a', 'sound-v', 'sound-a'], 'magic-krava', 'Krava!'],
   ['ROBOT', ['sound-r', 'sound-o', 'sound-b', 'sound-o', 'sound-t'], 'magic-robot', 'Robot!'],
   ['MAČAK', ['sound-m', 'sound-a', 'sound-ch', 'sound-a', 'sound-k'], 'magic-macak', 'Mačak!'],
 ])(
   '%s, a word of five letters, is written and sounded out to the end',
   async (id, row, whole, said) => {
-    await openMap([...id], ['MAMA']); // MAČAK has its letters too
+    await openMap([...id], ['MAMA', 'TATA']); // their letters are in MAMUT and MAČAK too
     await press(STAR);
     expect(mockScene).toMatchObject({ word: id, finished: false });
     expect(text(root.container)).toContain(`Napiši riječ ${id}!`);
@@ -312,7 +317,7 @@ test.each([
     expect(saidAtTheEnd()).toEqual([...row, whole, 'bravo']);
     expect(mockScene.finished).toBe(true);
     expect(text(root.container)).toContain(`${said} Bravo!`);
-    expect(await savedWords()).toEqual(['MAMA', id]);
+    expect(await savedWords()).toEqual(['MAMA', 'TATA', id]);
   },
 );
 
@@ -544,7 +549,7 @@ test.each([
   [
     'all words',
     ids.length,
-    [0, 8, 16, 24, 32].map((i) => labels.slice(i, i + 8)).filter(({ length }) => length),
+    [0, 8, 16, 24, 32].map((i) => labels.slice(i, i + 8)), // five pages
   ],
 ])('the album with %s has the right pages', async (_name, count, pages) => {
   await openAlbum(ids.slice(0, count).reverse()); // made in another order than in the list
@@ -571,27 +576,38 @@ test('progress with the words up to MIŠ keeps them, and the star brings MUHA', 
   expect(await savedWords()).toEqual(made);
 });
 
+test('progress from before the newer words keeps its made words, and the star brings a newer one', async () => {
+  const old = ['AVION', 'TATA', 'VLAK', 'AUTO', 'SLON'];
+  await openMap([...'ITAMOEUSLNVKJ'], [...old, 'MAMA', 'TIMO', 'ATOM', 'LAV', 'KIT', 'VUK']);
+  await press(STAR);
+  expect(mockScene).toMatchObject({ word: 'MAMUT', finished: false });
+  await act(async () => root.unmount());
+  await openAlbum(old);
+  expect(cards()).toEqual(['TATA', 'AUTO', 'SLON', 'AVION', 'VLAK']);
+  expect(await savedWords()).toEqual(old);
+});
+
 test('a picked word is written, comes to life and goes back to its page of the album', async () => {
   await openAlbum(ids);
   await press(NEXT);
   await settle();
-  await press('KRAVA');
+  await press('AVION');
   expect(isMap()).toBe(false);
-  expect(mockScene).toMatchObject({ word: 'KRAVA', finished: false });
+  expect(mockScene).toMatchObject({ word: 'AVION', finished: false });
   for (let i = 0; i < 5; i++) await writeLetter();
   await listen();
-  expect(mockScene).toMatchObject({ word: 'KRAVA', finished: true });
+  expect(mockScene).toMatchObject({ word: 'AVION', finished: true });
   await press('Dalje');
   expect(isAlbum()).toBe(true);
   expect(cards()).toEqual(labels.slice(8, 16));
-  expect(await savedWords()).toEqual([...ids.filter((id) => id !== 'KRAVA'), 'KRAVA']);
+  expect(await savedWords()).toEqual([...ids.filter((id) => id !== 'AVION'), 'AVION']);
 });
 
 test('the house of a picked word goes back to its page of the album, and saves nothing', async () => {
   await openAlbum(ids);
   await press(NEXT);
   await settle();
-  await press('KRAVA');
+  await press('AVION');
   await press('Natrag');
   expect(isAlbum()).toBe(true);
   expect(cards()).toEqual(labels.slice(8, 16));
@@ -673,7 +689,7 @@ test('a picked letter goes back to its world, and a picked word to its page of t
   await settle();
   await press(NEXT);
   await settle();
-  await press('KRAVA');
+  await press('AVION');
   await press('Natrag');
   expect(isAlbum()).toBe(true);
   expect(cards()).toEqual(labels.slice(8, 16));

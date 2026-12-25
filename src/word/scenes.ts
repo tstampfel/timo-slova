@@ -454,13 +454,13 @@ const lift: Move = {
   },
 };
 
-/** A quick shake of an ear, then a break. */
-const earShake = (x: number, y: number): Move => ({
+/** A quick shake, then a break. */
+const quickShake = (x: number, y: number, angle: number): Move => ({
   origin: { x, y },
   at: (ms) => {
     'worklet';
     const t = Math.max((ms % 1700) - 1100, 0) / 600;
-    return { transform: [{ rotate: 0.16 * Math.sin(t * Math.PI) * Math.sin(ms / 45) }] };
+    return { transform: [{ rotate: angle * Math.sin(t * Math.PI) * Math.sin(ms / 45) }] };
   },
 });
 
@@ -477,8 +477,8 @@ const vuk: Part[] = [
   {
     move: lift,
     parts: [
-      { move: earShake(112, 62), parts: [outlined('M88 74 L92 14 L136 50 Z', WOLF)] },
-      { move: earShake(184, 62), parts: [outlined('M208 74 L204 14 L160 50 Z', WOLF)] },
+      { move: quickShake(112, 62, 0.16), parts: [outlined('M88 74 L92 14 L136 50 Z', WOLF)] },
+      { move: quickShake(184, 62, 0.16), parts: [outlined('M208 74 L204 14 L160 50 Z', WOLF)] },
       outlined(
         'M148 40 Q214 44 216 98 L194 128 Q176 164 148 166 Q120 164 102 128 L80 98 Q82 44 148 40 Z',
         WOLF,
@@ -626,6 +626,7 @@ const avion: Part[] = [
 
 const GRASS: Part = { path: 'M0 206 H420 V240 H0 Z', fill: '#B7DF8C' };
 const PINK = '#F7A8B8';
+const ORANGE = '#F4813D';
 
 const line = (path: string, stroke = OUTLINE, width = 5): Part => ({ path, stroke, width });
 /** A round bar with an outline: a tail, a horn or an arm. */
@@ -974,6 +975,170 @@ const mis: Part[] = [
   },
 ];
 
+const mamut: Part[] = [
+  { path: 'M0 206 H420 V240 H0 Z', fill: '#EAF6FB' },
+  outlined([176, 222, 292, 330].map((x) => `M${x} 150 h30 v62 h-30 Z`).join(' '), DOG_EAR),
+  outlined(
+    'M150 176 L160 104 Q190 48 262 60 Q364 68 372 150 L372 184 L354 172 L338 188 L318 174 L298 190 L278 174 L256 190 L236 174 L214 190 L194 174 L172 188 Z',
+    BEAR,
+  ),
+  {
+    move: rock(190, 110, 0.06, 420), // the head with the trunk, on the neck
+    parts: [
+      outlined(
+        'M88 44 Q112 6 150 24 Q196 40 188 96 Q184 140 136 142 Q110 142 106 168 Q100 200 70 198 Q48 196 50 174 Q66 180 72 164 Q62 84 88 44 Z',
+        BEAR,
+      ),
+      outlined('M96 40 Q104 10 134 10 Q164 10 172 40 L156 32 L144 46 L130 32 L116 46 Z', '#6E4520'),
+      outlined('M156 72 Q206 60 206 104 Q198 138 166 128 Q146 104 156 72 Z', DOG_EAR),
+      ...bar('M118 136 Q112 186 152 176 Q166 170 164 156', '#FFF1C4', 19, 9),
+      { path: circle(108, 86, 6), fill: DARK },
+      { path: circle(98, 110, 8), fill: PINK },
+    ],
+  },
+];
+
+/** Once around, then it stays where it was drawn. */
+const longHand: Move = {
+  origin: { x: 210, y: 116 },
+  at: (ms) => {
+    'worklet';
+    return { transform: [{ rotate: 2 * Math.PI * Math.min(ms / 4000, 1) }] };
+  },
+};
+
+const sat: Part[] = [
+  { path: 'M0 206 H420 V240 H0 Z', fill: DOG },
+  {
+    move: quickShake(210, 214, 0.05), // it stands on its feet
+    parts: [
+      ...bar('M160 186 L144 210 M260 186 L276 210', YELLOW, 18, 8),
+      outlined('M112 66 Q112 22 158 26 Z M308 66 Q308 22 262 26 Z', YELLOW),
+      line('M210 14 V32', OUTLINE, 9),
+      outlined(circle(210, 116, 88), RED),
+      outlined(circle(210, 116, 68), '#FFFFFF'),
+      line('M210 58 V68 M210 164 V174 M152 116 H162 M258 116 H268'),
+      { move: longHand, parts: [line('M210 116 V76', DARK, 8)] },
+      line('M210 116 L238 132', DARK, 8),
+      outlined(circle(210, 116, 8), YELLOW),
+    ],
+  },
+];
+
+/** Sways to both sides and is a little lower on the way, then comes up to its place again. */
+const floatDown: Move = {
+  origin: { x: 150, y: 110 },
+  at: (ms) => {
+    'worklet';
+    const side = Math.sin(ms / 700);
+    return {
+      transform: [
+        { translateX: 10 * side },
+        { translateY: 5 * (1 - Math.cos(ms / 700)) },
+        { rotate: 0.07 * side },
+      ],
+    };
+  },
+};
+
+const list: Part[] = [
+  GRASS,
+  line('M340 206 V96 M340 130 L306 98 M340 116 L376 82', DOG_EAR, 14),
+  outlined(circle(300, 82, 20), CAT),
+  outlined(circle(342, 64, 28), RED),
+  outlined(circle(384, 70, 20), YELLOW),
+  {
+    move: floatDown,
+    parts: [
+      outlined('M66 186 Q42 92 116 54 Q168 28 232 40 Q248 104 206 148 Q152 202 66 186 Z', ORANGE),
+      line(
+        'M44 208 Q104 150 204 66 M108 152 L106 106 M108 152 L158 158 M150 113 L150 72 M150 113 L196 116',
+      ),
+    ],
+  },
+];
+
+/** Down behind the egg and up again, then a break. It is drawn at its highest. */
+const duck: Move = {
+  at: (ms) => {
+    'worklet';
+    const t = Math.min(Math.max((ms % 3200) - 300, 0) / 1800, 1);
+    return { transform: [{ translateY: 50 * Math.sin(t * Math.PI) ** 2 }] };
+  },
+};
+
+const jaje: Part[] = [
+  GRASS,
+  {
+    move: duck,
+    parts: [
+      outlined('M136 126 Q136 34 210 34 Q284 34 284 126 Z', '#FFD65C'),
+      outlined('M200 36 Q194 14 208 18 Q212 4 222 20 Q232 18 224 36 Z', ORANGE),
+      { path: `${circle(186, 82, 6)} ${circle(234, 82, 6)}`, fill: DARK },
+      outlined('M198 92 H222 L210 108 Z', ORANGE),
+      { path: `${circle(168, 98, 8)} ${circle(252, 98, 8)}`, fill: PINK },
+    ],
+  },
+  // In front of the chick.
+  outlined(
+    'M120 122 L142 104 L164 126 L187 104 L210 126 L233 104 L256 126 L278 104 L300 122 Q306 212 210 214 Q114 212 120 122 Z',
+    '#FFF7E6',
+  ),
+  {
+    path: `${circle(164, 166, 10)} ${circle(218, 184, 12)} ${circle(258, 154, 9)}`,
+    fill: LIGHT_BLUE,
+  },
+];
+
+/** The one shot: the ball rolls out on the left, is kicked, and is in the goal, where it was drawn. */
+export const SHOT = { start: 300, kick: 1200, goal: 2100, shake: 800 };
+const BALL = 40;
+
+const shoot: Move = {
+  origin: { x: 214, y: 172 },
+  at: (ms) => {
+    'worklet';
+    const out = Math.min(Math.max((ms - SHOT.start) / (SHOT.kick - SHOT.start), 0), 1);
+    const back = Math.min(Math.max((ms - SHOT.kick) / (SHOT.goal - SHOT.kick), 0), 1);
+    const x = -260 * (out ** 2 - back);
+    return { transform: [{ translateX: x }, { rotate: x / BALL }] };
+  },
+};
+
+/** When the ball is in. The ends of the net stay behind the posts. */
+const netShake: Move = {
+  at: (ms) => {
+    'worklet';
+    const left = 1 - Math.min(Math.max((ms - SHOT.goal) / SHOT.shake, 0), 1);
+    const x = left < 1 ? 4 * left * Math.sin((ms - SHOT.goal) / 35) : 0;
+    return { transform: [{ translateX: x }] };
+  },
+};
+
+const gol: Part[] = [
+  { path: 'M0 190 H420 V240 H0 Z', fill: '#7CC7A6' },
+  {
+    move: netShake,
+    parts: [
+      {
+        path: 'M104 60 V190 M136 54 V190 M168 54 V190 M200 54 V190 M232 54 V190 M264 54 V190 M296 54 V190 M328 54 V190 M84 84 H346 M84 114 H346 M84 144 H346 M84 172 H346',
+        stroke: '#A9BCC8',
+        width: 4,
+        cap: 'butt',
+      },
+    ],
+  },
+  ...bar('M78 192 V46 H350 V192', '#FFFFFF', 22, 12),
+  {
+    move: shoot,
+    parts: [
+      outlined(circle(214, 172, BALL), '#FFFFFF'),
+      { path: 'M214 152 L233 166 L226 188 H202 L195 166 Z', fill: OUTLINE },
+      line('M214 152 V133 M233 166 L252 159 M226 188 L238 204 M202 188 L190 204 M195 166 L176 159'),
+    ],
+  },
+];
+
 const confettiBits = (move: Move, bits: [number, number, string][]): Part => ({
   move,
   parts: bits.map(([x, y, fill]) => ({
@@ -1311,17 +1476,22 @@ export const scenes: Record<string, Part[]> = {
   TIMO: timo,
   ATOM: atom,
   AUTO: auto,
+  MAMUT: mamut,
+  SAT: sat,
+  LIST: list,
   SLON: slon,
   LAV: lav,
   AVION: avion,
   KIT: kit,
   VUK: vuk,
   VLAK: vlak,
+  JAJE: jaje,
   KRAVA: krava,
   PAS: pas,
   MEDO: medo,
   RIBA: riba,
   ROBOT: robots,
+  GOL: gol,
   ZEC: zec,
   OVCA: ovca,
   MUHA: muha,
