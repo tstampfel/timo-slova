@@ -1,6 +1,6 @@
 import { TOLERANCE } from '../src/lesson/scene';
 import { checkStroke } from '../src/strokes/checkStroke';
-import { pathToPoints, resample } from '../src/strokes/path';
+import { lineLength, pathToPoints, resample } from '../src/strokes/path';
 import { CARD, isInsideBox } from './isInsideBox';
 import { letters } from './letters';
 import { voiceLines } from './voice-lines';
@@ -52,7 +52,25 @@ test('has the letters with their sound and first word', () => {
     ['C', 'letter', 'sound-c', 'CVIJET'],
     ['H', 'letter', 'sound-h', 'HOBOTNICA'],
     ['F', 'letter', 'sound-f', 'FOKA'],
+    ['Č', 'letter', 'sound-ch', 'ČARAPA'],
+    ['Ć', 'letter', 'sound-cj', 'ĆEVAPI'],
+    ['Š', 'letter', 'sound-sh', 'ŠEŠIR'],
+    ['Ž', 'letter', 'sound-zh', 'ŽABA'],
+    ['Đ', 'letter', 'sound-dj', 'ĐAK'],
   ]);
+});
+
+test.each([
+  ['Č', 'C'],
+  ['Ć', 'C'],
+  ['Š', 'S'],
+  ['Ž', 'Z'],
+  ['Đ', 'D'],
+])('%s is written as %s first, then its mark', (id, baseId) => {
+  const strokesOf = (letter: string) => letters.find((one) => one.id === letter)!.strokes;
+  const base = strokesOf(baseId);
+  expect(strokesOf(id).slice(0, base.length)).toEqual(base);
+  expect(strokesOf(id)).toHaveLength(base.length + 1);
 });
 
 test('letter IDs are unique', () => {
@@ -75,9 +93,11 @@ describe.each(letters)('letter $id', ({ id, sound, strokes, words }) => {
     '$stroke.path is right forwards, also a little shaky, but not backwards, at $tolerance',
     ({ stroke, tolerance }) => {
       const pen = pathToPoints(stroke.path);
+      // For the accent of Ć, 5 is more than a quarter of its length.
+      const wobble = lineLength(pen) < 20 ? 2 : 5;
       const shaky = resample(pen).map(({ x, y }, i) => ({
-        x: x + 5 * Math.sin(i),
-        y: y + 5 * Math.cos(i),
+        x: x + wobble * Math.sin(i),
+        y: y + wobble * Math.cos(i),
       }));
       expect(checkStroke(pen, stroke, tolerance)).toEqual({ ok: true });
       expect(checkStroke(shaky, stroke, tolerance)).toEqual({ ok: true });

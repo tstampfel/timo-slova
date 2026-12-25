@@ -66,6 +66,11 @@ export const voiceLines: Record<string, VoiceLine> = {
   'sound-c': { text: 'Ccc', recordedOnly: true },
   'sound-h': { text: 'Hhh', recordedOnly: true },
   'sound-f': { text: 'Fff', recordedOnly: true },
+  'sound-ch': { text: 'Ččč', recordedOnly: true },
+  'sound-cj': { text: 'Ććć', recordedOnly: true },
+  'sound-sh': { text: 'Ššš', recordedOnly: true },
+  'sound-zh': { text: 'Žžž', recordedOnly: true },
+  'sound-dj': { text: 'Đđđ', recordedOnly: true },
 
   // A finished letter turns into a word
   'word-iglu': { text: 'I kao IGLU!', spoken: 'I kao iglu!' },
@@ -90,6 +95,11 @@ export const voiceLines: Record<string, VoiceLine> = {
   'word-cvijet': { text: 'C kao CVIJET!', spoken: 'Cvijet!' },
   'word-hobotnica': { text: 'H kao HOBOTNICA!', spoken: 'Hobotnica!' },
   'word-foka': { text: 'F kao FOKA!', spoken: 'Foka!' },
+  'word-carapa': { text: 'Č kao ČARAPA!', spoken: 'Čarapa!' },
+  'word-cevapi': { text: 'Ć kao ĆEVAPI!', spoken: 'Ćevapi!' },
+  'word-sesir': { text: 'Š kao ŠEŠIR!', spoken: 'Šešir!' },
+  'word-zaba': { text: 'Ž kao ŽABA!', spoken: 'Žaba!' },
+  'word-djak': { text: 'Đ kao ĐAK!', spoken: 'Đak!' },
 
   // Numbers
   'number-0': { text: 'nula' },

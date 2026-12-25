@@ -225,6 +225,19 @@ test('after world 2 the map offers N, V, K and J in that order, and each can be 
   expect(text(root.container)).toContain('13 od 30 slova');
 });
 
+test('after world 5 the map offers Č, Ć, Š, Ž and Đ in that order, and each can be played', async () => {
+  await openMap([...'ITAMOEUSLNVKJRPDBZGCHF']);
+  for (const id of ['Č', 'Ć', 'Š', 'Ž', 'Đ']) {
+    await press(`Slovo ${id}`);
+    expect(mockCanvas.glyph.id).toBe(id);
+    await write();
+    await press('Dalje');
+    await press('Natrag'); // skips the review letter
+    expect((await saved())[id].done).toBe(true);
+  }
+  expect(text(root.container)).toContain('27 od 30 slova');
+});
+
 test('leaving during the second letter goes to the map and keeps the first one', async () => {
   await openMap(['I']);
   await press('Slovo T');
