@@ -73,6 +73,15 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 - The board has 5 pegs for 1-5 and 10 pegs for 6-10. Counting ends by itself at the right amount. Extra taps do nothing.
 - For 0 the board stays empty: "Nula! Nema nijednog kotačića."
 
+### Koliko ih je?
+
+- The card is on the numbers map, beside 0, when 1-5 are done. Before that there is no card and no gap.
+- Three rounds with three different finished numbers from 1 to 9, then back to the map. 10 is left out: it needs two digits on the card.
+- The board shows the cogs. The child writes the digit without the dot and arrow. Right: "Tri! Bravo!" and Dalje.
+- After any miss Timo counts the cogs aloud and one lights up per number. A number that cannot be heard still takes 0.7 seconds. Then the dot and arrow appear and stay until the digit is written.
+- After 2 misses on one line Timo also draws it once. After 4 they draw it together, and it counts as written.
+- Only that it was played is saved, in `Progress.games`. The misses and `lastSeen` of the digits stay as they were.
+
 ## Confetti
 
 - Small, 2 seconds and 40 pieces: a finished letter, or a number that is written and counted.
@@ -161,6 +170,7 @@ export type Progress = {
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[];                    // Word IDs
   numbers: number[];                  // values counted correctly
+  games?: string[];                   // IDs of the games played to the end: 'how-many'
   hand: 'left' | 'right';
 };
 ```

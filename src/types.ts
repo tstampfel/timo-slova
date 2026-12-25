@@ -52,5 +52,6 @@ export type Progress = {
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[]; // Word IDs
   numbers: number[]; // values counted correctly
+  games?: string[]; // IDs of the games played to the end, such as 'how-many'
   hand: 'left' | 'right';
 };

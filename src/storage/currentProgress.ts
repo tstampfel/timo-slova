@@ -34,6 +34,14 @@ export function finishNumber(value: number) {
   });
 }
 
+/** Remembers that a game was played, also when it cannot be saved. Never rejects. */
+export function finishGame(id: string) {
+  return change((progress) => {
+    progress.games ??= [];
+    if (!progress.games.includes(id)) progress.games.push(id);
+  });
+}
+
 async function change(edit: (progress: Progress) => void) {
   const { progress, readable } = await currentRun();
   edit(progress);

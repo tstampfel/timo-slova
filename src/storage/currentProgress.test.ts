@@ -88,3 +88,10 @@ test('a counted number is saved once and leaves the rest alone', async () => {
   await startApp().finishNumber(3);
   expect(await loadProgress()).toEqual({ ...saved, numbers: [3] });
 });
+
+test('a played game is saved once, and changes nothing else', async () => {
+  await saveProgress(saved);
+  await startApp().finishGame('how-many');
+  await startApp().finishGame('how-many');
+  expect(await loadProgress()).toEqual({ ...saved, games: ['how-many'] });
+});
