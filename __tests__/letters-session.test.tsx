@@ -309,3 +309,12 @@ test('a double tap on "Dalje" does not skip the second letter', async () => {
   expect(isLesson()).toBe(true);
   expect(mockCanvas.glyph.id).toBe('I');
 });
+
+test('a tap on the picture says the word again', async () => {
+  await openMap([]);
+  await press('Slovo I');
+  await write();
+  jest.mocked(sayAll).mockClear();
+  await press('Poslušaj riječ');
+  expect(jest.mocked(sayAll).mock.calls.map(([ids]) => ids)).toEqual([['word-iglu']]);
+});
