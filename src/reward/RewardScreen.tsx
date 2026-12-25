@@ -21,6 +21,7 @@ type Props = {
   glyph: Glyph; // with at least one word
   ink: Point[][]; // the letter as the child wrote it
   says?: string; // what Timo is saying
+  onAgain?: () => void; // says the word again; missing while Timo speaks
   // Missing until Timo has said the word. The button is where the lesson has its speaker, so
   // another tap on the speaker would skip the reward.
   onNext?: () => void;
@@ -28,7 +29,7 @@ type Props = {
 };
 
 /** The finished letter turns into a picture of its first word. */
-export function RewardScreen({ glyph, ink, says, onNext, onLeave }: Props) {
+export function RewardScreen({ glyph, ink, says, onAgain, onNext, onLeave }: Props) {
   const picture = pictures[glyph.id];
   const word = glyph.words[0];
   const window = useWindowDimensions();
@@ -40,6 +41,11 @@ export function RewardScreen({ glyph, ink, says, onNext, onLeave }: Props) {
   useFrameCallback(({ timeSincePreviousFrame }) => {
     ms.set(ms.get() + (timeSincePreviousFrame ?? 0));
   }, !still);
+
+  const again = () => {
+    onAgain?.();
+    ms.set(0);
+  };
 
   const size = useSharedValue<SkSize>({ width: 0, height: 0 });
   const fit = useDerivedValue(() => pictureFit(size.get()));
@@ -62,20 +68,32 @@ export function RewardScreen({ glyph, ink, says, onNext, onLeave }: Props) {
 
       <View style={styles.main}>
         {picture && (
-          <View style={styles.picture}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Poslušaj riječ"
+            disabled={!onAgain}
+            onPress={again}
+            style={styles.picture}
+          >
             <Canvas style={styles.pictureCanvas} onSize={size} pointerEvents="none">
               <Group transform={fit}>
                 <RewardPicture picture={picture} ink={ink} ms={ms} still={still} />
               </Group>
             </Canvas>
-          </View>
+          </Pressable>
         )}
-        <View accessible accessibilityLabel={word} style={styles.word}>
+        {/* Without a picture the word is what the child taps. */}
+        <Pressable
+          accessibilityLabel={word}
+          disabled={!!picture || !onAgain}
+          onPress={again}
+          style={styles.word}
+        >
           <View style={styles.tile}>
             <Text style={[styles.wordText, styles.tileText]}>{word.slice(0, glyph.id.length)}</Text>
           </View>
           <Text style={styles.wordText}>{word.slice(glyph.id.length)}</Text>
-        </View>
+        </Pressable>
       </View>
 
       <Pressable
