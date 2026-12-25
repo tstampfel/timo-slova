@@ -293,15 +293,33 @@ test('the big confetti falls once per launch, behind the machine, the rocket and
   expect(mockConfetti.mock.calls).toEqual([['big'], ['big']]);
 });
 
-test('leaving ends the confetti at once, also while the screen is still closing', async () => {
+test('leaving in the flight stops it there, so the confetti is not removed while the screen closes', async () => {
   await place(10);
   withoutVoice();
   await press('Pokreni raketu');
-  await wait(11 * 700);
+  await wait(11 * 700 + 6400); // just before the landing
   expect(fallsNow()).toBe(true);
+  jest.mocked(stop).mockClear();
+  jest.mocked(sayAll).mockClear();
   await press('Natrag na brojeve');
   expect(onLeave).toHaveBeenCalledTimes(1);
-  expect(fallsNow()).toBe(false);
+  expect(stop).toHaveBeenCalled();
+  await wait(1000);
+  expect(fallsNow()).toBe(true);
+  expect(sayAll).not.toHaveBeenCalled();
+  expect(finishGame).not.toHaveBeenCalled();
+});
+
+test('after landing, leaving says nothing again and the buttons stay until the screen is gone', async () => {
+  await place(10);
+  withoutVoice();
+  await press('Pokreni raketu');
+  await wait(11 * 700 + 6500 + 3000);
+  jest.mocked(sayAll).mockClear();
+  await press('Natrag na brojeve');
+  await wait(1000);
+  expect(sayAll).not.toHaveBeenCalled();
+  expect(button('Još jednom')).toBeDefined();
 });
 
 test.each([

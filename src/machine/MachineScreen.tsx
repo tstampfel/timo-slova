@@ -60,8 +60,17 @@ export function MachineScreen({ onLeave }: { onLeave: () => void }) {
   const away = useAway();
   const [allSaid, setAllSaid] = useState(false); // after landing
 
+  // The screen is still seen for a moment while it closes. The step stays as it is until then: a
+  // confetti that is removed now is still drawn by Android, in front of everything.
+  const [leaving, setLeaving] = useState(false);
+  const leave = () => {
+    setLeaving(true);
+    onLeave();
+  };
+  const closing = leaving && stage !== 'landed'; // after landing no step follows
+
   useEffect(() => {
-    if (away) return; // this step starts again when the child comes back
+    if (away || closing) return; // after the background this step starts again
     const said = sayAll(machineLines(machine));
     let here = true;
     let timer: ReturnType<typeof setTimeout>;
@@ -84,18 +93,11 @@ export function MachineScreen({ onLeave }: { onLeave: () => void }) {
       stop();
       setAllSaid(false);
     };
-  }, [machine, stage, away]);
+  }, [machine, stage, away, closing]);
 
   useEffect(() => {
     if (stage === 'landed') finishGame('machine');
   }, [stage]);
-
-  // The screen may still be seen for a moment while it closes, but without confetti.
-  const [leaving, setLeaving] = useState(false);
-  const leave = () => {
-    setLeaving(true);
-    onLeave();
-  };
 
   // As on the counting screen, a finger acts when it lands: on a peg, or on a cog in the row.
   const justOpened = useJustOpened(); // the map has its card where the pegs are
@@ -116,7 +118,7 @@ export function MachineScreen({ onLeave }: { onLeave: () => void }) {
         <Landscape {...window} />
       </Canvas>
       {/* Mounted once per launch, also when the flight starts again after the background. */}
-      {stage === 'flight' && !leaving && <Confetti size="big" around={STARS_AROUND} />}
+      {stage === 'flight' && <Confetti size="big" around={STARS_AROUND} />}
       <GestureDetector gesture={gesture}>
         <Canvas style={StyleSheet.absoluteFill}>
           <Board machine={machine} />
