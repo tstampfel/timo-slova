@@ -240,7 +240,8 @@ test('every letter has a picture', () => {
 // has other proportions. Without an entry here it is 3.
 const FURTHER: Record<string, number> = { R: 5, P: 20, B: 4, Z: 4, G: 5, Š: 5, Đ: 11, NJ: 4 };
 
-// Only the shape counts: the order and the number of strokes may change.
+// Only the shape counts: the order and the number of strokes may change. But `ownPlace` goes by the
+// number of the stroke, so for a letter that has it, a new order needs new numbers there too.
 test.each(letters.filter(({ id }) => id in pictures))(
   '$id has the shape that its picture is made for',
   ({ id, strokes }) => {
