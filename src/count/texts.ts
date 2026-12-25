@@ -17,8 +17,13 @@ export function sideText(value: number): string {
 }
 
 /** 3 is "Jedan, dva, tri". */
-export function countedWords(upTo: number): string {
-  const words = Array.from({ length: upTo }, (_, i) => word(i + 1)).join(', ');
+function countedWords(upTo: number): string {
+  return readWords(Array.from({ length: upTo }, (_, i) => i + 1));
+}
+
+/** 3, 4 is "Tri, četiri". */
+export function readWords(values: number[]): string {
+  const words = values.map(word).join(', ');
   return words[0].toUpperCase() + words.slice(1);
 }
 
