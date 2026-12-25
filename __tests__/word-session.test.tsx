@@ -34,7 +34,8 @@ jest.mock('../src/reward/RewardDrawings', () => ({
   Backdrop: () => null,
   inkPath: () => 'ink',
 }));
-const mockSayAll = async (ids: string[], onLine: (id: string) => void) => ids.forEach(onLine);
+const mockSayAll = async (ids: string[], onLine?: (id: string) => void) =>
+  ids.forEach((id) => onLine?.(id));
 jest.mock('../src/voice', () => ({
   say: jest.fn(async () => {}),
   sayAll: jest.fn((...args: Parameters<typeof mockSayAll>) => mockSayAll(...args)),
