@@ -1,8 +1,6 @@
 import type { Glyph, NumberLesson } from '../src/types';
 
-// PLACEHOLDER STROKES: Shapes follow the school standard. Stroke order and direction are not
-// checked yet. See "Not final" in docs/ARCHITECTURE.md. Remove this note only after that check.
-//
+// Which of these have a checked stroke order, and its source, is in stroke-order.ts.
 // The same path rules as in letters.ts apply.
 function digit(id: string, ...paths: string[]): Glyph {
   return {

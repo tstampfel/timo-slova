@@ -57,10 +57,10 @@ test('a number written but not counted is still next, and letters do not count',
 });
 
 test('a hard number is next again, before the new one, like on the letters map', () => {
-  const saved = progress([1, 2, 3], ['2']);
+  const saved = progress([1, 2], ['2']);
   expect(withStatus(saved, 'next')).toEqual([2]);
-  expect(withStatus(saved, 'done')).toEqual([1, 3]);
-  expect(withStatus(saved, 'later')).toEqual(ALL.slice(3));
+  expect(withStatus(saved, 'done')).toEqual([1]);
+  expect(withStatus(saved, 'later')).toEqual(ALL.slice(2));
 });
 
 test('when all are done, no number is next, also when one is hard', () => {
@@ -68,6 +68,28 @@ test('when all are done, no number is next, also when one is hard', () => {
   const oneHard = progress(ALL, ['7']);
   expect(withStatus(oneHard, 'done')).toEqual(ALL);
   expect(numbersMap(oneHard).session[0]).toBe(7);
+});
+
+test('after 3 no number is next, and the finished ones still make a session', () => {
+  const saved = progress([1, 2, 3]);
+  expect(withStatus(saved, 'next')).toEqual([]);
+  expect(withStatus(saved, 'later')).toEqual(ALL.slice(3));
+  expect(numbersMap(saved).session).toEqual([1, 2]);
+});
+
+test.each([[[]], [[1]], [[1, 2, 3]], [[1, 2, 3, 4]], [[1, 2, 3, 5]], [[1, 2, 3, 6]]])(
+  '4 and 5 are never new when %j are done',
+  (done) => {
+    const isNew = numbersMap(progress(done)).session.filter((value) => !done.includes(value));
+    expect(isNew).not.toContain(4);
+    expect(isNew).not.toContain(5);
+  },
+);
+
+test('a finished 4 stays finished and comes back for practice', () => {
+  const saved = progress([1, 2, 3, 4], ['4']);
+  expect(withStatus(saved, 'done')).toEqual([1, 2, 3, 4]);
+  expect(numbersMap(saved).session).toEqual([4, 1]);
 });
 
 test('the game "Koliko ih je?" is there when 1-5 are done, and stays', () => {

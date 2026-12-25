@@ -5,6 +5,7 @@ import { createRoot, type Root, type TestInstance } from 'test-renderer'; // com
 
 import NumberRoute from '../app/number/[value]';
 import NumbersScreen from '../app/numbers';
+import { checkedGlyphs } from '../content/stroke-order';
 import type { LessonCanvas } from '../src/canvas/LessonCanvas';
 import { digits } from '../content/numbers';
 import type { Pegboard } from '../src/count/Pegboard';
@@ -145,6 +146,10 @@ async function count(value: number) {
   await act(async () => jest.advanceTimersByTime(1000));
 }
 
+/** As if these were confirmed in content/stroke-order.ts, for one test. */
+const confirm = (...ids: string[]) => checkedGlyphs.push(...ids);
+const checkedNow = [...checkedGlyphs];
+
 const said = () => jest.mocked(sayAll).mock.calls.map(([ids]) => ids);
 
 beforeEach(async () => {
@@ -155,12 +160,27 @@ beforeEach(async () => {
   mockBoard = undefined;
 });
 afterEach(async () => {
+  checkedGlyphs.splice(0, checkedGlyphs.length, ...checkedNow);
   await act(async () => root.unmount());
   jest.mocked(sayAll).mockImplementation(async () => {});
   jest.useRealTimers();
 });
 
+test('after 3 the map offers no new number, and the finished ones can still be played', async () => {
+  await openMap([1, 2, 3]);
+  expect(find('Broj 4')).toHaveLength(0);
+  expect(find('Broj 6')).toHaveLength(0);
+  for (const value of [1, 2, 3]) {
+    await settle();
+    await press(`Broj ${value}`);
+    expect(mockCanvas.glyph.id).toBe(String(value));
+    await press('Natrag');
+    expect(isMap()).toBe(true);
+  }
+});
+
 test.each([1, 2, 3, 4, 5])('%i goes from the map to saved progress', async (value) => {
+  confirm('4', '5');
   await openMap(Array.from({ length: value - 1 }, (_, i) => i + 1));
   await press(`Broj ${value}`);
   expect(mockCanvas.glyph.id).toBe(String(value));
