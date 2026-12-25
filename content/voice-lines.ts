@@ -71,9 +71,9 @@ export const voiceLines: Record<string, VoiceLine> = {
   'sound-sh': { text: 'Ššš', recordedOnly: true },
   'sound-zh': { text: 'Žžž', recordedOnly: true },
   'sound-dj': { text: 'Đđđ', recordedOnly: true },
-  'sound-lj': { text: 'Ljljlj', recordedOnly: true },
-  'sound-nj': { text: 'Njnjnj', recordedOnly: true },
-  'sound-dzh': { text: 'Dždždž', recordedOnly: true },
+  'sound-lj': { text: 'Lj', recordedOnly: true },
+  'sound-nj': { text: 'Nj', recordedOnly: true },
+  'sound-dzh': { text: 'Dž', recordedOnly: true },
 
   // A finished letter turns into a word
   'word-iglu': { text: 'I kao IGLU!', spoken: 'I kao iglu!' },
