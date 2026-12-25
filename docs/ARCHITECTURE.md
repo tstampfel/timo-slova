@@ -40,8 +40,8 @@ A glyph is hard if any entry in its `missesPerStroke` is 4 or more. The entries 
 - No hard letter: the new letter, then the finished letter seen longest ago. The first session has only the new letter.
 - One hard letter: the hard one, then the new one.
 - Two or more hard letters: the two seen longest ago, and no new letter.
-- All letters that have data are done: two review letters, hard ones first, then the ones seen longest ago.
-- A tie goes by letter order. The new letter is the first one in letter order that is not done, started or not.
+- No new letter is left to offer: two review letters, hard ones first, then the ones seen longest ago.
+- A tie goes by letter order. The new letter is the first one in letter order that is not done, started or not, and has a checked stroke order: see "Stroke order".
 - The star on the letters map opens the word: the first one in the word list that is not made yet and has all its letters done. When all of these are made, the one made longest ago, so they go round. Without a possible word there is no star.
 
 Numbers follow the same rules, separately from letters and without a word. A number is done when it has been counted; written but not counted, it starts again. 10 is hard if 1 or 0 is hard, and counts as last seen on the older date of the two.
@@ -217,14 +217,16 @@ A button that goes on after Timo's words comes when he has said them, or after 3
 
 Lines avoid forms that only fit a boy or a girl.
 
-## Not final
+## Stroke order
 
-Stroke order and direction must follow the Croatian school standard (Bežen, Reberski, 2014). Until checked, stroke data is marked as placeholder in `content/`.
+Stroke order and direction must follow the Croatian school standard (Bežen, Reberski, 2014). The app offers a new letter or number only when its stroke order is confirmed by a school source or is a written design decision. The list, with the source of each, is `content/stroke-order.ts`. To confirm one, add it there; nothing else changes.
 
-- Confirmed: I, T, A, M, O, E, U, L, N, V and K. The order, direction and number of their strokes follow the school workbook "Čitam i pišem 1, Pisančica A" (Alfa), which uses the official school script.
-- Not confirmed: S, every letter not named above, and all digits.
+- Letters: an unchecked one is passed over, so C comes after K for now.
+- Numbers: new ones stop before the first unchecked one, now 4. 10 needs both 1 and 0.
+- Anything already finished stays finished and comes back for practice, also when it is not checked.
+- On the map an unchecked one looks like any other that is not open yet.
 
-Do not commit scans or pages of the handbook or the workbook.
+Do not commit scans or pages of the handbook or any other school book.
 
 ## Designs
 
