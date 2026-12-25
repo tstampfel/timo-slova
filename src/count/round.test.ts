@@ -215,6 +215,15 @@ describe('with a letter that Timo says', () => {
     expect(play(start('O'), { type: 'line', line: fromTop.reverse() }).phase).toBe('done');
   });
 
+  test('a U may be written in any of its ways', () => {
+    const { strokes, otherWays } = letter('U');
+    for (const way of [strokes, ...otherWays!]) {
+      const lines = way.map(({ path }) => pathToPoints(path));
+      const done = play(start('U'), ...lines.map((line) => ({ type: 'line', line }) as const));
+      expect(done).toMatchObject({ phase: 'done', say: ['word-uho'], lines });
+    }
+  });
+
   describe('written smaller and to the side', () => {
     const PLACE = { x: 30, y: 5, scale: 0.75 };
     const small = (id: string, stroke: number): RoundEvent => ({

@@ -94,7 +94,7 @@ export function LessonScreen({ glyph, before, onNext, ...options }: LessonScreen
       </View>
 
       <LessonCanvas
-        glyph={glyph}
+        glyph={scene.glyph}
         lesson={shown}
         place={placeOfHelp(scene)}
         lines={kept}

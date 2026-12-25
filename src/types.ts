@@ -7,6 +7,7 @@ export type Glyph = {
   kind: 'letter' | 'digit';
   sound: string; // voice line ID
   strokes: Stroke[];
+  otherWays?: Stroke[][]; // also right, but only when writing alone
   words: string[]; // picture words, the first one is the reward; empty for digits
 };
 export type Word = {

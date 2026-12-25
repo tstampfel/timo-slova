@@ -345,3 +345,37 @@ describe('the help for a letter written alone', () => {
     }
   });
 });
+
+describe('a U in the two lines of before', () => {
+  const drawn = (line: Point[]): SceneEvent => ({ type: 'line', line });
+  const [first, second] = glyph('U').otherWays![0].map(({ path }) => pathToPoints(path));
+
+  test('is right alone, and its misses are counted for each line', () => {
+    const half = after(miss(at('U', 'alone'), 2), drawn(first));
+    expect(half).toMatchObject({ busy: null, lines: [first], say: ['one-more'] });
+    expect(half.lesson).toMatchObject({ stroke: 1, misses: 0, missesPerStroke: [1, 0] });
+    const done = after(half, drawn(second));
+    expect(done).toMatchObject({ busy: 'finished', lines: [first, second] });
+    expect(done.lesson).toMatchObject({ done: true, missesPerStroke: [1, 0] });
+  });
+
+  test('gets the help for its second line, also when they draw it together', () => {
+    const missed = miss(after(at('U', 'alone'), drawn(first)), 4);
+    expect(missed).toMatchObject({ busy: 'together', shown: { stroke: 1 } });
+    const done = after(missed, shown);
+    expect(done.lines).toEqual([first, second]);
+    expect(done.lesson).toMatchObject({ done: true, missesPerStroke: [0, 4] });
+  });
+
+  test('is a miss in the steps with help', () => {
+    for (const step of ['trace', 'help'] as const) {
+      expect(after(at('U', step), drawn(first)).lesson.misses).toBe(1);
+    }
+  });
+
+  test('at a place where it would leave the card it is no miss', () => {
+    const scene = at('U', 'alone');
+    const far = first.map(({ x, y }) => ({ x: x + 80, y }));
+    expect(after(scene, drawn(far))).toEqual({ ...scene, mood: 'encourage', say: ['help-shape'] });
+  });
+});

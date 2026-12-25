@@ -3,15 +3,22 @@
 import { next, startLesson, strokesDone } from '../engine/lesson';
 import { reactionFor } from '../engine/reactions';
 import { checkStroke } from '../strokes/checkStroke';
-import { checkFree, helpPlace, HOME, type Place, placeStroke } from '../strokes/free';
+import {
+  checkFree,
+  type FreeCheck,
+  helpPlace,
+  HOME,
+  type Place,
+  placeStroke,
+} from '../strokes/free';
 import { pathToPoints } from '../strokes/path';
-import type { Glyph, LessonState, Mood, Point, Reaction, Step } from '../types';
+import type { Glyph, LessonState, Mood, Point, Reaction, Step, Stroke } from '../types';
 
 /** How far the pen may stray, in writing box units. To be tuned on the tablet. */
 export const TOLERANCE = 20;
 
 export type Scene = {
-  glyph: Glyph;
+  glyph: Glyph; // with the strokes of the way the child writes it: see checkAlone
   lesson: LessonState;
   shown: LessonState; // what the card shows: behind `lesson` until Timo or the pause is done
   lines: Point[][]; // accepted strokes of the shown step: see inkOf
@@ -79,23 +86,36 @@ function afterLine(scene: Scene, line: Point[]): Scene {
 }
 
 function afterFreeLine(scene: Scene, line: Point[]): Scene {
-  const { glyph, lesson } = scene;
-  const { result, places, covered, ignored } = checkFree(
-    line,
-    glyph.strokes,
-    lesson.stroke,
-    scene.places,
-    TOLERANCE,
-  );
+  const { glyph, lesson, result, places, covered, ignored } = checkAlone(scene, line);
   if (ignored === 'tap') return scene;
   if (ignored) return { ...scene, mood: 'encourage', say: ['help-shape'] };
   if (result.ok) {
     const { state, reaction } = strokesDone(lesson, covered);
     const { mood, say = [] } = reaction;
-    return accept({ ...scene, places, lesson: state, mood, say }, inkOf(line, covered));
+    return accept({ ...scene, glyph, places, lesson: state, mood, say }, inkOf(line, covered));
   }
   const { state, reaction } = next(lesson, { type: 'STROKE', result });
   return afterMiss(scene, state, reaction);
+}
+
+type Writing = Pick<Scene, 'glyph' | 'lesson' | 'places'>;
+
+/**
+ * Checks a line written alone. If the first one does not fit the letter, but another way to write
+ * it, the glyph gets the strokes of that way, and the lesson an entry for each of them.
+ */
+export function checkAlone({ glyph, lesson, places }: Writing, line: Point[]): Writing & FreeCheck {
+  const check = (strokes: Stroke[]) => checkFree(line, strokes, lesson.stroke, places, TOLERANCE);
+  const normal = check(glyph.strokes);
+  if (lesson.stroke === 0 && !normal.result.ok && !normal.ignored) {
+    for (const strokes of glyph.otherWays ?? []) {
+      const other = check(strokes);
+      if (!other.result.ok && !other.ignored) continue;
+      const missesPerStroke = strokes.map((_, i) => lesson.missesPerStroke[i] ?? 0);
+      return { glyph: { ...glyph, strokes }, lesson: { ...lesson, missesPerStroke }, ...other };
+    }
+  }
+  return { glyph, lesson, ...normal };
 }
 
 /** The ink has one line for every stroke. A line that covers more is followed by empty ones. */

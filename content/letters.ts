@@ -79,6 +79,12 @@ export const letters: Glyph[] = [
     strokes: [
       { path: 'M22 0 V62 C22 88 34 100 50 100 C66 100 78 88 78 62 V0' }, // down, round and up
     ],
+    otherWays: [
+      // As in the school books: down and around to the right, then the right side, down.
+      [{ path: 'M22 0 V66 C22 88 32 100 48 100 C63 100 74 92 78 78' }, { path: 'M78 0 V100' }],
+      // In one line that goes back down at the end.
+      [{ path: 'M22 0 V62 C22 88 34 100 50 100 C66 100 78 88 78 62 V0 V100' }],
+    ],
     words: ['UHO'],
   },
   {

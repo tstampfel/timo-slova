@@ -168,6 +168,7 @@ export type Glyph = {
   kind: 'letter' | 'digit';
   sound: string;                      // voice line ID
   strokes: Stroke[];
+  otherWays?: Stroke[][];             // also right, but only when writing alone
   words: string[];                    // picture words, the first one is the reward; empty for digits
 };
 export type Word = {
@@ -255,6 +256,11 @@ Without the dot, in Sam, the magic words and the games, the result should look l
 - Where two strokes meet the pen must turn at least three quarters as sharply as the model, measured over 20 units before and after. Without this an O passes for a D and an S for a 5. A D with very round corners is refused too, but its lines one by one are fine.
 - The ink keeps one line for every stroke. After a line that covers more there are empty ones, so a mark still finds its own place in the reward picture.
 
+**Other ways to write a letter**
+
+- `Glyph.otherWays` lists other strokes that are right too. Only U has them: the two lines of the school books, and one line that goes back down at the end.
+- If the first line does not fit the normal way, the others are tried in turn, and the letter stays with the one that fits. Its number of lines, the help and the saved misses are then those of that way. See `checkAlone` in `src/lesson/scene.ts`.
+
 **Help**
 
 The misses are counted for each line, and a good line sets them back to 0. A touch smaller than 5 units is ignored.
@@ -281,6 +287,7 @@ The misses are counted for each line, and a good line sets them back to 0. A tou
 - A D in one go passes for an O, and a 5 in one go for an S. The corners are checked only where strokes are joined.
 - A P in one go is also the first two lines of a B or an R: then the other lines are still missing. The first three lines of an M can pass for an N.
 - A U whose right side stops at three quarters passes when it is drawn more than 1.2 times as big: it is then nearly as high as a U of the normal size.
+- A shaky or slanted L can pass for the first of the two lines of U, and an LJ then for both, as when U had only these two lines. A V that goes back down on its right side can pass for the U that does.
 
 ## Voice
 

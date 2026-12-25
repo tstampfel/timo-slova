@@ -2,15 +2,15 @@
 // the lesson engine with the moments when Timo counts, reads or draws. Pure functions, used as a
 // React reducer.
 import { next, startLesson, strokesDone } from '../engine/lesson';
-import { inkOf, placeOfHelp, TOLERANCE } from '../lesson/scene';
-import { checkFree, HOME, type Place, placeStroke } from '../strokes/free';
+import { checkAlone, inkOf, placeOfHelp } from '../lesson/scene';
+import { HOME, type Place, placeStroke } from '../strokes/free';
 import { pathToPoints } from '../strokes/path';
 import type { Glyph, LessonState, Point } from '../types';
 import type { Task } from './tasks';
 
 export type Round = {
   task: Task;
-  glyph: Glyph;
+  glyph: Glyph; // of the task, with the strokes of the way the child writes it: see checkAlone
   lesson: LessonState; // only the last lesson step, alone
   shown: LessonState; // what the card shows: behind `lesson` until they have drawn together
   lines: Point[][]; // accepted strokes
@@ -66,20 +66,13 @@ export function nextRound(round: Round, event: RoundEvent): Round {
 }
 
 function afterLine(round: Round, line: Point[]): Round {
-  const { glyph, lesson } = round;
-  const { result, places, covered, ignored } = checkFree(
-    line,
-    glyph.strokes,
-    lesson.stroke,
-    round.places,
-    TOLERANCE,
-  );
+  const { glyph, lesson, result, places, covered, ignored } = checkAlone(round, line);
   if (ignored === 'tap') return round;
   if (ignored) return { ...round, say: ['help-shape'] };
   if (result.ok) {
     const { state, reaction } = strokesDone(lesson, covered);
     const say = reaction.say ?? [];
-    return accept({ ...round, places, lesson: state, say }, inkOf(line, covered));
+    return accept({ ...round, glyph, places, lesson: state, say }, inkOf(line, covered));
   }
   const { state, reaction } = next(lesson, { type: 'STROKE', result });
   const { drawTogether, replayStroke } = reaction;

@@ -21,7 +21,8 @@ export const MOVE_MS = 900;
  */
 export function useRound(first: Task) {
   const [round, dispatch] = useReducer(nextRound, first, startRound);
-  const { task, glyph, phase, counted, lit, say } = round;
+  const { task, phase, counted, lit, say } = round;
+  const { glyph } = task; // the same one for the whole round
   const counting = phase === 'count';
   const number = counted[lit - 1];
   const away = useAway();
