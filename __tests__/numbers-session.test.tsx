@@ -154,6 +154,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await act(async () => root.unmount());
+  jest.mocked(sayAll).mockImplementation(async () => {});
   jest.useRealTimers();
 });
 
@@ -172,6 +173,22 @@ test.each([1, 2, 3, 4, 5])('%i goes from the map to saved progress', async (valu
   await count(value);
   expect(said().at(-1)).toEqual([`number-${value}`, 'bravo']);
   expect((await loadProgress()).numbers).toContain(value);
+});
+
+test('after a written digit "Dalje" comes only when Timo has finished', async () => {
+  let praiseOver = () => {};
+  const praise = new Promise<void>((resolve) => (praiseOver = resolve));
+  jest
+    .mocked(sayAll)
+    .mockImplementation((ids) => (ids.includes('letter-done') ? praise : Promise.resolve()));
+  await openMap([]);
+  await press('Broj 1');
+  await write();
+  expect(text(root.container)).toContain('sparks');
+  expect(said().at(-1)).toEqual(['number-1', 'letter-done']);
+  expect(find('Dalje')).toHaveLength(0);
+  await act(async () => praiseOver());
+  expect(find('Dalje')).toHaveLength(1);
 });
 
 test('the first session is only 1, and then the map offers 2', async () => {
