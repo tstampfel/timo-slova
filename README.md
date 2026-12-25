@@ -60,7 +60,7 @@ If the install fails because the signature is different (`INSTALL_FAILED_UPDATE_
 ## A private magic word
 
 1. Copy `content/private-word.example.json` to `content/private-word.json`. Git ignores this file, so the word stays on your laptop.
-2. Write the word in it as a list of capital letters, at most 6; `LJ`, `NJ` and `DŽ` are one letter each.
+2. Write the word in it as a list of capital letters, at most 6; `LJ`, `NJ` and `DŽ` are one letter each. A word with a letter that is not offered yet builds, but it appears only when all its letters are finished.
 3. Run `npm run install:device`. A mistake in the file stops the build; without the file there is no extra word.
 
 ## Prepare the tablet for a child
