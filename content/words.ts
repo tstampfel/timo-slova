@@ -18,4 +18,13 @@ export const words: Word[] = [
   { id: 'KIT', glyphs: ['K', 'I', 'T'], sound: 'magic-kit' },
   { id: 'VUK', glyphs: ['V', 'U', 'K'], sound: 'magic-vuk' },
   { id: 'VLAK', glyphs: ['V', 'L', 'A', 'K'], sound: 'magic-vlak' },
+  { id: 'KRAVA', glyphs: ['K', 'R', 'A', 'V', 'A'], sound: 'magic-krava' },
+  { id: 'PAS', glyphs: ['P', 'A', 'S'], sound: 'magic-pas' },
+  { id: 'MEDO', glyphs: ['M', 'E', 'D', 'O'], sound: 'magic-medo' },
+  { id: 'RIBA', glyphs: ['R', 'I', 'B', 'A'], sound: 'magic-riba' },
+  { id: 'ROBOT', glyphs: ['R', 'O', 'B', 'O', 'T'], sound: 'magic-robot' },
+  { id: 'ZEC', glyphs: ['Z', 'E', 'C'], sound: 'magic-zec' },
+  { id: 'OVCA', glyphs: ['O', 'V', 'C', 'A'], sound: 'magic-ovca' },
+  { id: 'MAČAK', glyphs: ['M', 'A', 'Č', 'A', 'K'], sound: 'magic-macak' },
+  { id: 'MIŠ', glyphs: ['M', 'I', 'Š'], sound: 'magic-mis' },
 ];

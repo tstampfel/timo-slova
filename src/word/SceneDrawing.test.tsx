@@ -85,6 +85,35 @@ test.each<[string, string, [number, number], number[]]>([
   ['AVION', 'the nose', [340, 140], [247, 250, 251, 255]],
   ['AVION', 'the wing', [215, 160], RED],
   ['AVION', 'a cloud', [74, 185], [255, 255, 255, 255]],
+  ['KRAVA', 'the body', [300, 140], [255, 255, 255, 255]],
+  ['KRAVA', 'the mouth', [135, 126], [247, 168, 184, 255]],
+  ['KRAVA', 'the end of the tail', [361, 170], [52, 73, 90, 255]],
+  ['PAS', 'the head', [149, 60], [227, 178, 122, 255]],
+  ['PAS', 'the left ear', [78, 90], [138, 90, 43, 255]],
+  ['PAS', 'the right ear', [220, 90], [138, 90, 43, 255]],
+  ['PAS', 'the end of the tail', [350, 92], [201, 138, 75, 255]],
+  ['MEDO', 'the belly', [210, 190], [227, 178, 122, 255]],
+  ['MEDO', 'the left ear', [139, 35], [227, 178, 122, 255]],
+  ['MEDO', 'the honey', [340, 168], YELLOW],
+  ['RIBA', 'the fish', [250, 100], [244, 129, 61, 255]],
+  ['RIBA', 'the tail', [315, 100], YELLOW],
+  ['RIBA', 'the highest bubble', [54, 30], [255, 255, 255, 255]],
+  ['ROBOT', 'the lamp of the big robot', [210, 18], RED],
+  ['ROBOT', 'the left small robot', [58, 185], [247, 168, 184, 255]],
+  ['ROBOT', 'the right small robot', [336, 185], [127, 185, 220, 255]],
+  ['ROBOT', 'the raised hand', [300, 77], [52, 73, 90, 255]],
+  ['ZEC', 'the head', [176, 75], [232, 213, 192, 255]],
+  ['ZEC', 'the left ear', [146, 36], [247, 168, 184, 255]],
+  ['ZEC', 'the carrot', [66, 160], [244, 129, 61, 255]],
+  ['OVCA', 'the wool', [250, 120], [255, 255, 255, 255]],
+  ['OVCA', 'the face', [130, 112], [249, 217, 194, 255]],
+  ['OVCA', 'the left ear', [64, 106], [249, 217, 194, 255]],
+  ['MAČAK', 'the head', [194, 80], [244, 162, 89, 255]],
+  ['MAČAK', 'the left eye', [155, 84], [183, 223, 140, 255]],
+  ['MAČAK', 'the end of the tail', [338, 116], [244, 162, 89, 255]],
+  ['MIŠ', 'the face', [174, 90], [195, 208, 216, 255]],
+  ['MIŠ', 'the nose', [174, 136], RED],
+  ['MIŠ', 'the cheese', [70, 172], YELLOW],
   ['private', 'Timo', [210, 166], [195, 208, 216, 255]],
   ['ATOM', 'the middle', [210, 121], YELLOW],
   ['ATOM', 'the ball on the blue ring', [390, 120], MINT],
@@ -225,16 +254,18 @@ test('the wheels turn while the car moves', async () => {
   expect(await hub(ms, 126 + rideAt(ms))).not.toEqual(await hub(0, 126));
 });
 
-test('the sea and the road stay where they are', async () => {
-  const sea = await Promise.all([0, 700, 1900].map((ms) => draw('KIT', ms)));
-  const road = await Promise.all([0, 1200, 3000].map((ms) => draw('AUTO', ms)));
-  const bottom = 226 * SCENE.width * 4;
-  for (const [first, ...later] of [sea, road]) {
+test.each(['KIT', 'AUTO', 'KRAVA', 'PAS', 'MEDO', 'RIBA', 'ROBOT', 'ZEC', 'OVCA', 'MAČAK', 'MIŠ'])(
+  'the ground, the road or the sea of %s stays where it is',
+  async (id) => {
+    const [first, ...later] = await Promise.all(
+      [0, 700, 1200, 1900, 3000].map((ms) => draw(id, ms)),
+    );
+    const bottom = 226 * SCENE.width * 4;
     for (const { pixels } of later) {
       expect(Buffer.compare(pixels.slice(bottom), first.pixels.slice(bottom))).toBe(0);
     }
-  }
-});
+  },
+);
 
 test('the clouds slide to the left and come in again on the right', async () => {
   const left = async (ms: number) => (await across('AVION', ms, 190, [255, 255, 255, 255])).first;
