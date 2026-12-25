@@ -68,13 +68,6 @@ function inkPath(lines: Point[][], size: Size) {
   return path.build();
 }
 
-// Sent when a touch comes down, goes up or is cancelled. Never on a move, so it costs no frames.
-export type TouchReport = {
-  touches: number[]; // IDs of all touches on the card now
-  drawing: { id: number; pen: boolean } | null;
-  ignored: boolean; // the touch that just came down will not draw
-};
-
 // Keep it mounted for a whole lesson: it remembers when the pen was last used.
 type Props = {
   lines: Point[][]; // finished lines to keep on screen; the parent decides which ones stay
@@ -85,19 +78,10 @@ type Props = {
   // is a touch too, but it is not drawing.
   drawing?: SharedValue<boolean>;
   penAt?: SharedValue<Point | null>; // set to where the pointer is in the window while it draws
-  onTouches?: (report: TouchReport) => void;
   style?: StyleProp<ViewStyle>;
 };
 
-export function WritingCanvas({
-  lines,
-  onLine,
-  takesInk = true,
-  drawing,
-  penAt,
-  onTouches,
-  style,
-}: Props) {
+export function WritingCanvas({ lines, onLine, takesInk = true, drawing, penAt, style }: Props) {
   const size = useSharedValue<Size>({ width: 0, height: 0 });
   const ink = useSharedValue(EMPTY_INK);
   const kept = useSharedValue<Point[][]>([]);
@@ -109,22 +93,19 @@ export function WritingCanvas({
   const joinTimer = useSharedValue<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [answers, setAnswers] = useState(0);
 
-  // Always the newest callbacks, and none after unmounting.
-  const latest = useRef<Pick<Props, 'onLine' | 'onTouches'>>(null);
+  // Always the newest callback, and none after unmounting.
+  const latestOnLine = useRef<Props['onLine']>(null);
   useLayoutEffect(() => {
-    latest.current = { onLine, onTouches };
+    latestOnLine.current = onLine;
     return () => {
-      latest.current = null;
+      latestOnLine.current = null;
     };
-  }, [onLine, onTouches]);
+  }, [onLine]);
   useEffect(() => () => scheduleOnUI(() => clearTimeout(joinTimer.get())), [joinTimer]);
 
   const handOver = useCallback((line: Point[], on: Size) => {
-    latest.current?.onLine(line, cardBox(on));
+    latestOnLine.current?.(line, cardBox(on));
     setAnswers((count) => count + 1); // same React batch as the parent's update
-  }, []);
-  const reportTouches = useCallback((report: TouchReport) => {
-    latest.current?.onTouches?.(report);
   }, []);
 
   // Both paths change in one UI step, so a line never blinks while it moves between them.
@@ -170,32 +151,18 @@ export function WritingCanvas({
         }, JOIN_MS),
       );
     };
-    const report = (touches: TouchData[], ignored = false) => {
-      'worklet';
-      const { pointer, pen } = ink.get();
-      scheduleOnRN(reportTouches, {
-        touches: touches.map((touch) => touch.id),
-        drawing: pointer === null ? null : { id: pointer, pen },
-        ignored,
-      });
-    };
-    const pressAt = (touch: TouchData, pointerType: PointerType, touches: TouchData[]) => {
+    const pressAt = (touch: TouchData, pointerType: PointerType) => {
       'worklet';
       const pen = pointerType === PointerType.STYLUS;
       if (blocked.get()) {
         if (pen) ink.set(hover(ink.get(), performance.now()));
-        report(touches, true);
         return;
       }
       const next = press(ink.get(), touch.id, pen, toUnits(touch, size.get()), performance.now());
-      if (next.ink === ink.get()) {
-        report(touches, true);
-        return;
-      }
+      if (next.ink === ink.get()) return;
       clearTimeout(joinTimer.get());
       ink.set(next.ink);
       release(next.finished);
-      report(touches);
     };
     return {
       onTouchesDown: (event) => {
@@ -203,12 +170,12 @@ export function WritingCanvas({
         // On Android the first touch still carries the previous gesture's pointer type.
         // onBegin follows at once with the right one.
         if (event.state === State.UNDETERMINED) firstTouch.set(event.changedTouches[0]);
-        else pressAt(event.changedTouches[0], event.pointerType, event.allTouches);
+        else pressAt(event.changedTouches[0], event.pointerType);
       },
       onBegin: (event) => {
         'worklet';
         const touch = firstTouch.get();
-        if (touch) pressAt(touch, event.pointerType, [touch]);
+        if (touch) pressAt(touch, event.pointerType);
         firstTouch.set(null);
       },
       onTouchesMove: (event) => {
@@ -220,15 +187,12 @@ export function WritingCanvas({
       },
       onTouchesUp: (event) => {
         'worklet';
-        const lifted = event.changedTouches[0].id;
-        const next = lift(ink.get(), lifted, performance.now());
+        const next = lift(ink.get(), event.changedTouches[0].id, performance.now());
         if (next !== ink.get()) {
           ink.set(next);
           penAt?.set(null);
           waitForJoin();
         }
-        // On Android allTouches still holds the lifted one.
-        report(event.allTouches.filter((touch) => touch.id !== lifted));
         // End the gesture, so the next press begins a new one with its own pointer type.
         if (event.numberOfTouches === 0) GestureStateManager.fail(event.handlerTag);
       },
@@ -240,10 +204,9 @@ export function WritingCanvas({
           penAt?.set(null);
           waitForJoin();
         }
-        report([]);
       },
     };
-  }, [size, ink, handedOver, blocked, firstTouch, joinTimer, handOver, reportTouches, penAt]);
+  }, [size, ink, handedOver, blocked, firstTouch, joinTimer, handOver, penAt]);
   const hoverConfig = useMemo(
     (): HoverGestureConfig => ({
       onUpdate: (event) => {
