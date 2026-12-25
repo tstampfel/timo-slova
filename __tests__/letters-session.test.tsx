@@ -6,6 +6,7 @@ import { createRoot, type Root, type TestInstance } from 'test-renderer'; // com
 import LessonRoute from '../app/lesson/[glyph]';
 import LettersScreen from '../app/letters';
 import type { LessonCanvas } from '../src/canvas/LessonCanvas';
+import { LETTER_ORDER } from '../src/engine/session';
 import type * as CurrentProgress from '../src/storage/currentProgress';
 import { freshProgress, loadProgress, saveProgress } from '../src/storage/progress';
 import { pathToPoints } from '../src/strokes/path';
@@ -236,6 +237,19 @@ test('after world 5 the map offers Č, Ć, Š, Ž and Đ in that order, and each
     expect((await saved())[id].done).toBe(true);
   }
   expect(text(root.container)).toContain('27 od 30 slova');
+});
+
+test('after world 6 the map offers LJ, NJ and DŽ in that order, and each can be played', async () => {
+  await openMap(LETTER_ORDER.slice(0, 27));
+  for (const id of ['LJ', 'NJ', 'DŽ']) {
+    await press(`Slovo ${id}`);
+    expect(mockCanvas.glyph.id).toBe(id);
+    await write();
+    await press('Dalje');
+    await press('Natrag'); // skips the review letter
+    expect((await saved())[id].done).toBe(true);
+  }
+  expect(text(root.container)).toContain('30 od 30 slova');
 });
 
 test('leaving during the second letter goes to the map and keeps the first one', async () => {
