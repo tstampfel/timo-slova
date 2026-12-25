@@ -1,4 +1,4 @@
-import { act, useState as mockUseState } from 'react';
+import { act, useEffect as mockUseEffect, useState as mockUseState } from 'react';
 import { AppState } from 'react-native';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
@@ -18,6 +18,7 @@ const mockConfigs: Config[] = [];
 let mockBoard: { machine: Machine };
 let mockFlying: boolean;
 
+const mockConfetti = jest.fn();
 let mockEndVoice: () => void;
 jest.mock('../voice', () => ({
   sayAll: jest.fn(() => new Promise<void>((resolve) => (mockEndVoice = resolve))),
@@ -26,14 +27,20 @@ jest.mock('../voice', () => ({
 }));
 jest.mock('../storage/currentProgress', () => ({ finishGame: jest.fn() }));
 jest.mock('./MachineDrawings', () => ({
-  Landscape: () => null,
+  Landscape: () => 'land ',
   Board: (props: typeof mockBoard) => {
     mockBoard = props;
-    return null;
+    return 'machine ';
   },
   Launch: ({ flying }: { flying: boolean }) => {
     mockFlying = flying;
-    return null;
+    return 'rocket ';
+  },
+}));
+jest.mock('../confetti/Confetti', () => ({
+  Confetti: ({ size }: { size: string }) => {
+    mockUseEffect(() => mockConfetti(size), [size]); // once per time it is mounted
+    return 'confetti ';
   },
 }));
 jest.mock('../reward/RewardDrawings', () => ({ Drawn: () => null }));
@@ -260,6 +267,41 @@ test('the round arrow starts again with empty pegs', async () => {
   expect(said().at(-1)).toEqual(['machine-start']);
   expect(button('Pokreni raketu')).toBeUndefined();
   expect(button('Još jednom')).toBeUndefined();
+});
+
+const fallsNow = () => text(root.container).includes('confetti');
+
+test('the big confetti falls once per launch, behind the machine, the rocket and the buttons', async () => {
+  await place(10);
+  withoutVoice();
+  await press('Pokreni raketu');
+  await wait(11 * 700 - 100);
+  expect(mockConfetti).not.toHaveBeenCalled();
+  await wait(100);
+  expect(text(root.container)).toMatch(/^land confetti machine rocket /);
+  await act(async () => appState('background'));
+  await act(async () => appState('active'));
+  expect(mockConfetti.mock.calls).toEqual([['big']]);
+  await wait(6500 + 3000);
+  expect(fallsNow()).toBe(false);
+
+  await press('Još jednom');
+  expect(fallsNow()).toBe(false);
+  await place(10);
+  await press('Pokreni raketu');
+  await wait(11 * 700);
+  expect(mockConfetti.mock.calls).toEqual([['big'], ['big']]);
+});
+
+test('leaving ends the confetti at once, also while the screen is still closing', async () => {
+  await place(10);
+  withoutVoice();
+  await press('Pokreni raketu');
+  await wait(11 * 700);
+  expect(fallsNow()).toBe(true);
+  await press('Natrag na brojeve');
+  expect(onLeave).toHaveBeenCalledTimes(1);
+  expect(fallsNow()).toBe(false);
 });
 
 test.each([

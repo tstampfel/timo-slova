@@ -28,6 +28,9 @@ export function placeUnder({ x, y }: Point): number | undefined {
   return inRow ? place : undefined;
 }
 
+/** Puts the still stars of reduced motion where the sky is free, most of them left of the machine. */
+export const STARS_AROUND: Point = { x: 740, y: 305 };
+
 export const UP_MS = 1500;
 export const AWAY_MS = 2000;
 export const DOWN_MS = 3000;

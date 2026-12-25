@@ -1,5 +1,6 @@
+import { pieces } from '../confetti/pieces';
 import { pegCentres } from '../count/layout';
-import { isOnPegs, loosePlace, MACHINE, PEGS, placeUnder } from './layout';
+import { isOnPegs, loosePlace, MACHINE, PEGS, placeUnder, STARS_AROUND } from './layout';
 
 const centres = pegCentres(10, PEGS).map(({ x, y }) => ({ x: x + PEGS.x, y: y + PEGS.y }));
 const places = Array.from({ length: 10 }, (_, place) => loosePlace(place));
@@ -26,4 +27,19 @@ test('a touch in the row finds the place under it, and one beside or well below 
   expect(placeUnder({ x, y: y - 60 })).toBeUndefined();
   expect(placeUnder({ x: places[0].x - 60, y })).toBeUndefined();
   expect(placeUnder({ x: places[9].x + 60, y })).toBeUndefined();
+});
+
+test('with reduced motion a few still stars are seen beside the machine and the rocket', () => {
+  const covers = [
+    { left: 110, right: 350, top: 276, bottom: 760 }, // the rocket
+    { left: 467, right: 1233, top: 135, bottom: 665 }, // the machine with its gears and chimney
+  ];
+  const reach = 22; // from the middle of a star to its points
+  const free = pieces('still', STARS_AROUND).filter(({ from: { x, y } }) =>
+    covers.every(
+      ({ left, right, top, bottom }) =>
+        x + reach < left || x - reach > right || y + reach < top || y - reach > bottom,
+    ),
+  );
+  expect(free.length).toBeGreaterThanOrEqual(4);
 });

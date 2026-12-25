@@ -10,6 +10,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { Confetti } from '../confetti/Confetti';
 import { pegAt } from '../count/layout';
 import { useFingers } from '../count/useFingers';
 import {
@@ -30,7 +31,16 @@ import { sayAll, stop } from '../voice';
 import { afterSpeech } from '../voice/afterSpeech';
 import { useAway } from '../voice/useAway';
 import { button } from './drawings';
-import { AWAY_MS, DOWN_MS, isOnPegs, MACHINE, PEGS, placeUnder, UP_MS } from './layout';
+import {
+  AWAY_MS,
+  DOWN_MS,
+  isOnPegs,
+  MACHINE,
+  PEGS,
+  placeUnder,
+  STARS_AROUND,
+  UP_MS,
+} from './layout';
 import { Board, Landscape, Launch } from './MachineDrawings';
 import { machineBubble, machineLines } from './texts';
 
@@ -80,6 +90,13 @@ export function MachineScreen({ onLeave }: { onLeave: () => void }) {
     if (stage === 'landed') finishGame('machine');
   }, [stage]);
 
+  // The screen may still be seen for a moment while it closes, but without confetti.
+  const [leaving, setLeaving] = useState(false);
+  const leave = () => {
+    setLeaving(true);
+    onLeave();
+  };
+
   // As on the counting screen, a finger acts when it lands: on a peg, or on a cog in the row.
   const justOpened = useJustOpened(); // the map has its card where the pegs are
   const down = useCallback(
@@ -95,14 +112,17 @@ export function MachineScreen({ onLeave }: { onLeave: () => void }) {
 
   return (
     <View style={styles.screen}>
+      <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Landscape {...window} />
+      </Canvas>
+      {/* Mounted once per launch, also when the flight starts again after the background. */}
+      {stage === 'flight' && !leaving && <Confetti size="big" around={STARS_AROUND} />}
       <GestureDetector gesture={gesture}>
         <Canvas style={StyleSheet.absoluteFill}>
-          <Landscape {...window} />
           <Board machine={machine} />
           <Launch machine={machine} flying={stage === 'flight' && !away} />
         </Canvas>
       </GestureDetector>
-      {/* The big confetti (#85) goes here, while stage === 'flight' && !away. */}
 
       {isReady(machine) && (
         <StartButton waiting={stage === 'placing'} onPress={() => setMachine(pressStart)} />
@@ -113,7 +133,7 @@ export function MachineScreen({ onLeave }: { onLeave: () => void }) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Natrag na brojeve"
-        onPress={onLeave}
+        onPress={leave}
         style={styles.home}
       >
         <Icon paths={[HOUSE]} size={38} color="#12304A" />
@@ -128,7 +148,7 @@ export function MachineScreen({ onLeave }: { onLeave: () => void }) {
           >
             <Icon paths={AGAIN} size={44} color="#12304A" />
           </Pressable>
-          <NextButton onPress={onLeave} />
+          <NextButton onPress={leave} />
         </View>
       )}
     </View>
