@@ -1,10 +1,9 @@
-import { readFileSync } from 'node:fs';
-
 import { LETTER_ORDER } from '../src/engine/session';
 import { wordLine } from '../src/lesson/scene';
 import { pictures } from '../src/reward/pictures';
 import { letters } from './letters';
 import { digits } from './numbers';
+import { strokeOrderSources } from './stroke-order';
 import { voiceLines } from './voice-lines';
 
 // Whether everything is there, over all letters and digits together. Strokes, sounds and the
@@ -28,30 +27,19 @@ test.each(letters)('the word line of $id is about its own word', ({ id, words })
   expect(voiceLines[wordLine(words[0])]?.text).toBe(`${id} kao ${words[0]}!`);
 });
 
-// Where a stroke order comes from is only written in the notes, so they are read from the files.
-const source = (file: string) => readFileSync(`${__dirname}/${file}`, 'utf8');
-const notes = new Map(
-  source('letters.ts')
-    .split(/^ {4}id: '/m)
-    .slice(1)
-    .map((entry) => [entry.split("'")[0], entry]),
-);
-
-test('every letter has a note about its stroke order', () => {
-  const without = letters.filter(({ id }) => !/order and direction/i.test(notes.get(id) ?? ''));
-  expect(without.map(({ id }) => id)).toEqual([]);
+test('every checked stroke order belongs to a letter or digit', () => {
+  const ids = glyphs.map(({ id }) => id);
+  expect(Object.keys(strokeOrderSources).filter((id) => !ids.includes(id))).toEqual([]);
 });
 
-// Never fails: it is a list of what is left to do. An entry goes away when its note names a source
-// or its picture is drawn. The digits share one note, at the top of numbers.ts.
+// Never fails: it is a list of what is left to do. An entry goes away when it is in stroke-order.ts
+// or its picture is drawn.
 // Jest hides it from AI agents in a full run: they run `npx jest content/complete.test.ts`.
 test('lists what is still a placeholder', () => {
-  const inOrder = LETTER_ORDER.filter((id) => notes.has(id));
-  const strokeOrder = [
-    ...inOrder.filter((id) => /placeholder/i.test(notes.get(id)!)),
-    ...(/placeholder/i.test(source('numbers.ts')) ? digits.map(({ id }) => id) : []),
-  ];
-  const picture = inOrder.filter((id) => !(id in pictures));
+  const strokeOrder = [...LETTER_ORDER, ...digits.map(({ id }) => id)].filter(
+    (id) => !(id in strokeOrderSources),
+  );
+  const picture = LETTER_ORDER.filter((id) => !(id in pictures));
   const show = (ids: string[]) => ids.join(' ') || 'nothing';
   console.log(`Still a placeholder
   stroke order: ${show(strokeOrder)}

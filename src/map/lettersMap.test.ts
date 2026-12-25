@@ -1,3 +1,4 @@
+import { letters } from '../../content/letters';
 import { LETTER_ORDER } from '../engine/session';
 import type { Progress, Word } from '../types';
 import { lettersMap, WORLDS } from './lettersMap';
@@ -74,6 +75,34 @@ describe('the yellow letter', () => {
     const map = lettersMap(progress(available), available);
     expect(map.yellow).toBeUndefined();
     expect(map.session).toEqual(['I', 'T']);
+  });
+});
+
+describe('with the real letters', () => {
+  const all = letters.map(({ id }) => id);
+  const UP_TO_K = ['I', 'T', 'A', 'M', 'O', 'E', 'U', 'S', 'L', 'N', 'V', 'K'];
+
+  test('new letters come in this order, C after K, and then none', () => {
+    const done: string[] = [];
+    for (let next = lettersMap(progress([]), all).yellow; next;) {
+      done.push(next);
+      next = lettersMap(progress(done), all).yellow;
+    }
+    expect(done).toEqual([...UP_TO_K, 'C']);
+  });
+
+  test('after C the finished letters still make a session', () => {
+    const map = lettersMap(progress([...UP_TO_K, 'C']), all);
+    expect(map.yellow).toBeUndefined();
+    expect(map.session).toEqual(['I', 'T']);
+  });
+
+  test('a finished J stays finished and comes back for practice, a started one does not', () => {
+    const saved = progress([...UP_TO_K, 'J']);
+    saved.glyphs.J.missesPerStroke = [4];
+    expect(lettersMap(saved, all).session).toEqual(['J', 'C']);
+    expect(lettersMap(saved, all).done).toContain('J');
+    expect(lettersMap(progress(UP_TO_K, ['J']), all).session).toEqual(['C', 'I']);
   });
 });
 
