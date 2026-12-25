@@ -79,7 +79,7 @@ const at = (id: number, x: number, y: number): TouchData => ({
 });
 function send(name: string, changedTouches: TouchData[], numberOfTouches = touches.length) {
   const state = open ? 2 : 0;
-  const event = { state, pointerType, changedTouches, allTouches: touches, numberOfTouches };
+  const event = { state, pointerType, changedTouches, numberOfTouches };
   act(() => {
     mockCallbacks[name]?.(event);
     mockReactions.forEach((run) => run());
