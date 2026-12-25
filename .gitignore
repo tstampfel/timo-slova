@@ -26,6 +26,9 @@ expo-env.d.ts
 # family voice recordings: never committed
 /assets/voice/
 
+# the private magic word: never committed
+/content/private-word.json
+
 # misc
 *.log
 *.tsbuildinfo
