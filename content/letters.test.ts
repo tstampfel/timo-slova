@@ -154,3 +154,189 @@ test.each([12, TOLERANCE])(
     expect(checkStroke(fromTheTop, stroke, tolerance)).toEqual({ ok: false, why: 'start' });
   },
 );
+
+// The last stroke of J, LJ and NJ: the same shape, further to the right. Written here as for J.
+describe.each([
+  ['J', 0],
+  ['LJ', 24],
+  ['NJ', 44],
+])('the hook of %s', (id, right) => {
+  const stroke = letters.find((letter) => letter.id === id)!.strokes.at(-1)!;
+  const check = (points: [number, number][]) =>
+    checkStroke(
+      points.map(([x, y]) => ({ x: x + right, y })),
+      stroke,
+      TOLERANCE,
+    );
+
+  test.each<[string, [number, number][]]>([
+    [
+      'the letter I',
+      [
+        [50, 0],
+        [50, 100],
+      ],
+    ],
+    [
+      'a straight line from the start dot',
+      [
+        [62, 0],
+        [62, 115],
+      ],
+    ],
+    [
+      'a slash',
+      [
+        [62, 0],
+        [40, 115],
+      ],
+    ],
+    [
+      'a steep slash',
+      [
+        [74, 0],
+        [43, 112],
+      ],
+    ],
+    [
+      'a straight line that is a bit too long',
+      [
+        [52, 0],
+        [50, 125],
+      ],
+    ],
+    [
+      'a shaky straight line',
+      [
+        [50, 0],
+        [53, 25],
+        [48, 50],
+        [53, 75],
+        [49, 95],
+        [51, 110],
+      ],
+    ],
+    [
+      'a hook to the wrong side',
+      [
+        [45, 0],
+        [45, 100],
+        [48, 107],
+        [56, 110],
+      ],
+    ],
+  ])('is missed in %s', (_name, points) => {
+    expect(check(points)).toEqual({ ok: false, why: 'coverage' });
+  });
+
+  test.each<[string, [number, number][]]>([
+    [
+      'small and round',
+      [
+        [62, 0],
+        [62, 98],
+        [60, 104],
+        [56, 107],
+        [50, 108],
+      ],
+    ],
+    [
+      'wide',
+      [
+        [62, 0],
+        [62, 90],
+        [58, 106],
+        [46, 116],
+        [34, 118],
+        [26, 114],
+      ],
+    ],
+    [
+      'very wide and flat',
+      [
+        [66, 0],
+        [66, 115],
+        [22, 118],
+      ],
+    ],
+    [
+      'very wide and round',
+      [
+        [70, 0],
+        [70, 105],
+        [66, 113],
+        [60, 115],
+        [23, 115],
+      ],
+    ],
+    [
+      'ending a little too high',
+      [
+        [62, 0],
+        [62, 98],
+        [57, 110],
+        [48, 113],
+        [40, 108],
+        [37, 98],
+      ],
+    ],
+    [
+      'sharp',
+      [
+        [62, 0],
+        [62, 110],
+        [42, 112],
+      ],
+    ],
+    [
+      'on a slanted line',
+      [
+        [72, 0],
+        [60, 98],
+        [54, 108],
+        [40, 112],
+      ],
+    ],
+    [
+      'on a shaky line',
+      [
+        [62, 0],
+        [66, 25],
+        [58, 50],
+        [65, 75],
+        [60, 98],
+        [54, 110],
+        [42, 113],
+      ],
+    ],
+    [
+      'bent from high up',
+      [
+        [62, 0],
+        [62, 60],
+        [60, 80],
+        [56, 95],
+        [49, 107],
+        [40, 114],
+      ],
+    ],
+    [
+      'a slanted end',
+      [
+        [62, 0],
+        [62, 85],
+        [45, 115],
+      ],
+    ],
+  ])('may be %s', (_name, points) => {
+    expect(check(points)).toEqual({ ok: true });
+  });
+
+  test.each([
+    'M62 0 V75 Q62 100 40 115',
+    'M62 0 V65 Q62 110 44 115',
+    'M62 0 V65 C62 93 58 115 54 115', // only 8 wide, one long curve
+  ])('may be gently rounded: %s', (path) => {
+    expect(check(pathToPoints(path).map(({ x, y }) => [x, y]))).toEqual({ ok: true });
+  });
+});
