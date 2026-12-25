@@ -18,6 +18,15 @@ test('each word opens after this letter, and a word that opens earlier comes ear
     ['KIT', 'K'],
     ['VUK', 'K'],
     ['VLAK', 'K'],
+    ['KRAVA', 'R'],
+    ['PAS', 'P'],
+    ['MEDO', 'D'],
+    ['RIBA', 'B'],
+    ['ROBOT', 'B'],
+    ['ZEC', 'C'],
+    ['OVCA', 'C'],
+    ['MAČAK', 'Č'],
+    ['MIŠ', 'Š'],
   ]);
   const places = words.map(last);
   expect(places).toEqual([...places].sort((a, b) => a - b));
@@ -68,4 +77,9 @@ test.each(words)('$id has a line before and after it, both spoken in lowercase',
     spoken: `Napiši riječ: ${name}!`,
   });
   expect(voiceLines[word.sound]).toEqual({ text: `${word.id[0]}${name.slice(1)}!` });
+});
+
+// The names of the recordings.
+test.each(words)('the lines of $id have plain letters in their names', ({ sound }) => {
+  expect(sound).toMatch(/^magic-[a-z]+$/);
 });
