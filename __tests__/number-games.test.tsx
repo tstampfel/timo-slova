@@ -550,7 +550,7 @@ describe('Koji nedostaje?', () => {
 test('the game takes a digit wherever it is on its own card', async () => {
   await openGame();
   const { path } = mockCanvas.glyph.strokes[0];
-  const aside = pathToPoints(path).map(({ x, y }) => ({ x: x + 95, y }));
+  const aside = pathToPoints(path).map(({ x, y }) => ({ x: x + 105, y })); // also a 1 is too far for a lesson
   await draw(aside);
   expect(mockCanvas.lines).toEqual([]);
   await draw(aside, cardBox({ width: 792, height: 424 }));

@@ -340,3 +340,44 @@ describe.each([
     expect(check(pathToPoints(path).map(({ x, y }) => [x, y]))).toEqual({ ok: true });
   });
 });
+
+// U is one line, and a V in one go is almost as near to it as a narrow U.
+describe('the shape of U', () => {
+  const { strokes } = letters.find(({ id }) => id === 'U')!;
+  const check = (path: string) => checkStroke(pathToPoints(path), strokes[0], TOLERANCE);
+
+  test('it is one line', () => {
+    expect(strokes).toHaveLength(1);
+  });
+
+  test.each([
+    ['a V', 'M18 0 L50 100 L82 0'],
+    ['a narrow V', 'M30 0 L50 100 L70 0'],
+    ['a V with a round tip', 'M18 0 L42 75 Q50 100 58 75 L82 0'],
+    ['a V with a flat tip', 'M18 0 L46 100 H54 L82 0'],
+    ['a V with one short side', 'M18 0 L50 100 L76 18'],
+  ])('%s is not a U', (_name, path) => {
+    expect(check(path)).toEqual({ ok: false, why: 'shape' });
+  });
+
+  test.each([
+    ['half a U', 'M22 0 V62 C22 88 34 100 50 100'],
+    ['the first of the two lines of before', 'M22 0 V66 C22 88 32 100 48 100 C63 100 74 92 78 78'],
+    ['a right side that stops at half', 'M22 0 V62 C22 88 34 100 50 100 C66 100 78 88 78 62 V50'],
+    ['one that stops at 3/4', 'M22 0 V62 C22 88 34 100 50 100 C66 100 78 88 78 62 V25'],
+    ['a U upside down', 'M22 100 V38 C22 12 34 0 50 0 C66 0 78 12 78 38 V100'],
+    ['a U that goes back down', 'M22 0 V62 C22 88 34 100 50 100 C66 100 78 88 78 62 V0 V100'],
+  ])('%s is not right in the steps with help', (_name, path) => {
+    expect(check(path).ok).toBe(false);
+  });
+
+  test.each([
+    ['narrow', 'M34 0 V80 C34 93 41 100 50 100 C59 100 66 93 66 80 V0'],
+    ['round all the way down', 'M22 0 C22 133 78 133 78 0'],
+    ['square', 'M22 0 V100 H78 V0'],
+    ['slanted', 'M28 0 L20 62 C18 88 30 100 46 100 C62 100 74 88 77 62 L84 0'],
+    ['higher on the right', 'M22 10 V62 C22 88 34 100 50 100 C66 100 78 88 78 62 V-8'],
+  ])('it may be %s', (_name, path) => {
+    expect(check(path)).toEqual({ ok: true });
+  });
+});

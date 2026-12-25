@@ -8,19 +8,20 @@ import {
   type Box,
   CARD,
   checkFree,
+  type FreeCheck,
   helpPlace,
   HOME,
   type Place,
   placeStroke,
 } from '../strokes/free';
 import { pathToPoints } from '../strokes/path';
-import type { Glyph, LessonState, Mood, Point, Reaction, Step } from '../types';
+import type { Glyph, LessonState, Mood, Point, Reaction, Step, Stroke } from '../types';
 
 /** How far the pen may stray, in writing box units. To be tuned on the tablet. */
 export const TOLERANCE = 20;
 
 export type Scene = {
-  glyph: Glyph;
+  glyph: Glyph; // with the strokes of the way the child writes it: see checkAlone
   lesson: LessonState;
   shown: LessonState; // what the card shows: behind `lesson` until Timo or the pause is done
   lines: Point[][]; // accepted strokes of the shown step: see inkOf
@@ -93,16 +94,7 @@ function afterLine(scene: Scene, line: Point[], card?: Box): Scene {
 }
 
 function afterFreeLine(scene: Scene, line: Point[], card = CARD): Scene {
-  const { glyph, lesson } = scene;
-  const { result, places, covered, ignored } = checkFree(
-    line,
-    glyph.strokes,
-    lesson.stroke,
-    scene.places,
-    TOLERANCE,
-    card,
-    hasHelp(lesson),
-  );
+  const { glyph, lesson, result, places, covered, ignored } = checkAlone(scene, line, card);
   if (ignored === 'tap') return scene;
   const offCard = ignored === 'offCard';
   const now = { ...scene, card, offCard };
@@ -111,10 +103,43 @@ function afterFreeLine(scene: Scene, line: Point[], card = CARD): Scene {
   if (result.ok) {
     const { state, reaction } = strokesDone(lesson, covered);
     const { mood, say = [] } = reaction;
-    return accept({ ...now, places, lesson: state, mood, say }, inkOf(line, covered));
+    return accept({ ...now, glyph, places, lesson: state, mood, say }, inkOf(line, covered));
   }
   const { state, reaction } = next(lesson, { type: 'STROKE', result });
   return afterMiss(now, state, reaction);
+}
+
+type Writing = Pick<Scene, 'glyph' | 'lesson' | 'places'>;
+
+/**
+ * Checks a line written alone. If it does not fit, but another way to write the letter that begins
+ * with the lines written so far, the glyph gets the strokes of that way, and the lesson an entry for
+ * each of them.
+ */
+export function checkAlone(
+  { glyph, lesson, places }: Writing,
+  line: Point[],
+  card = CARD,
+): Writing & FreeCheck {
+  const { stroke, missesPerStroke } = lesson;
+  const check = (strokes: Stroke[]) =>
+    checkFree(line, strokes, stroke, places, TOLERANCE, card, hasHelp(lesson));
+  const normal = check(glyph.strokes);
+  if (!normal.result.ok && !normal.ignored) {
+    const written = glyph.strokes.slice(0, stroke);
+    for (const strokes of glyph.otherWays ?? []) {
+      if (written.some(({ path }, i) => path !== strokes[i]?.path)) continue;
+      const other = check(strokes);
+      if (other.ignored) return { glyph, lesson, ...other }; // the line goes away, so nothing changes
+      if (!other.result.ok) continue;
+      const misses = strokes.map((_, i) => missesPerStroke[i] ?? 0);
+      return {
+        ...{ glyph: { ...glyph, strokes }, lesson: { ...lesson, missesPerStroke: misses } },
+        ...other,
+      };
+    }
+  }
+  return { glyph, lesson, ...normal };
 }
 
 /** The dot is on the card, for a glyph that is written alone. */

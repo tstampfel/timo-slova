@@ -1,7 +1,8 @@
 import { letters } from '../../content/letters';
 import { digits } from '../../content/numbers';
 import { cardBox } from '../canvas/ink';
-import { TOLERANCE } from '../lesson/scene';
+import { strokesDone } from '../engine/lesson';
+import { checkAlone, startScene, TOLERANCE } from '../lesson/scene';
 import type { Glyph, Point, Stroke } from '../types';
 import { checkStroke } from './checkStroke';
 import {
@@ -374,6 +375,104 @@ describe('strokes in one go', () => {
   );
 });
 
+describe('U in one line', () => {
+  /** Shaky, 70 to 130 % of the size and slanted, as in childLines below. */
+  const shaky = (path: string) =>
+    Array.from(
+      { length: 50 },
+      (_, seed) => childLines({ ...letters[0], strokes: [{ path }] }, seed)[0],
+    );
+  const passes = (path: string) => shaky(path).filter((pen) => first('U', pen).ok).length;
+
+  test.each([
+    ['round all the way down', 'M22 0 C22 133 78 133 78 0'],
+    ['narrow', 'M34 0 V80 C34 93 41 100 50 100 C59 100 66 93 66 80 V0'],
+  ])('it may be %s', (_name, path) => {
+    expect(passes(path)).toBeGreaterThanOrEqual(48);
+  });
+
+  test.each([
+    ['a V in one go', 'M18 0 L50 100 L82 0'],
+    ['a V with a round tip', 'M18 0 L46 88 Q50 100 54 88 L82 0'],
+    ['half a U', 'M22 0 V62 C22 88 34 100 50 100'],
+    ['a right side that stops at half', 'M22 0 V62 C22 88 34 100 50 100 C66 100 78 88 78 62 V50'],
+    ['a U upside down', 'M22 100 V38 C22 12 34 0 50 0 C66 0 78 12 78 38 V100'],
+  ])('%s never passes', (_name, path) => {
+    expect(passes(path)).toBe(0);
+  });
+
+  // A bigger one is as high as a U of the normal size.
+  test('a right side that stops at 3/4 does not pass, up to 1.2 of the size', () => {
+    const pen = pathToPoints('M22 0 V62 C22 88 34 100 50 100 C66 100 78 88 78 62 V25');
+    for (const size of [0.7, 1, 1.2]) expect(first('U', grow(pen, size)).ok).toBe(false);
+  });
+
+  test('no line of another letter or number passes', () => {
+    for (const { id, strokes } of glyphs.filter((glyph) => glyph.id !== 'U')) {
+      for (const { path } of strokes) expect([id, passes(path)]).toEqual([id, 0]);
+    }
+  });
+});
+
+// As in the app, where the other ways to write a U count too.
+describe('U in any of its ways', () => {
+  const U = letters.find(({ id }) => id === 'U')!;
+  const TRIES = 20;
+
+  /** How many of the shaky tries end as a whole U, and how many as a part of one. */
+  function tries(paths: string[]) {
+    const count = { whole: 0, part: 0 };
+    for (let seed = 0; seed < TRIES; seed++) {
+      const lines = childLines({ ...U, strokes: paths.map((path) => ({ path })) }, seed);
+      let now: Parameters<typeof checkAlone>[0] = startScene(U, 'alone');
+      const right = lines.every((line) => {
+        if (now.lesson.done) return false;
+        const { result, covered, lesson, ...rest } = checkAlone(now, line);
+        if (result.ok) now = { ...rest, lesson: strokesDone(lesson, covered).state };
+        return result.ok;
+      });
+      if (right && now.lesson.done) count.whole++;
+      else if (now.lesson.stroke > 0) count.part++;
+    }
+    return count;
+  }
+
+  const TO_THE_CURVE = 'M22 0 V62 C22 88 34 100 50 100 C66 100 78 88 78 ';
+
+  test.each([
+    ['the curve ends', 62, 62],
+    ['it is a little lower', 74, 74],
+    ['the curve ends, with some overlap', 62, 72],
+  ])('the pen may be lifted where %s, and then go on up', (_name, end, from) => {
+    const first = `${TO_THE_CURVE}${end}`;
+    expect(tries([first, `M78 ${from} V0`]).whole).toBeGreaterThanOrEqual(TRIES - 1);
+    // Also downwards to the first line, and as in the school books.
+    expect(tries([first, `M78 0 V${from}`]).whole).toBeGreaterThanOrEqual(TRIES - 1);
+    expect(tries([first, 'M78 0 V100']).whole).toBeGreaterThanOrEqual(TRIES - 1);
+  });
+
+  test.each([
+    ['a V in one go', ['M18 0 L50 100 L82 0']],
+    ['a V in two lines', ['M18 0 L50 100', 'M82 0 L50 100']],
+    ['half a U', ['M22 0 V62 C22 88 34 100 50 100']],
+    ['a right side that stops at half', [`${TO_THE_CURVE}62 V50`]],
+    ['a U upside down', ['M22 100 V38 C22 12 34 0 50 0 C66 0 78 12 78 38 V100']],
+    ['a U with half of its right side missing', [`${TO_THE_CURVE}62`, 'M78 62 V31']],
+    ['a U with a gap in its right side', [`${TO_THE_CURVE}74`, 'M78 0 V31']],
+  ])('%s is never a whole U', (_name, paths) => {
+    expect(tries(paths).whole).toBe(0);
+  });
+
+  test.each(glyphs.filter(({ id }) => id !== 'U'))('$id is not a U', ({ id, strokes }) => {
+    const paths = strokes.map(({ path }) => path);
+    // Known: an L can be the first of two lines, and an LJ both.
+    const { whole, part } = tries(paths);
+    if (id !== 'LJ') expect(whole).toBe(0);
+    if (id !== 'L' && id !== 'LJ') expect(part).toBe(0);
+    for (const path of paths) expect(tries([path]).whole).toBe(0);
+  });
+});
+
 describe('the letters of the issue', () => {
   test('A in the lower left at 70 %, and I drawn upwards', () => {
     const low = (line: Point[]) => move(grow(line, 0.7), -40, 25);
@@ -566,7 +665,7 @@ describe('a 0 beside the finished 1', () => {
     [0, 1, true],
     [-23, 1, true],
     [45, 1.2, true],
-    [-25, 1, false], // the 0 would touch the 1
+    [-25, 1, false], // the 0 would reach the middle of the line of the 1
     [-40, 1, false],
     [-60, 1, false], // the 1 would be inside
     [-75, 0.65, false],
@@ -574,6 +673,20 @@ describe('a 0 beside the finished 1', () => {
     const { result, ignored } = zero(dx, size);
     expect(result.ok).toBe(passes);
     expect(ignored).toBe(passes ? undefined : 'offCard');
+  });
+
+  // The 1 ends at -12.
+  test.each([
+    [50, 100],
+    [45, 90],
+    [40, 80],
+  ])('what the child drew counts, not the model: a 0 of %d x %d', (width, height) => {
+    const from = (left: number) =>
+      pointsOf('0').map(({ x, y }) => p(left + ((x - 12) / 76) * width, 5 + (y / 100) * height));
+    const at = (left: number) =>
+      checkFree(from(left), strokesOf('0'), 0, [HOME], TOLERANCE, rightOf(one));
+    for (const left of [-11, -3, 10, 60]) expect(at(left).result.ok).toBe(true);
+    for (const left of [-13, -35]) expect(at(left).ignored).toBe('offCard');
   });
 
   test('without the 1 there is room on the left', () => {
@@ -592,9 +705,22 @@ test('the place of the help counts only while the help is on the card', () => {
     checkFree(line, strokes, 2, places, TOLERANCE, LESSON_CARD, helped);
   expect(bar(atHelp, false).result.ok).toBe(false);
   expect(bar(atLetter, false).result.ok).toBe(true);
-  expect(bar(atLetter, true)).toMatchObject({ result: { ok: true }, places });
+  expect(bar(atLetter, true).places[0]).toBe(places[0]);
   // From then on it is a place of the letter, also without the help.
   const followed = bar(atHelp, true);
   expect(followed.places).toEqual([help, ...places]);
   expect(checkFree(atHelp, strokes, 2, followed.places, TOLERANCE).result.ok).toBe(true);
+});
+
+test('a line that follows a help near the letter keeps both places', () => {
+  const strokes = strokesOf('A');
+  const { places } = check(move(pointsOf('A'), 60, 0), strokes);
+  const help = helpPlace(places[0], strokes);
+  const [right, bar] = [1, 2].map((i) => pathToPoints(placeStroke(strokes[i], help).path));
+  const followed = checkFree(right, strokes, 1, places, TOLERANCE, LESSON_CARD, true);
+  expect(followed.places).toEqual([places[0], help, ...places.slice(1)]); // it fits the letter too
+  // The dot is gone, and the bar goes on from the line at the help.
+  const next = (now: Place[]) => checkFree(move(bar, -13, 0), strokes, 2, now, TOLERANCE).result.ok;
+  expect(next(places)).toBe(false);
+  expect(next(followed.places)).toBe(true);
 });

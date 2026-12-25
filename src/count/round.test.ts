@@ -215,6 +215,30 @@ describe('with a letter that Timo says', () => {
     expect(play(start('O'), { type: 'line', line: fromTop.reverse() }).phase).toBe('done');
   });
 
+  test('a U may be written in any of its ways', () => {
+    const { strokes, otherWays } = letter('U');
+    for (const way of [strokes, ...otherWays!]) {
+      const lines = way.map(({ path }) => pathToPoints(path));
+      const done = play(start('U'), ...lines.map((line) => ({ type: 'line', line }) as const));
+      expect(done).toMatchObject({ phase: 'done', say: ['word-uho'], lines });
+    }
+  });
+
+  test('a U in two lines goes by the card of the game, and off the card it stays one line', () => {
+    const [first, second] = letter('U').otherWays![0].map(({ path }) =>
+      pathToPoints(path).map(({ x, y }) => ({ x: x + 80, y })),
+    );
+    const card = { left: -88, right: 188, top: -24, bottom: 124 };
+    const wide = [first, second].map((line) => ({ type: 'line', line, card }) as const);
+    expect(play(start('U'), ...wide)).toMatchObject({ phase: 'done', lines: [first, second] });
+
+    const off: RoundEvent = { type: 'line', line: first };
+    const together = play(start('U'), off, off, off, off, { type: 'shown' }, off);
+    expect(together).toMatchObject({ phase: 'together', glyph: letter('U') });
+    const done = play(together, { type: 'shown' });
+    expect(done).toMatchObject({ phase: 'done', lines: [expect.anything()] });
+  });
+
   describe('written smaller and to the side', () => {
     const PLACE = { x: 30, y: 5, scale: 0.75 };
     const small = (id: string, stroke: number): RoundEvent => ({
