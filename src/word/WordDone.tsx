@@ -46,7 +46,7 @@ export function WordDone({ word, ink, onLeave }: Props) {
   // A long word has smaller cards, so it stays under the scene.
   const cardSize = Math.min(128, (720 - GAP * (glyphs.length - 1)) / glyphs.length);
   const sounds = useMemo(() => glyphs.map(({ sound }) => sound), [glyphs]);
-  const { lit, alive, over } = useSounding(sounds, word.sound);
+  const { lit, alive, over, onAgain } = useSounding(sounds, word.sound);
   const whole = alive || lit.length === glyphs.length;
 
   // The screen may still be seen for a moment while it closes, but without confetti.
@@ -82,7 +82,13 @@ export function WordDone({ word, ink, onLeave }: Props) {
         <View style={styles.scene}>
           <WordScene word={word.id} finished={alive} />
         </View>
-        <View accessible accessibilityLabel={word.glyphs.join('')} style={styles.word}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={word.glyphs.join('')}
+          disabled={!onAgain}
+          onPress={onAgain}
+          style={styles.word}
+        >
           {glyphs.map((glyph, i) => (
             <LetterCard
               key={i}
@@ -93,7 +99,7 @@ export function WordDone({ word, ink, onLeave }: Props) {
               popped={lit.includes(i)}
             />
           ))}
-        </View>
+        </Pressable>
       </View>
       <Pressable
         accessibilityRole="button"

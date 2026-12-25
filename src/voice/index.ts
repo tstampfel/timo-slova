@@ -10,6 +10,8 @@ import { chooseVoice, PITCH } from './tabletVoice';
 // reports its end cannot stop the lesson. A recording may be longer: it goes on while it plays.
 const LINE_LIMIT_MS = 6000;
 const STILL_PLAYING_MS = 250;
+// How often to ask whether the tablet voice has gone quiet, for a voice that never reports its end.
+const QUIET_CHECK_MS = 100;
 
 // The two pauses in the sentence of a letter: "O" ... "kao" ... "oko!". Either the silence between
 // separate parts, in milliseconds, or 'commas': the tablet voice reads "O, kao, oko!" in one go. It
@@ -97,10 +99,11 @@ function part(id: string, start: (end: () => void) => Promise<void>): Promise<vo
   return new Promise((resolve) => {
     let limit = setTimeout(function check() {
       if (player?.playing) limit = setTimeout(check, STILL_PLAYING_MS);
-      else resolve();
+      else end();
     }, LINE_LIMIT_MS);
     const end = () => {
       clearTimeout(limit);
+      if (endLine === end) endLine = () => {};
       resolve();
     };
     endLine = end;
@@ -155,4 +158,21 @@ async function speak(words: string, rate = RATE, end: () => void) {
     onStopped: end,
     onError: end,
   });
+  endWhenQuiet(end).catch(() => {}); // then the time limit ends it
+}
+
+/**
+ * Ends a part when the tablet voice was heard and is quiet at two checks in a row. A voice that has
+ * not started yet is quiet too, so that alone is not the end.
+ */
+async function endWhenQuiet(end: () => void) {
+  let heard = false;
+  let quiet = 0;
+  while (endLine === end) {
+    await new Promise((resolve) => setTimeout(resolve, QUIET_CHECK_MS));
+    if (await Speech.isSpeakingAsync()) {
+      heard = true;
+      quiet = 0;
+    } else if (heard && ++quiet === 2) end();
+  }
 }

@@ -62,7 +62,8 @@ jest.mock('./LetterCard', () => ({
   },
 }));
 
-let mockSounding = { lit: [] as number[], alive: false, over: false };
+type Sounding = { lit: number[]; alive: boolean; over: boolean; onAgain?: () => void };
+let mockSounding: Sounding = { lit: [], alive: false, over: false };
 jest.mock('./useSounding', () => ({ useSounding: () => mockSounding }));
 
 const text = (node: TestInstance | string): string =>
@@ -71,13 +72,14 @@ const wait = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
 
 let root: Root;
 const onLeave = jest.fn();
-async function show(sounding: typeof mockSounding) {
+async function show(sounding: Sounding) {
   mockSounding = sounding;
   await act(async () => root.render(<WordDone word={words[0]} ink={[]} onLeave={onLeave} />));
 }
 const wholeWord = { lit: [0, 1, 2, 3], alive: false, over: false };
 const alive = { lit: [], alive: true, over: false };
-const over = { lit: [], alive: true, over: true };
+const onAgain = jest.fn();
+const over = { lit: [], alive: true, over: true, onAgain };
 const HIDDEN = { opacity: 0 };
 
 /** Presses the button with this label or text. */
@@ -177,4 +179,20 @@ test.each([
   await act(async () => root.render(<WordDone word={word} ink={[]} onLeave={onLeave} />));
   expect(mockSizes).toEqual(Array(count).fill(size));
   expect(count * size + (count - 1) * 36).toBeLessThanOrEqual(720);
+});
+
+test('a tap on the word sounds it out again, and the confetti does not come back', async () => {
+  await show(over);
+  await wait(5000);
+  mockOpened.mockClear();
+  await press('TATA');
+  expect(onAgain).toHaveBeenCalledTimes(1);
+  await show({ lit: [0], alive: true, over: false });
+  expect(text(root.container)).not.toContain('Dalje');
+  await press('TATA'); // does nothing while it plays
+  expect(onAgain).toHaveBeenCalledTimes(1);
+  await show(over);
+  expect(text(root.container)).toContain('Dalje');
+  await wait(5000);
+  expect(mockOpened).not.toHaveBeenCalled();
 });

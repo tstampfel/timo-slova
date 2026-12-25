@@ -325,6 +325,20 @@ test('the bubble shows what Timo says while the child writes', async () => {
   expect(text(root.container)).toContain('Kreni');
 });
 
+test('"Idemo zajedno!" goes away when they have drawn the line together', async () => {
+  await openMap(['I', 'T', 'A']);
+  await press(STAR);
+  for (let misses = 0; misses < 4; misses++) {
+    await act(async () => mockCanvas.onLine(bad));
+    if (misses < 3 && mockCanvas.showStroke) await act(async () => mockCanvas.onShown());
+  }
+  expect(text(root.container)).toContain('Idemo zajedno!');
+  await act(async () => mockCanvas.onShown());
+  expect(mockCanvas).toMatchObject({ glyph: { id: 'T' }, takesInk: true, lesson: { stroke: 1 } });
+  expect(text(root.container)).not.toContain('Idemo zajedno!');
+  expect(text(root.container)).toContain('Napiši riječ TATA!');
+});
+
 test('the speaker says the word again, without a miss and without clearing the card', async () => {
   await openMap(['I', 'T', 'A']);
   await press(STAR);
