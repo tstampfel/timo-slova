@@ -60,7 +60,7 @@ export function RewardScreen({ glyph, ink, confetti, says, onAgain, onNext, onLe
           <Backdrop />
         </Group>
       </Canvas>
-      {confetti && !leaving && <Confetti size={confetti} around={MIDDLE} />}
+      {confetti && <Confetti size={confetti} around={MIDDLE} hidden={leaving} />}
 
       <View style={styles.bubble}>
         <Text style={styles.bubbleText}>{says}</Text>

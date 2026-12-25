@@ -1,5 +1,11 @@
-import { act, useEffect as mockUseEffect, useState as mockUseState } from 'react';
+import {
+  act,
+  useEffect as mockUseEffect,
+  useRef as mockUseRef,
+  useState as mockUseState,
+} from 'react';
 import { createRoot, type Root } from 'test-renderer'; // comes with jest-expo
+import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 import type { FrameInfo } from 'react-native-reanimated';
 
 import type { ConfettiSize } from '../engine/confetti';
@@ -7,7 +13,7 @@ import { Confetti } from './Confetti';
 
 type Place = { x: number; y: number };
 let mockAtlas: { sprites: unknown[]; transforms: () => Place[]; opacity: () => number };
-let mockCanvasProps: { pointerEvents?: string };
+let mockCanvasProps: { pointerEvents?: string; style?: StyleProp<ViewStyle> };
 let mockOpen = false; // whether there is a canvas
 let mockStill = false;
 let mockFrame: ((ms: number) => void) | null;
@@ -45,14 +51,25 @@ jest.mock('@shopify/react-native-skia', () => ({
 }));
 jest.mock('react-native-reanimated', () => ({
   useDerivedValue: (read: () => unknown) => read,
-  useFrameCallback: (callback: (frame: FrameInfo) => void, active: boolean) =>
+  // Like the real one, a changed `autostart` does not stop it: only setActive does.
+  useFrameCallback: (callback: (frame: FrameInfo) => void, autostart: boolean) => {
+    const ref = mockUseRef({
+      isActive: autostart,
+      run: callback,
+      setActive(active: boolean) {
+        this.isActive = active;
+        mockFrame = active ? (ms) => this.run({ timeSincePreviousFrame: ms } as FrameInfo) : null;
+      },
+    });
     mockUseEffect(() => {
-      if (!active) return;
-      mockFrame = (ms) => callback({ timeSincePreviousFrame: ms } as FrameInfo);
+      ref.current.run = callback;
+      ref.current.setActive(ref.current.isActive);
       return () => {
         mockFrame = null;
       };
-    }, [callback, active]),
+    }, [callback, autostart]);
+    return ref.current;
+  },
   useReducedMotion: () => mockStill,
   useSharedValue: (initial: unknown) =>
     mockUseState(() => {
@@ -63,8 +80,9 @@ jest.mock('react-native-reanimated', () => ({
 
 let root: Root;
 const around = { x: 840, y: 330 };
-const show = (size: ConfettiSize) =>
-  act(async () => root.render(<Confetti size={size} around={around} />));
+const opacity = () => StyleSheet.flatten(mockCanvasProps.style)?.opacity;
+const show = (size: ConfettiSize, hidden?: boolean) =>
+  act(async () => root.render(<Confetti size={size} around={around} hidden={hidden} />));
 const wait = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
 
 beforeEach(() => {
@@ -110,6 +128,30 @@ test('the pieces move with the clock and fade at the end', async () => {
 test('it never takes a tap', async () => {
   await show('big');
   expect(mockCanvasProps.pointerEvents).toBe('none');
+});
+
+test.each(['small', 'big'] as const)(
+  '%s: hidden, it is invisible and still at once, but its canvas stays until the screen is gone',
+  async (size) => {
+    await show(size, false);
+    mockFrame!(500);
+    expect(opacity()).toBeUndefined();
+    await show(size, true);
+    expect(opacity()).toBe(0);
+    expect(mockFrame).toBeNull();
+    expect(mockOpen).toBe(true);
+    await show(size, true); // the screen renders again while it closes
+    expect(mockFrame).toBeNull();
+    await act(async () => root.unmount());
+    expect(mockOpen).toBe(false);
+    root = createRoot(); // for afterEach
+  },
+);
+
+test('hidden on a screen that stays, its canvas still goes at the end', async () => {
+  await show('small', true);
+  await wait(2000);
+  expect(mockOpen).toBe(false);
 });
 
 test('closing the screen stops it, and nothing is left running', async () => {

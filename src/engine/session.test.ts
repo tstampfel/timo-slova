@@ -138,8 +138,17 @@ describe('words', () => {
     expect(nextWord(progress(glyphs, { words: ['TATA'] }), [konj, tata, atom])).toBe(atom);
   });
 
-  test('offers no word when all are made or a letter is missing or unfinished', () => {
-    expect(nextWord(progress(done('T', 'A'), { words: ['TATA'] }), [tata])).toBeUndefined();
+  test('when all are made it goes round again, the one made longest ago first', () => {
+    const glyphs = done('T', 'A', 'O', 'M');
+    expect(nextWord(progress(glyphs, { words: ['TATA', 'ATOM'] }), [tata, atom])).toBe(tata);
+    expect(nextWord(progress(glyphs, { words: ['ATOM', 'TATA'] }), [tata, atom])).toBe(atom);
+  });
+
+  test('a word that is not possible yet does not hold up the others', () => {
+    expect(nextWord(progress(done('T', 'A'), { words: ['TATA'] }), [tata, atom])).toBe(tata);
+  });
+
+  test('offers no word when a letter is missing or unfinished', () => {
     expect(nextWord(progress(done('T')), [tata])).toBeUndefined();
     expect(nextWord(progress({ ...done('T'), A: unfinished(at(1)) }), [tata])).toBeUndefined();
   });

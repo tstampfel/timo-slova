@@ -1,5 +1,6 @@
-import { act, type ReactNode } from 'react';
+import { act, type ReactNode, useEffect as mockUseEffect } from 'react';
 
+import type { ConfettiSize } from '../engine/confetti';
 import { finishNumber } from '../storage/currentProgress';
 import { isSpeaking, sayAll, stop } from '../voice';
 import { CountingScreen } from './CountingScreen';
@@ -12,6 +13,7 @@ type Config = { onTouchesDown: (event: { changedTouches: Touch[] }) => void };
 const mockConfigs: Config[] = [];
 
 let mockPress: () => void;
+let mockGoHome: () => void;
 let mockAppState: (state: string) => void;
 
 let mockEndVoice: () => void;
@@ -21,6 +23,21 @@ jest.mock('../voice', () => ({
   isSpeaking: jest.fn(async () => true),
 }));
 jest.mock('../storage/currentProgress', () => ({ finishNumber: jest.fn() }));
+let mockStars: Touch[];
+let mockHidden: boolean;
+const mockOpened = jest.fn();
+const mockClosed = jest.fn();
+jest.mock('../confetti/Confetti', () => ({
+  Confetti: ({ size, stars, hidden }: { size: string; stars: Touch[]; hidden: boolean }) => {
+    mockHidden = hidden;
+    mockStars = stars;
+    mockUseEffect(() => {
+      mockOpened(size);
+      return mockClosed;
+    }, [size]);
+    return 'confetti';
+  },
+}));
 jest.mock('../timo/Timo', () => ({ Timo: ({ mood }: { mood: string }) => `mood:${mood}` }));
 jest.mock('../ui/NextButton', () => ({
   NextButton: ({ onPress }: { onPress: () => void }) => {
@@ -28,7 +45,7 @@ jest.mock('../ui/NextButton', () => ({
     return 'Dalje';
   },
 }));
-jest.mock('./NumberCard', () => ({ NumberCard: () => null }));
+jest.mock('./NumberCard', () => ({ NumberCard: () => 'card' }));
 jest.mock('@shopify/react-native-skia', () => {
   const Children = ({ children }: { children?: ReactNode }) => children;
   return { Canvas: Children, Group: Children, Circle: () => null, Path: () => null };
@@ -45,7 +62,10 @@ jest.mock('react-native', () => {
     StyleSheet: { create: (styles: unknown) => styles },
     View: Children,
     Text: Children,
-    Pressable: Children,
+    Pressable: ({ children, onPress }: { children?: ReactNode; onPress: () => void }) => {
+      mockGoHome = onPress;
+      return children;
+    },
   };
 });
 jest.mock('react-native-gesture-handler', () => ({
@@ -65,13 +85,18 @@ let page: HTMLElement;
 let root: { render: (screen: ReactNode) => void; unmount: () => void };
 
 const onNext = jest.fn();
-function open(value: number) {
-  openNow(value);
+const onHome = jest.fn();
+function open(value: number, confetti?: ConfettiSize) {
+  openNow(value, confetti);
   act(() => jest.advanceTimersByTime(500)); // the first moment ignores touches
 }
 
-function openNow(value: number) {
-  act(() => root.render(<CountingScreen value={value} onNext={onNext} onHome={() => {}} />));
+function openNow(value: number, confetti: ConfettiSize | null = null) {
+  act(() =>
+    root.render(
+      <CountingScreen value={value} confetti={confetti} onNext={onNext} onHome={onHome} />,
+    ),
+  );
 }
 
 /** All these fingers land at the same moment. */
@@ -253,4 +278,83 @@ test('a clock that is set back does not block the board', () => {
   act(() => jest.advanceTimersByTime(500));
   touch(0);
   expect(said().at(-1)).toEqual(['number-1']);
+});
+
+test.each(['small', 'big'] as const)(
+  'the %s confetti comes with the last cog, once, behind everything else',
+  async (size) => {
+    open(2, size);
+    touch(0);
+    expect(mockOpened).not.toHaveBeenCalled();
+    touch(1);
+    touch(2);
+    await wait(1000);
+    await act(async () => mockEndVoice());
+    expect(mockOpened.mock.calls).toEqual([[size]]);
+    expect(mockClosed).not.toHaveBeenCalled();
+    const all = page.textContent!;
+    expect(all.indexOf('confetti')).toBe(0);
+    for (const inFront of ['Bravo!', 'mood:cheer', 'card', 'DVA', 'Dalje']) {
+      expect(all.indexOf(inFront)).toBeGreaterThan(0);
+    }
+  },
+);
+
+test('0 has its confetti at once', () => {
+  open(0, 'small');
+  expect(mockOpened.mock.calls).toEqual([['small']]);
+});
+
+test('there may be no confetti', () => {
+  open(0);
+  expect(mockOpened).not.toHaveBeenCalled();
+});
+
+test.each([
+  ['Dalje', () => mockPress(), onNext],
+  ['the house', () => mockGoHome(), onHome],
+])(
+  '%s hides the confetti and leaves at once, and it is gone with the screen',
+  async (_, press, leave) => {
+    open(0, 'big');
+    await wait(1000);
+    await act(async () => mockEndVoice());
+    expect(mockHidden).toBe(false);
+    await act(async () => press());
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(mockHidden).toBe(true);
+    expect(mockClosed).not.toHaveBeenCalled(); // removed now, Android would draw it in front
+    act(() => root.unmount());
+    expect(mockClosed).toHaveBeenCalledTimes(1);
+  },
+);
+
+// Left, top, right and bottom on the 1280 x 800 screen, with the bubble and the words at their highest.
+const others = [
+  [32, 24, 104, 96], // the house
+  [48, 148, 392, 330], // the bubble
+  [64, 330, 392, 720], // Timo
+  [820, 78, 1232, 454], // the words
+];
+test.each([
+  ['one row', [440, 56, 780, 476], [440, 512, 1232, 676]],
+  ['two rows', [440, 56, 780, 396], [440, 432, 1232, 676]],
+])('with %s of pegs nothing covers a still star, nor does the navigation bar', (_, card, board) => {
+  open(0, 'small');
+  const r = 22;
+  expect(mockStars).toHaveLength(8);
+  for (const { x, y } of mockStars) {
+    expect(x - r >= 0 && x + r <= 1280 && y - r >= 0 && y + r <= 740).toBe(true);
+    const covering = [...others, card, board].filter(
+      ([left, top, right, bottom]) =>
+        x + r > left && x - r < right && y + r > top && y - r < bottom,
+    );
+    expect(covering).toEqual([]);
+  }
+});
+
+test('closing the screen ends the confetti', () => {
+  open(0, 'big');
+  act(() => root.unmount());
+  expect(mockClosed).toHaveBeenCalledTimes(1);
 });

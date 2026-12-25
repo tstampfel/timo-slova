@@ -25,6 +25,7 @@ const DEMO_STROKE_MS = 900;
 type Props = Omit<ComponentProps<typeof WritingCanvas>, 'drawing'> & {
   glyph: Glyph;
   lesson: Pick<LessonState, 'step' | 'stroke' | 'misses'>;
+  inWord?: boolean;
   takesInk: boolean;
   drawing: SharedValue<boolean>;
   showStroke: boolean; // Timo draws the current stroke; not for the watch step
@@ -39,6 +40,7 @@ type Props = Omit<ComponentProps<typeof WritingCanvas>, 'drawing'> & {
 export function LessonCanvas({
   glyph,
   lesson,
+  inWord,
   showStroke,
   showWay = false,
   onShown,
@@ -48,7 +50,7 @@ export function LessonCanvas({
   ...ink
 }: Props) {
   const { step, stroke, misses } = lesson;
-  const guides = guidesFor(step, misses);
+  const guides = guidesFor(step, misses, inWord);
   const current = glyph.strokes[stroke];
 
   const font = useFont(Baloo2_800ExtraBold, 32);

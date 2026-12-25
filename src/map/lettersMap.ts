@@ -1,5 +1,5 @@
-import { LETTER_ORDER, pickLetters } from '../engine/session';
-import type { Progress } from '../types';
+import { LETTER_ORDER, nextWord, pickLetters } from '../engine/session';
+import type { Progress, Word } from '../types';
 
 /** The letters are those of "Letter order" in docs/ARCHITECTURE.md, the names are from the design. */
 export const WORLDS = [
@@ -18,10 +18,15 @@ export type LettersMap = {
   yellow?: string; // that first letter, or nothing when every letter with stroke data is done
   world: World; // the world of that first letter
   done: string[];
+  word?: Word; // behind the star; without one there is no star
 };
 
 /** What the map shows. `available` are the letters with stroke data. */
-export function lettersMap(progress: Progress, available: string[]): LettersMap {
+export function lettersMap(
+  progress: Progress,
+  available: string[],
+  words: Word[] = [],
+): LettersMap {
   const session = pickLetters(progress, available);
   const allDone = available.every((id) => progress.glyphs[id]?.done);
   return {
@@ -29,5 +34,6 @@ export function lettersMap(progress: Progress, available: string[]): LettersMap 
     yellow: allDone ? undefined : session[0],
     world: WORLDS.find(({ letters }) => letters.includes(session[0])) ?? WORLDS[0],
     done: LETTER_ORDER.filter((id) => progress.glyphs[id]?.done),
+    word: nextWord(progress, words),
   };
 }
