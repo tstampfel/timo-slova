@@ -6,15 +6,15 @@ const LINE = 2.6 * UNIT;
 const HEAD = Math.hypot(6, 6); // from the tip back, up or down
 
 /**
- * The arrow of "Dalje". Views and not an Icon: a Skia canvas shows its drawing a moment after the
- * text beside it.
+ * The arrow of "Dalje", and of the pages of the album. Views and not an Icon: a Skia canvas shows
+ * its drawing a moment after the text beside it.
  */
-export function Arrow() {
+export function Arrow({ color = '#FFFFFF' }: { color?: string }) {
   return (
     <View style={styles.box}>
-      <View style={[styles.line, bar(12, 12, 14, 0)]} />
-      <View style={[styles.line, bar(16, 9, HEAD, 45)]} />
-      <View style={[styles.line, bar(16, 15, HEAD, -45)]} />
+      <View style={[styles.line, { backgroundColor: color }, bar(12, 12, 14, 0)]} />
+      <View style={[styles.line, { backgroundColor: color }, bar(16, 9, HEAD, 45)]} />
+      <View style={[styles.line, { backgroundColor: color }, bar(16, 15, HEAD, -45)]} />
     </View>
   );
 }
@@ -36,6 +36,5 @@ const styles = StyleSheet.create({
     position: 'absolute',
     height: LINE,
     borderRadius: LINE / 2,
-    backgroundColor: '#FFFFFF',
   },
 });

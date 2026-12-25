@@ -5,7 +5,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { letters } from '../content/letters';
 import { words } from '../content/words';
 import { listenWriteOpen } from '../src/engine/listenWrite';
-import { LETTER_ORDER } from '../src/engine/session';
+import { LETTER_ORDER, madeWords } from '../src/engine/session';
+import { AlbumButton } from '../src/map/AlbumButton';
 import { GameCard } from '../src/map/GameCard';
 import { LetterPath } from '../src/map/LetterPath';
 import { lettersMap, type LettersMap, type World } from '../src/map/lettersMap';
@@ -24,6 +25,7 @@ import { canSay } from '../src/voice/canSay';
 const available = letters.map(({ id }) => id);
 const toMap = (progress: Progress) => ({
   ...lettersMap(progress, available, words),
+  album: madeWords(progress, words).length > 0,
   listenWrite: listenWriteOpen(progress, letters, canSay), // the game has its card
 });
 
@@ -80,8 +82,9 @@ export default function LettersScreen() {
               onPress={() => open({ pathname: '/word/[id]', params: { id: map.word!.id } })}
             />
           )}
+          {map.album && <AlbumButton onOpen={() => open('/words')} />}
           {map.listenWrite && (
-            <View style={styles.game}>
+            <View style={[styles.game, map.album && styles.besideAlbum]}>
               <GameCard
                 name="Slušaj i napiši"
                 icon={LOUDSPEAKER}
@@ -138,6 +141,7 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   game: { position: 'absolute', right: 32, top: 24 }, // beside the title, above the path
+  besideAlbum: { right: 144 },
   dots: { flexDirection: 'row', gap: 8 },
   dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 3, borderColor: '#12304A' },
   doneDot: { borderColor: '#F0563F', backgroundColor: '#F0563F' },

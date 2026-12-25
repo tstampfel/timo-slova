@@ -4,22 +4,25 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { useJustOpened } from './useJustOpened';
 
+type Props = { to?: '/' | '/letters'; label?: string };
+
 /**
- * The house in the top left corner of a map that leads back to the start screen. Every screen above
- * the map has its own house in the same place, so a late second tap on that one lands here.
+ * The house in the top left corner of a map that leads back to the start screen, or of the album
+ * that leads back to its map. Every screen above has its own house in the same place, so a late
+ * second tap on that one lands here.
  */
-export function HomeButton() {
+export function HomeButton({ to = '/', label = 'Natrag na početak' }: Props) {
   const router = useRouter();
   const justOpened = useJustOpened(useIsFocused());
 
   function goHome() {
-    if (!justOpened()) router.dismissTo('/');
+    if (!justOpened()) router.dismissTo(to);
   }
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Natrag na početak"
+      accessibilityLabel={label}
       onPress={goHome}
       style={styles.home}
     >

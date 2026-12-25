@@ -1,10 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ExpoRoot, Stack } from 'expo-router';
 import { act, type ComponentProps } from 'react';
+import { StyleSheet } from 'react-native';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
+import LessonRoute from '../app/lesson/[glyph]';
 import LettersScreen from '../app/letters';
 import WordRoute from '../app/word/[id]';
+import WordsScreen from '../app/words';
+import { words as allWords } from '../content/words';
 import type { LessonCanvas } from '../src/canvas/LessonCanvas';
 import type * as CurrentProgress from '../src/storage/currentProgress';
 import { freshProgress, loadProgress, saveProgress } from '../src/storage/progress';
@@ -80,7 +84,9 @@ const routes: Record<string, { default: () => React.ReactNode }> = {
   // Like app/_layout.tsx: the map stays open below a word.
   './_layout.tsx': { default: () => <Stack screenOptions={{ headerShown: false }} /> },
   './letters.tsx': { default: LettersScreen },
+  './lesson/[glyph].tsx': { default: LessonRoute },
   './word/[id].tsx': { default: WordRoute },
+  './words.tsx': { default: WordsScreen },
 };
 const context = Object.assign((id: string) => routes[id], {
   keys: () => Object.keys(routes),
@@ -450,4 +456,196 @@ test('each letter of a word has its own place on the card, and the ink stays whe
     await act(async () => jest.advanceTimersByTime(1000));
   }
   expect(await savedWords()).toEqual(['TATA']);
+});
+
+const ALBUM = 'Moje riječi';
+const NEXT = 'Sljedeća stranica';
+const BACK = 'Prethodna stranica';
+const ids = allWords.map(({ id }) => id);
+const isAlbum = () => isMap() && find('Natrag na slova').length === 1;
+/** The words on the open page of the album, in their order. */
+const cards = () =>
+  root.container
+    .queryAll((node) => node.props.accessibilityRole === 'button')
+    .map((node) => String(node.props.accessibilityLabel))
+    .filter((label) => allWords.some(({ glyphs }) => glyphs.join('') === label));
+
+async function openAlbum(made: string[]) {
+  await openMap(WORLD_1, made);
+  await press(ALBUM);
+  await settle();
+}
+
+test('without a finished word the map has no button for the album', async () => {
+  await openMap(WORLD_1);
+  expect(find(ALBUM)).toHaveLength(0);
+});
+
+test('a word that the app does not have opens no album', async () => {
+  await openMap(WORLD_1, ['OLD']);
+  expect(find(ALBUM)).toHaveLength(0);
+});
+
+test('the button comes with the first finished word', async () => {
+  await openMap(['I', 'T', 'A']);
+  await press(STAR);
+  await writeWord();
+  await listen();
+  await press('Dalje');
+  expect(isMap()).toBe(true);
+  expect(find(ALBUM)).toHaveLength(1);
+});
+
+test('the card of the game makes room for the button', async () => {
+  const gameFromRight = () => {
+    const [card] = find('Slušaj i napiši');
+    return StyleSheet.flatten(card.parent!.props.style).right;
+  };
+  await openMap(WORLD_1);
+  expect(gameFromRight()).toBe(32);
+  await act(async () => root.unmount());
+  await openMap(WORLD_1, ['TATA']);
+  expect(gameFromRight()).toBe(144); // the button begins at 128 from the right
+});
+
+const labels = allWords.map(({ glyphs }) => glyphs.join(''));
+test.each([
+  ['1 word', 1, [labels.slice(0, 1)]],
+  ['8 words', 8, [labels.slice(0, 8)]],
+  ['9 words', 9, [labels.slice(0, 8), labels.slice(8, 9)]],
+  ['all words', ids.length, [labels.slice(0, 8), labels.slice(8, 16), labels.slice(16)]],
+])('the album with %s has the right pages', async (_name, count, pages) => {
+  await openAlbum(ids.slice(0, count).reverse()); // made in another order than in the list
+  expect(mockScene).toMatchObject({ finished: true, still: true });
+  for (const [i, page] of pages.entries()) {
+    expect(cards()).toEqual(page);
+    expect(find(BACK)).toHaveLength(i > 0 ? 1 : 0);
+    expect(find(NEXT)).toHaveLength(i < pages.length - 1 ? 1 : 0);
+    if (i < pages.length - 1) await press(NEXT);
+    await settle();
+  }
+  for (const page of pages.slice(0, -1).reverse()) {
+    await press(BACK);
+    expect(cards()).toEqual(page);
+    await settle();
+  }
+});
+
+test('a picked word is written, comes to life and goes back to its page of the album', async () => {
+  await openAlbum(ids);
+  await press(NEXT);
+  await settle();
+  await press('KRAVA');
+  expect(isMap()).toBe(false);
+  expect(mockScene).toMatchObject({ word: 'KRAVA', finished: false });
+  for (let i = 0; i < 5; i++) await writeLetter();
+  await listen();
+  expect(mockScene).toMatchObject({ word: 'KRAVA', finished: true });
+  await press('Dalje');
+  expect(isAlbum()).toBe(true);
+  expect(cards()).toEqual(labels.slice(8, 16));
+  expect(await savedWords()).toEqual([...ids.filter((id) => id !== 'KRAVA'), 'KRAVA']);
+});
+
+test('the house of a picked word goes back to its page of the album, and saves nothing', async () => {
+  await openAlbum(ids);
+  await press(NEXT);
+  await settle();
+  await press('KRAVA');
+  await press('Natrag');
+  expect(isAlbum()).toBe(true);
+  expect(cards()).toEqual(labels.slice(8, 16));
+  expect(await savedWords()).toEqual(ids);
+});
+
+test('the house of the album goes to the map', async () => {
+  await openAlbum(['TATA']);
+  await press('Natrag na slova');
+  expect(find('Natrag na slova')).toHaveLength(0);
+  expect(find(ALBUM)).toHaveLength(1);
+});
+
+test('the album ignores a tap that lands just after it has opened or come back', async () => {
+  await openMap(WORLD_1, ids);
+  await press(ALBUM);
+  await press(NEXT); // it is where the button on the map was
+  await press('TATA');
+  expect(isAlbum()).toBe(true);
+  expect(cards()).toEqual(labels.slice(0, 8));
+  await settle();
+  await press('TATA');
+  await press('Natrag');
+  await press(NEXT); // it is where "Dalje" was
+  expect(cards()).toEqual(labels.slice(0, 8));
+});
+
+test('a double tap on an arrow turns one page, and the next tap after a moment turns again', async () => {
+  await openAlbum(ids);
+  await press(NEXT);
+  await press(NEXT);
+  expect(cards()).toEqual(labels.slice(8, 16));
+  await settle();
+  await press(NEXT);
+  expect(cards()).toEqual(labels.slice(16));
+  await press(BACK);
+  expect(cards()).toEqual(labels.slice(16));
+});
+
+test('two words tapped at once open only the first one', async () => {
+  await openAlbum(ids);
+  jest.mocked(sayAll).mockClear();
+  const taps = ['MAMA', 'TATA'].map((name) => find(name)[0]);
+  await act(async () => taps.forEach((button) => button.props.onClick()));
+  expect(said()).toEqual([['magic-mama-start']]);
+});
+
+test.each([
+  ['Slovo T', ALBUM],
+  [ALBUM, 'Slovo T'],
+])('%s and then %s, tapped before the map is covered: only the first opens', async (...names) => {
+  await openMap([...'ITAMOEUSL'], ids);
+  await press('Svijet Raketa');
+  const taps = names.map((name) => find(name)[0]);
+  await act(async () => taps.forEach((button) => button.props.onClick()));
+  await settle();
+  const lesson = names[0] === 'Slovo T';
+  expect(said()).toEqual(lesson ? [['step-watch']] : []);
+  expect(find('Natrag')).toHaveLength(lesson ? 1 : 0);
+  expect(find('Natrag na slova')).toHaveLength(lesson ? 0 : 1);
+
+  await press(lesson ? 'Natrag' : 'Natrag na slova');
+  await settle();
+  expect(find('Slovo T')).toHaveLength(1); // the map, with the picked world
+  await press(ALBUM); // it takes taps again
+  expect(isAlbum()).toBe(true);
+});
+
+test('a picked letter goes back to its world, and a picked word to its page of the album', async () => {
+  await openMap([...'ITAMOEUSL'], ids);
+  await press('Svijet Raketa');
+  await press('Slovo T');
+  await press('Natrag');
+  expect(isMap()).toBe(true);
+  expect(find('Slovo T')).toHaveLength(1);
+  await settle();
+
+  await press(ALBUM);
+  await settle();
+  await press(NEXT);
+  await settle();
+  await press('KRAVA');
+  await press('Natrag');
+  expect(isAlbum()).toBe(true);
+  expect(cards()).toEqual(labels.slice(8, 16));
+  await settle();
+  await press('Natrag na slova');
+  expect(isAlbum()).toBe(false);
+  expect(find('Slovo T')).toHaveLength(1); // still the picked world
+});
+
+test('the private word is in the album after ATOM, with its general scene', async () => {
+  await openAlbum(['private', 'ATOM', 'AUTO']);
+  expect(cards()).toEqual(['ATOM', 'TRONJ', 'AUTO']);
+  await press('TRONJ');
+  expect(mockScene).toMatchObject({ word: 'private', finished: false });
 });

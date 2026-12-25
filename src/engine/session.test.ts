@@ -2,6 +2,7 @@ import { letters } from '../../content/letters';
 import type { NumberLesson, Progress, Word } from '../types';
 import {
   LETTER_ORDER,
+  madeWords,
   nextWord,
   offeredLetters,
   offeredNumbers,
@@ -210,5 +211,11 @@ describe('words', () => {
   test('NJ is one letter, not N and J', () => {
     expect(nextWord(progress(done('K', 'O', 'N', 'J')), [konj])).toBeUndefined();
     expect(nextWord(progress(done('K', 'O', 'NJ')), [konj])).toBe(konj);
+  });
+
+  test('the made words are in the order of the list, without those that are not in it', () => {
+    const saved = progress({}, { words: ['private', 'ATOM', 'TATA'] });
+    expect(madeWords(saved, [tata, konj, atom])).toEqual([tata, atom]);
+    expect(madeWords(progress({}, { words: ['private'] }), [tata])).toEqual([]);
   });
 });
