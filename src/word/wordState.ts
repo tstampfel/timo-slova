@@ -2,6 +2,7 @@
 // checker and the same help. Pure functions, used as a React reducer.
 import { startLesson } from '../engine/lesson';
 import { nextScene, type Scene, type SceneEvent, takesInk } from '../lesson/scene';
+import { HOME } from '../strokes/free';
 import type { Glyph, Point, Word } from '../types';
 
 export type WordState = {
@@ -53,6 +54,7 @@ function startLetter(glyph: Glyph, say: string[]): Scene {
     lesson,
     shown: lesson,
     lines: [],
+    place: HOME,
     busy: null,
     mood: 'show',
     say,

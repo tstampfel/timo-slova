@@ -81,6 +81,7 @@ function WordWriting({ word, onWritten, onLeave }: WritingProps) {
       <LessonCanvas
         glyph={glyph}
         lesson={shown}
+        place={state.scene.place}
         inWord
         lines={lines}
         onLine={(drawn) => dispatch({ type: 'line', line: drawn })}

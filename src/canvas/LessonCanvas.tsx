@@ -14,6 +14,7 @@ import {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { HOME, type Place, placeStroke } from '../strokes/free';
 import type { Glyph, LessonState, Stroke } from '../types';
 import { Arrow, CARD, Demo, Letter, StartDot, WritingLines } from './GuideDrawings';
 import { guidesFor } from './guides';
@@ -26,6 +27,7 @@ type Props = Omit<ComponentProps<typeof WritingCanvas>, 'drawing'> & {
   glyph: Glyph;
   lesson: Pick<LessonState, 'step' | 'stroke' | 'misses'>;
   inWord?: boolean;
+  place?: Place; // where the child writes the glyph: the help for the current stroke goes there
   takesInk: boolean;
   drawing: SharedValue<boolean>;
   showStroke: boolean; // Timo draws the current stroke; not for the watch step
@@ -41,6 +43,7 @@ export function LessonCanvas({
   glyph,
   lesson,
   inWord,
+  place = HOME,
   showStroke,
   showWay = false,
   onShown,
@@ -51,7 +54,7 @@ export function LessonCanvas({
 }: Props) {
   const { step, stroke, misses } = lesson;
   const guides = guidesFor(step, misses, inWord);
-  const current = glyph.strokes[stroke];
+  const current = placeStroke(glyph.strokes[stroke], place);
 
   const font = useFont(Baloo2_800ExtraBold, 32);
   const size = useSharedValue<SkSize>({ width: 0, height: 0 });

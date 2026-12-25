@@ -101,3 +101,19 @@ test('the next round starts fresh, but only when this one is done', () => {
   expect(next).toEqual(startRound(5));
   expect(play(next, start)).toBe(next); // the second tap of a double tap
 });
+
+test('the digit may be written to the side, and its next line belongs there', () => {
+  const beside = (stroke: number, dx: number): RoundEvent => ({
+    type: 'line',
+    line: pathToPoints(digit(4).strokes[stroke].path).map(({ x, y }) => ({ x: x + dx, y })),
+  });
+  const first = play(startRound(4), beside(0, 30));
+  expect(first).toMatchObject({ phase: 'write', place: { x: 30, y: 0, scale: 1 } });
+  expect(play(first, beside(1, 30)).phase).toBe('done');
+  expect(play(first, beside(1, 0)).phase).toBe('count');
+
+  const done = play(fourMisses(first), { type: 'shown' });
+  expect(done.lines[1][0]).toEqual({ x: 90, y: 0 });
+  const next = play(done, { type: 'start', value: 5 });
+  expect(next.place).toEqual({ x: 0, y: 0, scale: 1 });
+});

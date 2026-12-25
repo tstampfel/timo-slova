@@ -117,3 +117,24 @@ test('the dot and the arrow can be shown in the last step too, but not while the
     expect(waiting).not.toContain(colour);
   }
 });
+
+test('the dot and the arrow are where the child writes the letter', async () => {
+  const t = letters.find(({ id }) => id === 'T')!;
+  const lesson = { step: 'alone', stroke: 1, misses: 1 } as const;
+  const place = { x: 30, y: 20, scale: 0.5 };
+  // The middle of a colour, in units of the writing box.
+  const middle = (pixels: string[], colour: string) => {
+    const at = pixels.flatMap((one, i) => (one === colour ? [i] : []));
+    const [xs, ys] = [at.map((i) => i % 808), at.map((i) => Math.floor(i / 808))];
+    const mean = (all: number[], from: number) =>
+      (all.reduce((sum, n) => sum + n, 0) / all.length - from) / 4.4;
+    return { x: mean(xs, 184), y: mean(ys, 104) };
+  };
+  const dot = middle(await drawTrace(t, 1, false, { lesson, place }), DOT);
+  expect(dot.x).toBeCloseTo(35, 0); // the bar of T begins at 10, 0
+  expect(dot.y).toBeCloseTo(20, 0);
+  const home = middle(await drawTrace(t, 1, false, { lesson, inWord: true }), ARROW);
+  const arrow = middle(await drawTrace(t, 1, false, { lesson, inWord: true, place }), ARROW);
+  expect(arrow.y - home.y).toBeCloseTo(20, 0);
+  expect(arrow.x).toBeGreaterThan(35);
+});
