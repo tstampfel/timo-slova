@@ -95,3 +95,10 @@ test('it has colour but stands still when the tablet asks for less motion', asyn
   expect(mockDrawing.finished).toBe(true);
   expect(mockDrawing.ms.get()).toBe(0);
 });
+
+test('in the album it has colour but stands still', async () => {
+  await act(async () => root.render(<WordScene word="TATA" finished still />));
+  frames(5);
+  expect(mockDrawing.finished).toBe(true);
+  expect(mockDrawing.ms.get()).toBe(0);
+});

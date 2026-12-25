@@ -6,12 +6,14 @@ import { SceneDrawing } from './SceneDrawing';
 import { SCENE } from './scenes';
 import { useClock } from './useClock';
 
+type Props = { word: string; finished: boolean; still?: boolean };
+
 /**
- * What a word brings to life: pale and still, and when the word is finished in colour and moving.
- * Fills the width of its parent.
+ * What a word brings to life: pale and still, and when the word is finished in colour and moving,
+ * or in colour and `still`. Fills the width of its parent.
  */
-export function WordScene({ word, finished }: { word: string; finished: boolean }) {
-  const ms = useClock(finished);
+export function WordScene({ word, finished, still = false }: Props) {
+  const ms = useClock(finished && !still);
   const size = useSharedValue<SkSize>({ width: 0, height: 0 });
   const fit = useDerivedValue(() => [{ scale: size.get().width / SCENE.width }]);
   return (
