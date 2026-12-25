@@ -13,7 +13,7 @@ const GROW_AFTER_MS = 400;
 const GROW_MS = 500;
 
 /** How far the canvas goes past the space for the picture on every side, for ink that strays. */
-export const SPILL = 80;
+export const SPILL = 88;
 
 /** Puts the box of PICTURE in the middle of a canvas of this size. */
 export function pictureFit({ width, height }: SkSize) {
@@ -47,6 +47,7 @@ export function RewardPicture({ picture, ink, ms, still }: PictureProps) {
   const path = ink.map((line) => inkPath(line, letter)).join(' ');
   const written = (
     <>
+      {letter.fill && <Path path={path} color={letter.fill} opacity={size} />}
       {letter.edge && (
         <Path path={path} {...round} strokeWidth={edgeWidth} color={letter.edge.color} />
       )}

@@ -7,7 +7,7 @@ import { pathToPoints } from '../strokes/path';
 import type { Glyph, LessonState, Mood, Point } from '../types';
 
 /** How far the pen may stray, in writing box units. To be tuned on the tablet. */
-export const TOLERANCE = 16;
+export const TOLERANCE = 20;
 
 export type Scene = {
   glyph: Glyph;
