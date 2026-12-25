@@ -67,6 +67,14 @@ Numbers follow the same rules, separately from letters and without a word. A num
 - A word left halfway starts again.
 - One private word can come from `content/private-word.json`, which git ignores. It comes after ATOM in the word list and has a general scene. Its ID is always `private`, also in the saved progress, so a changed word counts as made if the old one was. `metro.config.js` checks the file before every build; no message shows the word.
 
+### Moje riječi
+
+- The album of the finished words, `/words`. Its button is in the top right corner of the letters map as soon as one word is finished; the card of "Slušaj i napiši" is then to the left of it.
+- One card for each finished word, in the order of `content/words.ts`: its scene in colour, standing still, and the word. Unfinished words are not shown. The private word has a card only while its file is there.
+- 8 cards on a page. An arrow is there only if there is a page that way. No swiping.
+- A tap opens the word, to be written again as from the star. Dalje and the house then lead back to the same page of the album; from the star they lead to the map.
+- A picked word counts as the one made last, so the star brings it later.
+
 ### Slušaj i napiši
 
 - The card is on the letters map, beside the title, when 5 letters are finished and Timo can say at least three of them. Before that there is no card and no gap.
@@ -148,7 +156,7 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, number, how-many, which-missing, machine, listen-write
+app/            screens: start, letters map, numbers map, lesson, word, words (the album), number, how-many, which-missing, machine, listen-write
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
