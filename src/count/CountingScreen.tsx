@@ -9,6 +9,7 @@ import { finishNumber } from '../storage/currentProgress';
 import { Timo } from '../timo/Timo';
 import { NextButton } from '../ui/NextButton';
 import { useJustOpened } from '../ui/useJustOpened';
+import { useLeaving } from '../ui/useLeaving';
 import { sayAll, stop } from '../voice';
 import { afterSpeech } from '../voice/afterSpeech';
 import { useAway } from '../voice/useAway';
@@ -71,12 +72,7 @@ export function CountingScreen({ value, confetti, onNext, onHome }: Props) {
 
   const goesOn = counted && heard === placed;
 
-  // The screen may still be seen for a moment while it closes, but without confetti.
-  const [leaving, setLeaving] = useState(false);
-  const go = (away: () => void) => () => {
-    setLeaving(true);
-    away();
-  };
+  const { leaving, go } = useLeaving();
 
   return (
     <View style={styles.screen}>
