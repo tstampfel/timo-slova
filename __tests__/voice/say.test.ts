@@ -19,6 +19,7 @@ jest.mock('expo-audio', () => ({
   createAudioPlayer: jest.fn((source: number) => {
     mockCalls.push(`load ${source}`);
     return {
+      playing: false,
       addListener: (_: string, listener: typeof mockPlayerStatus) => (mockPlayerStatus = listener),
       play: () => {
         mockCalls.push('play');
@@ -42,6 +43,7 @@ jest.mock('expo-speech', () => ({
   stop: jest.fn(async () => {
     mockCalls.push('stop speech');
   }),
+  isSpeakingAsync: jest.fn(async () => true),
 }));
 
 const croatian = { identifier: 'hr-hr-x-hra-local', language: 'hr-HR' };
@@ -141,30 +143,36 @@ test('a recorded-only line plays its recording', async () => {
   expect(mockCalls.slice(-2)).toEqual(['load 7', 'play']);
 });
 
-test('"T kao TORTA!" is read as the word only, even when sound-t is recorded', async () => {
+test('"T kao TORTA!" is read as the word only without a recording of the sound', async () => {
   await voice.say('word-torta');
+  expect(mockCalls.filter((call) => /^(speak|load)/.test(call))).toEqual(['speak Torta!']);
+});
+
+test('"T kao TORTA!" is the recorded sound and then "kao torta!"', async () => {
   mockRecordings.set('sound-t', [7]);
   await voice.say('word-torta');
   expect(mockCalls.filter((call) => /^(speak|load)/.test(call))).toEqual([
-    'speak Torta!',
-    'speak Torta!',
+    'load 7',
+    'speak kao torta!',
   ]);
 });
 
 test('"T kao TORTA!" plays its own recording', async () => {
-  mockRecordings.set('word-torta', [7]);
+  mockRecordings.set('word-torta', [7]).set('sound-t', [8]);
   await voice.say('word-torta');
   expect(mockCalls.slice(-2)).toEqual(['load 7', 'play']);
   expect(Speech.speak).not.toHaveBeenCalled();
 });
 
-test('vowel words are read in full, in normal spelling', async () => {
+test('vowel words are read in full, in normal spelling, also when the sound is recorded', async () => {
+  mockRecordings.set('sound-i', [7]).set('sound-o', [8]);
   await voice.say('word-iglu');
   await voice.say('word-oko');
   expect(mockCalls.filter((call) => call.startsWith('speak'))).toEqual([
     'speak I kao iglu!',
     'speak O kao oko!',
   ]);
+  expect(createAudioPlayer).not.toHaveBeenCalled();
 });
 
 test.each([
@@ -353,5 +361,140 @@ describe('the end of a line', () => {
     await settle();
     expect(list.ended).toBe(true);
     expect(mockCalls).not.toContain('speak Super!');
+  });
+});
+
+describe('a recorded sound and then its word', () => {
+  const GAP = 300; // longer than the real one, which the owner tunes by ear
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockLinesEnd = false;
+    mockRecordings.set('sound-c', [7]);
+  });
+  afterEach(() => {
+    voice.stop();
+    jest.useRealTimers();
+  });
+
+  const wait = (ms: number) => jest.advanceTimersByTimeAsync(ms);
+  const heard = () => mockCalls.filter((call) => /^(speak|load)/.test(call));
+
+  function follow(line: Promise<void>) {
+    const seen = { ended: false };
+    line.then(() => (seen.ended = true));
+    return seen;
+  }
+
+  test('the word waits for the end of the sound, and the line for the end of the word', async () => {
+    const line = follow(voice.say('word-cvijet'));
+    await wait(1000);
+    expect(heard()).toEqual(['load 7']);
+    mockPlayerStatus({ didJustFinish: true });
+    await wait(GAP);
+    expect(heard()).toEqual(['load 7', 'speak kao cvijet!']);
+    expect(line.ended).toBe(false);
+    (mockSpeech.onDone as () => void)();
+    await wait(0);
+    expect(line.ended).toBe(true);
+  });
+
+  test('a list tells about it once, so the screen shows the same text for both parts', async () => {
+    const lines: string[] = [];
+    const list = follow(voice.sayAll(['word-cvijet', 'super'], (id) => lines.push(id)));
+    mockPlayerStatus({ didJustFinish: true });
+    await wait(GAP);
+    expect(heard().at(-1)).toBe('speak kao cvijet!');
+    expect(lines).toEqual(['word-cvijet']);
+    (mockSpeech.onDone as () => void)();
+    await wait(0);
+    expect(lines).toEqual(['word-cvijet', 'super']);
+    expect(list.ended).toBe(false);
+  });
+
+  test('the word counts as speaking, so the button waits for it', async () => {
+    voice.say('word-cvijet');
+    mockPlayerStatus({ didJustFinish: true });
+    await wait(GAP);
+    expect(await voice.isSpeaking()).toBe(true);
+  });
+
+  test('said again, it is the whole sentence again', async () => {
+    mockLinesEnd = true;
+    for (let i = 0; i < 2; i++) {
+      const line = follow(voice.say('word-cvijet'));
+      await wait(GAP);
+      expect(line.ended).toBe(true);
+    }
+    expect(heard()).toEqual(['load 7', 'speak kao cvijet!', 'load 7', 'speak kao cvijet!']);
+  });
+
+  test.each([
+    ['during the sound', () => {}],
+    ['in the gap', () => mockPlayerStatus({ didJustFinish: true })],
+  ])('stop %s ends the line, and the word is never said', async (_, before) => {
+    const line = follow(voice.say('word-cvijet'));
+    before();
+    await wait(0);
+    voice.stop();
+    await wait(0);
+    expect(line.ended).toBe(true);
+    await wait(10_000);
+    expect(heard()).toEqual(['load 7']);
+    expect(mockCalls).toContain('release');
+  });
+
+  test.each([
+    ['during the sound', () => {}],
+    ['in the gap', () => mockPlayerStatus({ didJustFinish: true })],
+  ])('a new line %s replaces both parts', async (_, before) => {
+    voice.say('word-cvijet');
+    before();
+    await wait(0);
+    voice.say('super');
+    await wait(10_000);
+    expect(heard()).toEqual(['load 7', 'speak Super!']);
+  });
+
+  test('stop during the word stops the speech and ends the line', async () => {
+    const line = follow(voice.say('word-cvijet'));
+    mockPlayerStatus({ didJustFinish: true });
+    await wait(GAP);
+    mockCalls.length = 0;
+    voice.stop();
+    await wait(0);
+    expect(mockCalls).toEqual(['stop speech']);
+    expect(line.ended).toBe(true);
+  });
+
+  test('when the sound fails in the middle, only the word is said', async () => {
+    const line = follow(voice.say('word-cvijet'));
+    mockPlayerStatus({ didJustFinish: false, error: null });
+    await wait(200);
+    mockPlayerStatus({ didJustFinish: false, error: 'broken file' });
+    await wait(GAP);
+    expect(heard()).toEqual(['load 7', 'speak Cvijet!']);
+    expect(line.ended).toBe(false);
+    (mockSpeech.onDone as () => void)();
+    await wait(0);
+    expect(line.ended).toBe(true);
+  });
+
+  test('when the sound cannot be played at all, only the word is said', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    jest.mocked(createAudioPlayer).mockImplementationOnce(() => {
+      throw new Error('no audio');
+    });
+    voice.say('word-cvijet');
+    await wait(GAP);
+    expect(heard()).toEqual(['speak Cvijet!']);
+    warn.mockRestore();
+  });
+
+  test('when the sound never reports its end, it is stopped and only the word is said', async () => {
+    voice.say('word-cvijet');
+    await wait(6000 + GAP);
+    expect(heard()).toEqual(['load 7', 'speak Cvijet!']);
+    expect(mockCalls.indexOf('release')).toBeLessThan(mockCalls.indexOf('speak Cvijet!'));
   });
 });
