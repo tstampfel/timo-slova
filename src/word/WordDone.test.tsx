@@ -29,7 +29,7 @@ jest.mock('@shopify/react-native-skia', () => ({
   // Only the confetti has a canvas of the whole screen here, all others are mocked or small.
   Canvas: ({ style, children }: { style: ViewStyle; children: React.ReactNode }) => {
     const flat = mockStyleSheet.flatten(style);
-    if (flat.position === 'absolute') mockCanvas = flat;
+    if (flat?.position === 'absolute') mockCanvas = flat;
     return children;
   },
   Group: ({ children }: { children: React.ReactNode }) => children,
@@ -131,8 +131,8 @@ test.each(['Dalje', 'Natrag'])('%s leaves and hides it at once, but keeps it', a
 test('Android back hides it too, and is left to the navigation', async () => {
   const listen = jest.spyOn(BackHandler, 'addEventListener');
   await show(over);
-  const [, onBack] = listen.mock.calls[0];
-  let taken: boolean | null | undefined;
+  const onBack = listen.mock.calls[0][1] as () => boolean;
+  let taken: boolean | undefined;
   await act(async () => {
     taken = onBack();
   });
