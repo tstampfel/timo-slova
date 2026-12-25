@@ -20,11 +20,16 @@ const BIG_SWING = 0.45; // of the depth of the drawn line: a smaller swing is on
 const SHORT_START = 40;
 const START_SHAPE = 0.5; // of its length: how far the corner may be off
 
+// A last part shorter than this, after a straight line at least that long, is a hook: the end of J.
+const SHORT_END = 40;
+const LONG_LINE = 50;
+const LEAST_HOOK = 4; // units to the side. Kind rather than strict: a small round hook must pass
+
 /**
  * Compares one pen line with the one expected stroke.
  * `tolerance` is how far the pen may stray, in writing box units (the box is 100 wide).
  * It is the same for every stroke, so a letter that sits a little to the side stays right as a
- * whole. The shape of short strokes and short starts is then checked more closely.
+ * whole. The shape of short strokes, short starts and short ends is then checked more closely.
  */
 export function checkStroke(pen: Point[], stroke: Stroke, tolerance: number): StrokeResult {
   const path = pathToPoints(stroke.path);
@@ -46,7 +51,10 @@ export function checkStroke(pen: Point[], stroke: Stroke, tolerance: number): St
   }
   if (distance(drawn[0], expected[0]) > tolerance) return { ok: false, why: 'start' };
   if (longEnough && forward[last] <= tolerance) {
-    const why = short ? shortMistake(drawn, expected) : startMistake(resampleFinely(pen), path);
+    const fine = resampleFinely(pen);
+    const why = short
+      ? shortMistake(drawn, expected)
+      : (startMistake(fine, path) ?? endMistake(fine, path));
     return why ? { ok: false, why } : { ok: true };
   }
   // The pen followed the stroke correctly, but stopped before its end.
@@ -133,9 +141,7 @@ function middle(line: Point[]): Point {
  */
 function sidesOf(line: Point[]): number[] {
   const [a, b] = [line[0], line[line.length - 1]];
-  return line.map((p) =>
-    Math.round(((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) / distance(a, b)),
-  );
+  return line.map((p) => Math.round(aside(p, a, b)));
 }
 
 /** The big swings in order, '+-' for a ˇ. */
@@ -160,6 +166,28 @@ function startMistake(drawn: Point[], path: Point[]): 'shape' | null {
   const target = { x: drawn[0].x + end.x - start.x, y: drawn[0].y + end.y - start.y };
   const off = Math.min(...drawn.map((point) => distance(point, target)));
   return off > distance(start, end) * START_SHAPE ? 'shape' : null;
+}
+
+/** Finds a missing hook at the end, which the tolerance alone lets through. */
+function endMistake(drawn: Point[], path: Point[]): 'coverage' | null {
+  let bend = path.length - 1;
+  while (bend > 0 && distance(path[bend - 1], path[bend]) < LONG_LINE) bend--;
+  if (bend === 0 || bend === path.length - 1) return null;
+  if (lineLength(path.slice(bend)) >= SHORT_END) return null;
+
+  // The first half of the drawn line shows where the stem goes, so a slanted line has no hook.
+  // Only where the line ends counts, not the shape of the hook.
+  const [from, to] = [path[bend - 1], path[bend]];
+  const [start, end] = [drawn[0], drawn[drawn.length - 1]];
+  const along = (p: Point) => (p.x - start.x) * (to.x - from.x) + (p.y - start.y) * (to.y - from.y);
+  const half = drawn.find((p) => along(p) >= along(end) / 2) ?? end;
+  const side = Math.sign(aside(path[path.length - 1], from, to));
+  return aside(end, start, half) * side < LEAST_HOOK ? 'coverage' : null;
+}
+
+/** How far the point is from the straight line through a and b: positive on one side of it. */
+function aside(p: Point, a: Point, b: Point): number {
+  return ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) / distance(a, b);
 }
 
 /** True if the line turns by more than 45 degrees at this point. A curve turns far less. */
