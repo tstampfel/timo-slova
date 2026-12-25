@@ -13,7 +13,7 @@ const GROW_AFTER_MS = 400;
 const GROW_MS = 500;
 
 /** How far the canvas goes past the space for the picture on every side, for ink that strays. */
-export const SPILL = 80;
+export const SPILL = 88;
 
 /** Puts the box of PICTURE in the middle of a canvas of this size. */
 export function pictureFit({ width, height }: SkSize) {
