@@ -1,6 +1,7 @@
 import { letters } from '../../content/letters';
 import { digits } from '../../content/numbers';
 import { voiceLines } from '../../content/voice-lines';
+import { checkStroke } from '../strokes/checkStroke';
 import { pathToPoints } from '../strokes/path';
 import type { Glyph, Point } from '../types';
 import { nextScene, type Scene, type SceneEvent, startScene, takesInk, wordLine } from './scene';
@@ -213,4 +214,11 @@ test.each<[string, string, number, Point[]]>([
   if (stroke === 1) scene = write(scene);
   const next = after(scene, { type: 'line', line: drawn });
   expect(next.shown).toMatchObject({ stroke, misses: 1 });
+});
+
+test('a clearly wobbly but complete line is right, which it was not at 16', () => {
+  const scene = at('I', 'trace');
+  const wobbly = line([50, 0], [68, 20], [32, 45], [68, 70], [50, 100]);
+  expect(checkStroke(wobbly, scene.glyph.strokes[0], 16).ok).toBe(false);
+  expect(after(scene, { type: 'line', line: wobbly }).lines).toEqual([wobbly]);
 });
