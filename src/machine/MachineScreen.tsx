@@ -1,6 +1,6 @@
 import { Canvas, Group } from '@shopify/react-native-skia';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { BackHandler, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -60,13 +60,20 @@ export function MachineScreen({ onLeave }: { onLeave: () => void }) {
   const away = useAway();
   const [allSaid, setAllSaid] = useState(false); // after landing
 
-  // The screen is still seen for a moment while it closes. The step stays as it is until then: a
-  // confetti that is removed now is still drawn by Android, in front of everything.
+  // The screen is still seen for a moment while it closes. The step stays as it is until then, and
+  // the confetti is only hidden: see `hidden` in Confetti.
   const [leaving, setLeaving] = useState(false);
-  const leave = () => {
+  const leave = useCallback(() => {
     setLeaving(true);
     onLeave();
-  };
+  }, [onLeave]);
+  useEffect(() => {
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      leave();
+      return true; // the router has nothing left to do
+    });
+    return () => back.remove();
+  }, [leave]);
   const closing = leaving && stage !== 'landed'; // after landing no step follows
 
   useEffect(() => {
@@ -118,7 +125,7 @@ export function MachineScreen({ onLeave }: { onLeave: () => void }) {
         <Landscape {...window} />
       </Canvas>
       {/* Mounted once per launch, also when the flight starts again after the background. */}
-      {stage === 'flight' && <Confetti size="big" around={STARS_AROUND} />}
+      {stage === 'flight' && <Confetti size="big" around={STARS_AROUND} hidden={leaving} />}
       <GestureDetector gesture={gesture}>
         <Canvas style={StyleSheet.absoluteFill}>
           <Board machine={machine} />

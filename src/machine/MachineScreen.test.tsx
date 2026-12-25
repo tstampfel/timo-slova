@@ -1,5 +1,5 @@
 import { act, useEffect as mockUseEffect, useState as mockUseState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, BackHandler } from 'react-native';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
 import type { Machine } from '../engine/machine';
@@ -19,6 +19,7 @@ let mockBoard: { machine: Machine };
 let mockFlying: boolean;
 
 const mockConfetti = jest.fn();
+let mockHidden: boolean | undefined;
 let mockEndVoice: () => void;
 jest.mock('../voice', () => ({
   sayAll: jest.fn(() => new Promise<void>((resolve) => (mockEndVoice = resolve))),
@@ -38,7 +39,8 @@ jest.mock('./MachineDrawings', () => ({
   },
 }));
 jest.mock('../confetti/Confetti', () => ({
-  Confetti: ({ size }: { size: string }) => {
+  Confetti: ({ size, hidden }: { size: string; hidden?: boolean }) => {
+    mockHidden = hidden;
     mockUseEffect(() => mockConfetti(size), [size]); // once per time it is mounted
     return 'confetti ';
   },
@@ -70,6 +72,7 @@ jest.mock('react-native-reanimated', () => ({
 
 let root: Root;
 let appState: (state: 'active' | 'background') => void;
+let goBack: () => boolean | null | undefined;
 const onLeave = jest.fn();
 
 const pegs = pegCentres(10, PEGS).map(({ x, y }) => ({ x: x + PEGS.x, y: y + PEGS.y }));
@@ -123,6 +126,10 @@ beforeEach(async () => {
   jest.mocked(isSpeaking).mockResolvedValue(true);
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
     appState = listener as typeof appState;
+    return { remove: jest.fn() };
+  });
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, listener) => {
+    goBack = listener as typeof goBack;
     return { remove: jest.fn() };
   });
   mockConfigs.length = 0;
@@ -293,7 +300,10 @@ test('the big confetti falls once per launch, behind the machine, the rocket and
   expect(mockConfetti.mock.calls).toEqual([['big'], ['big']]);
 });
 
-test('leaving in the flight stops it there, so the confetti is not removed while the screen closes', async () => {
+test.each([
+  ['the house', () => press('Natrag na brojeve')],
+  ['Android back', () => act(async () => void expect(goBack()).toBe(true))],
+])('%s in the flight stops it there, and hides the confetti without removing it', async (_, go) => {
   await place(10);
   withoutVoice();
   await press('Pokreni raketu');
@@ -301,8 +311,10 @@ test('leaving in the flight stops it there, so the confetti is not removed while
   expect(fallsNow()).toBe(true);
   jest.mocked(stop).mockClear();
   jest.mocked(sayAll).mockClear();
-  await press('Natrag na brojeve');
+  expect(mockHidden).toBe(false);
+  await go();
   expect(onLeave).toHaveBeenCalledTimes(1);
+  expect(mockHidden).toBe(true);
   expect(stop).toHaveBeenCalled();
   await wait(1000);
   expect(fallsNow()).toBe(true);
