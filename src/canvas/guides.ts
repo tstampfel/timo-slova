@@ -13,8 +13,8 @@ export type Guides = {
   dot: boolean; // at the start of the current stroke
 };
 
-/** misses: on the current stroke, in this step. */
-export function guidesFor(step: Step, misses: number): Guides {
+/** misses: on the current stroke, in this step. A word has only the step alone, with more help. */
+export function guidesFor(step: Step, misses: number, inWord = false): Guides {
   switch (step) {
     case 'watch':
       return { letter: 'wide', arrow: false, dot: false };
@@ -23,7 +23,7 @@ export function guidesFor(step: Step, misses: number): Guides {
     case 'help':
       return { letter: 'shadow', arrow: false, dot: true };
     case 'alone':
-      return { letter: null, arrow: false, dot: misses >= 1 };
+      return { letter: null, arrow: inWord && misses >= 1, dot: misses >= 1 };
   }
 }
 

@@ -43,12 +43,19 @@ test('starts fresh when nothing is saved', async () => {
   });
 });
 
+test('progress saved before there were words still loads', async () => {
+  const { words, ...old } = saved;
+  await store(old);
+  expect(await loadProgress()).toEqual({ ...saved, words: [] });
+  expect(await AsyncStorage.getItem('progress-damaged')).toBeNull();
+});
+
 test.each<[string, unknown]>([
   ['broken JSON', '{"version":1,'],
   ['null', null],
   ['a list', []],
   ['another version', { ...saved, version: 2 }],
-  ['a missing field', { ...saved, words: undefined }],
+  ['a missing field', { ...saved, numbers: undefined }],
   ['glyphs as a list', { ...saved, glyphs: [] }],
   ['an empty glyph', { ...saved, glyphs: { I: null } }],
   ['damaged misses', { ...saved, glyphs: { I: { ...saved.glyphs.I, missesPerStroke: ['4'] } } }],

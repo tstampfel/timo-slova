@@ -12,6 +12,7 @@ import { RewardScreen } from '../reward/RewardScreen';
 import { Timo } from '../timo/Timo';
 import type { Glyph, Point, Step } from '../types';
 import { HOUSE, Icon } from '../ui/Icon';
+import { ListenButton } from '../ui/ListenButton';
 import { NextButton } from '../ui/NextButton';
 import { bubbleText } from './bubble';
 import { hasReward } from './scene';
@@ -25,9 +26,6 @@ const STEPS: [Step, string][] = [
   ['help', 'Pomozi'],
   ['alone', 'Sam'],
 ];
-
-const SPEAKER = 'M4 9.5h3.5L12 5.5v13l-4.5-4H4z';
-const SOUND_WAVES = 'M15.5 9a4.5 4.5 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11';
 
 type LessonScreenProps = LessonOptions & {
   glyph: Glyph;
@@ -80,14 +78,7 @@ export function LessonScreen({ glyph, before, onNext, ...options }: LessonScreen
             <StepLabel key={step} number={i + 1} name={name} on={step === shown.step} />
           ))}
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Poslušaj glas"
-          onPress={() => dispatch({ type: 'listen' })}
-          style={[styles.button, styles.listen]}
-        >
-          <Icon paths={[SPEAKER, SOUND_WAVES]} size={40} color="#FFFFFF" />
-        </Pressable>
+        <ListenButton onPress={() => dispatch({ type: 'listen' })} />
       </View>
 
       <View style={styles.bubble}>
@@ -134,7 +125,7 @@ function useLeave() {
 type WatchingTimoProps = ComponentProps<typeof Timo> & { drawing: SharedValue<boolean> };
 
 /** While the child draws, Timo watches. A component of its own, so only Timo renders again. */
-function WatchingTimo({ mood, drawing, ...timo }: WatchingTimoProps) {
+export function WatchingTimo({ mood, drawing, ...timo }: WatchingTimoProps) {
   const [watching, setWatching] = useState(false);
   useAnimatedReaction(
     () => drawing.get(),
@@ -156,7 +147,7 @@ function StepLabel({ number, name, on }: { number: number; name: string; on: boo
   );
 }
 
-function Hills() {
+export function Hills() {
   const { width, height } = useWindowDimensions();
   return (
     <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -189,7 +180,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#FFFFFF',
   },
-  listen: { backgroundColor: '#F0563F' },
   steps: { flexDirection: 'row', gap: 12 },
   step: {
     flexDirection: 'row',
