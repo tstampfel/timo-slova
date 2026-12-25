@@ -33,26 +33,30 @@ const place = (x: number, y: number, scale: number): Move => ({
   },
 });
 
-/** Both robots lean together, around a point between their feet, so their hands never let go. */
+/**
+ * Both robots lean together, around a point between their feet, so their hands never let go. They
+ * rise a little on the way, or the outer foot would sink below the edge.
+ */
 const sway: Move = {
   origin: { x: 230, y: 238 },
   at: (ms) => {
     'worklet';
-    return { transform: [{ rotate: 0.03 * Math.sin(ms / 500) }] };
+    const lean = Math.sin(ms / 500);
+    return { transform: [{ translateY: -3 * lean ** 2 }, { rotate: 0.03 * lean }] };
   },
 };
 
 const RISE_MS = 2400;
 
-/** Rises and fades away, then shows again where it began. */
-const rise = (x: number, y: number, scale: number): Move => ({
+/** Rises by `height` and fades away, then shows again where it began. */
+const rise = (x: number, y: number, scale: number, height: number): Move => ({
   at: (ms) => {
     'worklet';
     const t = (ms % RISE_MS) / RISE_MS;
     const up = Math.min(t / 0.8, 1);
     const back = t > 0.8 ? (t - 0.8) / 0.2 : 0;
     return {
-      transform: [{ translateX: x }, { translateY: y - (back ? 0 : 34 * up) }, { scale }],
+      transform: [{ translateX: x }, { translateY: y - (back ? 0 : height * up) }, { scale }],
       opacity: back || 1 - up,
     };
   },
@@ -75,7 +79,7 @@ const flame: Move = {
   origin: { x: 96, y: 120 }, // where it leaves the rocket
   at: (ms) => {
     'worklet';
-    return { transform: [{ scaleX: 1 + 0.16 * Math.sin(ms / 70) }] };
+    return { transform: [{ scaleX: 1 + 0.12 * Math.sin(ms / 70) }] };
   },
 };
 
@@ -162,8 +166,8 @@ const robot = (color: string, eyes: Part[], extra: Part[] = []): Part[] => [
 
 const HEART = 'M0 14 C-26 -4 -16 -24 0 -10 C16 -24 26 -4 0 14 Z';
 const hearts = (redX: number, pinkX: number): Part[] => [
-  { move: rise(redX, 62, 1.5), parts: [{ path: HEART, fill: RED }] },
-  { move: rise(pinkX, 30, 1), parts: [{ path: HEART, fill: '#F7A8B8' }] },
+  { move: rise(redX, 62, 1.5, 34), parts: [{ path: HEART, fill: RED }] },
+  { move: rise(pinkX, 30, 1, 15), parts: [{ path: HEART, fill: '#F7A8B8' }] },
 ];
 
 const moustache: Part = {

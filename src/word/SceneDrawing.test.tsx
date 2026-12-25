@@ -1,3 +1,4 @@
+import { Group } from '@shopify/react-native-skia';
 import type { ReactElement } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 
@@ -103,4 +104,46 @@ test('the rocket flies out on the right and comes back from the left to its plac
   expect(coming[0]).toBe(0);
   expect(coming.at(-1)).toBeLessThan(380);
   expect((await draw('TIMO', 5000)).at(370, 120)).toEqual(RED);
+});
+
+/** How far the drawing reaches past the box of the scene, on each side, at any of these moments. */
+async function outside(id: string, moments: number[]) {
+  const room = 30;
+  const [width, height] = [SCENE.width + 2 * room, SCENE.height + 2 * room];
+  const image = await headless.drawOffscreen(
+    headless.makeOffscreenSurface(width, height),
+    <Group transform={[{ translateX: room }, { translateY: room }]}>
+      {moments.map((ms) => (
+        <SceneDrawing
+          key={ms}
+          word={id}
+          finished
+          ms={{ value: ms, get: () => ms } as SharedValue<number>}
+        />
+      ))}
+    </Group>,
+  );
+  const pixels = image.readPixels() as Uint8Array;
+  const past = { left: 0, right: 0, top: 0, bottom: 0 };
+  for (let i = 0; i < width * height; i++) {
+    if (pixels[i * 4 + 3] === 0) continue;
+    const [x, y] = [(i % width) - room, Math.floor(i / width) - room];
+    past.left = Math.max(past.left, -x);
+    past.right = Math.max(past.right, x + 1 - SCENE.width);
+    past.top = Math.max(past.top, -y);
+    past.bottom = Math.max(past.bottom, y + 1 - SCENE.height);
+  }
+  return past;
+}
+const every40 = (length: number) => Array.from({ length: length / 40 }, (_, i) => i * 40);
+
+test.each(ids)('nothing of %s is cut at the edge while it moves', async (id) => {
+  const past = await outside(id, every40(5000));
+  // The rocket leaves on the right and comes in on the left. Only while it rests it is all there.
+  if (id === 'TIMO') Object.assign(past, { left: 0, right: 0 });
+  expect(past).toEqual({ left: 0, right: 0, top: 0, bottom: 0 });
+});
+
+test('nothing of the rocket is cut while it rests', async () => {
+  expect(await outside('TIMO', every40(800))).toEqual({ left: 0, right: 0, top: 0, bottom: 0 });
 });
