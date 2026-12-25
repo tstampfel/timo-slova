@@ -94,9 +94,9 @@ Numbers follow the same rules, separately from letters and without a word. A num
 | 2 | E U S L | AUTO, MAMUT, SAT, LIST, STOL, SOL, METLA |
 | 3 | N V K J | SLON, LAV, AVION, KIT, VUK, VLAK, JAJE, SOVA |
 | 4 | R P D B | KRAVA, PAS, MEDO, RIBA, ROBOT, PATKA, BROD |
-| 5 | Z G C H F | GOL, ZEC, OVCA, ZMAJ, KRUH, CVIJET |
-| 6 | Č Ć Š Ž Đ | MAČAK, MIŠ, ŽABA, KUĆA, ĐAK |
-| 7 | LJ NJ DŽ | KONJ, DŽEP, LJULJAČKA |
+| 5 | Z G C H F | GOL, ZEC, OVCA, MUHA, FEN, ZMAJ, KRUH, CVIJET |
+| 6 | Č Ć Š Ž Đ | MAČAK, VOĆE, MIŠ, PUŽ, ANĐEO, ŽABA, KUĆA, ĐAK |
+| 7 | LJ NJ DŽ | KRALJ, KONJ, DŽIP, DŽEP, LJULJAČKA |
 
 ## Numbers
 
@@ -313,7 +313,6 @@ The misses are counted for each line, and a good line sets them back to 0. A tou
 - A shaky or slanted L can pass for the first of the two lines of U, and an LJ then for both, as when U had only these two lines. A V that goes back down on its right side can pass for the U that does.
 - A U that goes only a part of the way back down is a miss. So is one whose pen is lifted at half of the right side or higher: up to there it is a U that stops too early.
 - The right line of an H or an N, written first, counts as the left one, because a letter may start anywhere and the order stays. The left line is then a miss, and the help stands to the right.
-- A DŽ is so wide that it may go a little over the round corner of its small card: about 2 px of 76 in ordinary writing, 6 px if its first line is far too long.
 - An L or another wide letter that was written far to the right or high up starts partly outside the screen on the reward, and slides in.
 
 ## Voice
