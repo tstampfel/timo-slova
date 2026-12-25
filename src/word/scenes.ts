@@ -172,7 +172,7 @@ const moustache: Part = {
 };
 const tata: Part[] = [
   {
-    move: bounce,
+    move: bounce(5, 240),
     parts: [
       { path: 'M142 178 Q196 214 246 186', stroke: OUTLINE, width: 13 }, // the arms
       { move: place(100, 88, 1.2), parts: robot('#9FB8C8', openEyes, [moustache]) },
