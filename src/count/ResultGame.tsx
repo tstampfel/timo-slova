@@ -20,13 +20,14 @@ const REMIND_MS = 8000; // without a tap, after Timo has finished talking or cou
 
 export type ResultGameProps<Task> = {
   tasks: Task[]; // one for each round; a new list is a new game
-  onRight?: (task: Task) => void; // written without seeing the answer; keep it stable
+  onRight: (task: Task) => void; // written without seeing the answer; keep it stable
   onDone: () => void; // the last result is written; keep it stable
   onAgain: () => void; // after the last round: brings new `tasks`
   onLeave: () => void;
 };
 
-type Playing<Task> = ResultGameProps<Task> & {
+type Playing<Task> = Omit<ResultGameProps<Task>, 'onRight'> & {
+  onRight?: ResultGameProps<Task>['onRight']; // only for a game with steps
   task: Task; // the one of `tasks` that is played now
   play: Written & { canWrite: boolean };
   reminds: boolean; // Timo may say once more what to do
