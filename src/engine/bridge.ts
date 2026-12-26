@@ -18,11 +18,36 @@ export function bridgeOpen(section: Section, progress: Progress): boolean {
   return finishedGlyphs(section, progress).length >= PLANKS;
 }
 
-/** The glyphs of one game, all different: hard ones first, then the ones seen longest ago. */
-export function pickPlanks(section: Section, progress: Progress): string[] {
-  return finishedGlyphs(section, progress)
+/** One game. Give it to `nextBridge` for the next one. */
+export type Bridge = {
+  glyphs: string[]; // in the order of writing
+  next: number; // where the next game goes on in the list
+};
+
+/**
+ * The next game: five from the list of all finished glyphs, hard ones first, then the ones seen
+ * longest ago. The list goes round: it goes on after the game `before`, and begins at the front
+ * without one. The five are mixed, but one that is not hard comes first, and never the glyph that
+ * was the last one before.
+ */
+export function nextBridge(
+  section: Section,
+  progress: Progress,
+  before?: Bridge,
+  random = Math.random,
+): Bridge {
+  const list = finishedGlyphs(section, progress)
     .map((id) => ({ id, ...history(progress, [id]) }))
-    .sort((a, b) => Number(b.hard) - Number(a.hard) || a.lastSeen - b.lastSeen)
-    .slice(0, PLANKS)
-    .map(({ id }) => id);
+    .sort((a, b) => Number(b.hard) - Number(a.hard) || a.lastSeen - b.lastSeen);
+  const from = before?.next ?? 0;
+  const count = Math.min(PLANKS, list.length);
+  const five = Array.from({ length: count }, (_, i) => list[(from + i) % list.length]);
+
+  const mixed: typeof five = [];
+  while (five.length > 0) mixed.push(...five.splice(Math.floor(random() * five.length), 1));
+  const last = before?.glyphs.at(-1);
+  const rank = ({ id, hard }: (typeof mixed)[number]) => (id === last ? 2 : hard ? 1 : 0);
+  const [first] = [...mixed].sort((a, b) => rank(a) - rank(b)); // the sort is stable
+  const order = [first, ...mixed.filter((one) => one !== first)];
+  return { glyphs: order.map(({ id }) => id), next: (from + count) % list.length };
 }

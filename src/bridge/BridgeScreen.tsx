@@ -193,6 +193,7 @@ function WalkingTimo({ step, planks, children }: WalkProps) {
     const left = timoLeft(step, planks);
     if (step === 0) {
       x.set(left); // a new game
+      y.set(0); // the old one may have begun a hop
       return;
     }
     const half = { duration: STEP_MS / 2 };

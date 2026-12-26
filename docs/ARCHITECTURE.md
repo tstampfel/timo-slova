@@ -99,7 +99,8 @@ Numbers follow the same rules, separately from letters and without a word. A num
 ### Most za Timu
 
 - One screen for both sections, `/bridge/letters` and `/bridge/numbers`, each with its own ID for the star and the offer. Open when 5 letters, or 5 numbers without the 10, are finished. 10 is left out: it needs two digits on the card.
-- Five different ones: hard ones first, then the ones seen longest ago. Misses here change nothing in the progress, so a new game asks the same ones until the next lesson.
+- The list: all finished ones, hard ones first, then the ones seen longest ago. A visit starts with the first five. "Još jednom" goes on with the next five, and the list goes round: at its end the five are filled up from the front, and the next game goes on after those. Never the same one twice in a game. Nothing of this is saved, so a new visit starts from the front.
+- The five are asked in a mixed order. One that is not hard comes first, if there is one. "Još jednom" never starts with the one that ended the game before; then another one that is not hard comes first, else any other. See `nextBridge` in `src/engine/bridge.ts`.
 - Timo stands on one side of a river, a robot friend on the other: the finished robot of the current world, with the numbers that of the first world.
 - Timo says "Napiši slovo, dobit ćeš dasku!" (or "broj") and the sound. The letter is big on the card until he has asked, and at least 2 s, but never in the bubble. So a consonant without a recording can be asked too.
 - The child may write while the letter is there: it goes away at the first touch, and that line counts. A resting hand is not a touch.

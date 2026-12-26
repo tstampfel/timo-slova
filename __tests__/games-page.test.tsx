@@ -116,6 +116,8 @@ const finished = (letters: string) =>
 const FIVE = [1, 2, 3, 4, 5];
 const TO_ZERO = [...FIVE, 6, 7, 8, 9, 0];
 const LAST = { at: 5, game: 'how-many' };
+/** Every number game but this one was played. */
+const playedBut = (left: string) => GAMES.numbers.map(({ id }) => id).filter((id) => id !== left);
 const NEW = 'Nova igra';
 const OFFER = 'Idemo se igrati!';
 const HOW_MANY = 'Koliko ih je?';
@@ -142,7 +144,7 @@ afterEach(async () => {
 
 describe('the page', () => {
   test('a game that was not played yet has a star, until it was played once', async () => {
-    await open('/numbers', { numbers: TO_ZERO, games: ['which-missing', 'bridge-numbers'] });
+    await open('/numbers', { numbers: TO_ZERO, games: playedBut('how-many') });
     await press('Igre');
     expect(find(HOW_MANY)).toHaveLength(1);
     expect(find(WHICH_MISSING)).toHaveLength(1);
@@ -175,21 +177,21 @@ describe('the page', () => {
   });
 
   test('with more than six games there are arrows', async () => {
-    const all = [...GAMES.numbers];
-    const more = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ ...all[0], id, name: id }));
-    GAMES.numbers.splice(0, all.length, ...all.slice(0, 2), ...more); // eight
+    const all = GAMES.numbers.splice(0);
+    const eight = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+    GAMES.numbers.push(...eight.map((id) => ({ ...all[0], id, name: id })));
     await open('/numbers', { numbers: TO_ZERO });
     await press('Igre');
     expect(find('Prethodna stranica')).toHaveLength(0);
-    expect(find('d')).toHaveLength(1);
-    expect(find('e')).toHaveLength(0);
+    expect(find('f')).toHaveLength(1);
+    expect(find('g')).toHaveLength(0);
     await press('Sljedeća stranica');
     expect(find('Sljedeća stranica')).toHaveLength(0);
-    expect(find('d')).toHaveLength(0);
-    expect(find('f')).toHaveLength(1);
+    expect(find('f')).toHaveLength(0);
+    expect(find('h')).toHaveLength(1);
     await press('Prethodna stranica');
-    expect(find('d')).toHaveLength(1);
-    GAMES.numbers.splice(0, 8, ...all);
+    expect(find('f')).toHaveLength(1);
+    GAMES.numbers.splice(0, eight.length, ...all);
   });
 
   test('a double tap opens a game once, and a tap just after the page has opened does nothing', async () => {
@@ -265,7 +267,7 @@ describe('the offer', () => {
   });
 
   test('a game that was offered and not played gives way to another one', async () => {
-    const saved = { numbers: TO_ZERO, games: ['which-missing', 'bridge-numbers'] };
+    const saved = { numbers: TO_ZERO, games: playedBut('how-many') };
     await open('/numbers', { ...saved, lastOffer: { numbers: LAST } });
     await wait(8000);
     expect(find(`${OFFER} ${WHICH_MISSING}`)).toHaveLength(1);

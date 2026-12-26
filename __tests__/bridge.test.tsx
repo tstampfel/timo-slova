@@ -93,6 +93,7 @@ jest.mock('@shopify/react-native-skia', () => ({
   Path: () => null,
 }));
 jest.mock('react-native-worklets', () => ({ scheduleOnRN: (run: () => void) => run() }));
+const mockValues = new Set<{ set: jest.Mock }>();
 let mockDrawing: (now: boolean, before: boolean) => void;
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
@@ -100,8 +101,12 @@ jest.mock('react-native-reanimated', () => ({
   useAnimatedReaction: (_: unknown, react: typeof mockDrawing) => (mockDrawing = react),
   useAnimatedStyle: jest.fn(),
   useReducedMotion: () => false,
-  useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),
-  withSequence: jest.fn(),
+  useSharedValue: () => {
+    const { current } = jest.requireActual('react').useRef({ get: jest.fn(), set: jest.fn() });
+    mockValues.add(current);
+    return current;
+  },
+  withSequence: () => 'hop',
   withTiming: jest.fn(),
 }));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -212,6 +217,8 @@ beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await AsyncStorage.clear();
   mockMounted.mockClear();
+  mockValues.clear();
+  jest.spyOn(Math, 'random').mockReturnValue(0); // the glyphs are not mixed
   mockSaid = [];
   mockTakes = 1000;
   mockEnd = () => {};
@@ -223,6 +230,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await act(async () => root.unmount());
+  jest.mocked(Math.random).mockRestore();
   jest.useRealTimers();
 });
 
@@ -406,6 +414,32 @@ test('after the background Timo goes on from his plank, and "Bravo!" does not co
   await pass(3000);
   expect(mockSaid).toEqual([]);
   expect(find(AGAIN)).toHaveLength(1);
+});
+
+test('"Još jednom" goes on in the list, and a new visit starts from the front', async () => {
+  await openGame('letters', ['O', 'M', 'A', 'T', 'I', 'E', 'U']);
+  expect(await writeAll()).toEqual(['O', 'M', 'A', 'T', 'I']);
+  await until(() => find(AGAIN).length > 0);
+  await press(AGAIN);
+  await pass(500);
+  expect(await writeAll()).toEqual(['E', 'U', 'O', 'M', 'A']);
+  await press('Natrag na igre');
+  await wait(500);
+  await press('Most za Timu');
+  await wait(0);
+  expect(await writeAll()).toEqual(['O', 'M', 'A', 'T', 'I']);
+});
+
+test('after "Još jednom" Timo stands still at the start', async () => {
+  const hopping = () => [...mockValues].filter(({ set }) => set.mock.lastCall?.[0] === 'hop');
+  await openGame();
+  mockValues.clear(); // without those of the page
+  await writeAll();
+  await until(() => find(AGAIN).length > 0);
+  expect(hopping()).toHaveLength(1);
+  await press(AGAIN);
+  await pass(500);
+  expect(hopping()).toHaveLength(0);
 });
 
 test('after the background a letter that was already hidden stays hidden', async () => {
