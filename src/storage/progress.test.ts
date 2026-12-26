@@ -50,6 +50,20 @@ test('a broken offer on one map leaves the one on the other', async () => {
   expect((await loadProgress()).lastOffer).toEqual({ numbers });
 });
 
+test('the right sums are optional, so progress from before them stays valid', async () => {
+  expect(saved).not.toHaveProperty('addingRight');
+  await saveProgress({ ...saved, addingRight: 7 });
+  expect(await loadProgress()).toEqual({ ...saved, addingRight: 7 });
+});
+
+test.each([['7'], [null], [-1], [1.5], [{}]])(
+  'the broken count of right sums %j counts as none and costs no other progress',
+  async (addingRight) => {
+    await store({ ...saved, addingRight });
+    expect(await loadProgress()).toEqual(saved);
+  },
+);
+
 test('the played games are optional, so progress from before them stays valid', async () => {
   expect(saved).not.toHaveProperty('games');
   await saveProgress({ ...saved, games: ['how-many'] });

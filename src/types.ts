@@ -58,5 +58,6 @@ export type Progress = {
   numbers: number[]; // values counted correctly
   games?: string[]; // IDs of the games played to the end, such as 'how-many', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
+  addingRight?: number; // right sums that counted for the steps of 'adding': see src/engine/adding.ts
   hand: 'left' | 'right';
 };
