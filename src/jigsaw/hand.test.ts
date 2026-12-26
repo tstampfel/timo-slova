@@ -176,6 +176,48 @@ describe('two fingers with a picked piece', () => {
   });
 });
 
+// Only the landing of a finger has a time. How long it is down is tested in __tests__/jigsaw.test.tsx.
+describe('a hand that rests, with a picked piece', () => {
+  const picked = { ...EMPTY_TABLE, picked: 4 };
+
+  test.each([4, 7])('on place %i, while another finger taps a wrong place', (place) => {
+    const resting = press(picked, on, 1, places[place], 0);
+    const tapped = lift(press(resting, on, 2, places[8], 2000), on, 2);
+    expect(tapped.let).toEqual({ piece: 4, how: 'miss', to: 8 });
+    // Also when the piece was picked again in the meantime.
+    const again = { ...tapped.table, picked: 4 };
+    expect(lift(again, on, 1)).toEqual({ table: picked });
+  });
+
+  test.each([4, 7])('on place %i, while another finger taps beside the board', (place) => {
+    const resting = press(picked, on, 1, places[place], 0);
+    const { table } = lift(press(resting, on, 2, { x: 200, y: 700 }, 2000), on, 2);
+    expect(table.picked).toBe(4);
+    expect(lift(table, on, 1)).toEqual({ table: picked });
+  });
+
+  test('does not block a tap on the right place', () => {
+    const resting = press(picked, on, 1, places[7], 0);
+    const tapped = lift(press(resting, on, 2, places[4], 2000), on, 2);
+    expect(tapped.let).toEqual({ piece: 4, how: 'in' });
+  });
+
+  test('stays a resting hand when more fingers land', () => {
+    const resting = press(picked, on, 1, places[4], 0);
+    const two = press(resting, on, 2, places[7], 2000);
+    const three = press(two, on, 3, { x: 200, y: 700 }, 2100);
+    expect(lift(three, on, 2).let).toEqual({ piece: 4, how: 'miss', to: 7 });
+  });
+
+  test.each([
+    [700, 'belongs to', undefined],
+    [701, 'rests before', { piece: 4, how: 'miss', to: 7 }],
+  ])('a finger that landed %i ms earlier %s the later one', (ms, _, answer) => {
+    const both = press(press(picked, on, 1, places[4], 1000), on, 2, places[7], 1000 + ms);
+    expect(lift(both, on, 2).let).toEqual(answer);
+  });
+});
+
 describe('when Android cancels the touches', () => {
   test.each([
     ['a dragged piece', () => drag(places[4])],

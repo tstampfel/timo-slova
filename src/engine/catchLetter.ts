@@ -2,6 +2,7 @@ import type { Glyph, Progress } from '../types';
 import { pickLettersToWrite } from './listenWrite';
 import { soundNear } from './nearSounds';
 import { isDone } from './session';
+import { shuffled } from './steps';
 
 // The rules of the game "Ulovi slovo!" are described under "Learning loop" in docs/ARCHITECTURE.md.
 
@@ -60,11 +61,6 @@ function wrongLetters(letter: Glyph, all: Glyph[], random: () => number): Glyph[
 export function areApart(a: string, b: string): boolean {
   const partOf = (one: string, two: string) => PARTS.includes(one) && TWO_SIGNS.includes(two);
   return soundNear(a, b) || partOf(a, b) || partOf(b, a);
-}
-
-function shuffled<Item>(items: Item[], random: () => number): Item[] {
-  const left = [...items];
-  return items.map(() => left.splice(Math.floor(random() * left.length), 1)[0]);
 }
 
 export type CatchGame = {

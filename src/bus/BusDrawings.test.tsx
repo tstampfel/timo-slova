@@ -87,6 +87,30 @@ test('a passenger stays inside its box, also when it waves', async () => {
   }
 });
 
+test('the raised arm is seen beside the head all the time, and in front of it', async () => {
+  const { Group } = headless;
+  const DARK = [52, 73, 90, 255];
+  for (const ms of [0, 204, 613]) {
+    const waving = { get: () => ms } as SharedValue<number>;
+    const { at } = await draw(
+      <Group transform={[{ translateX: 100 }, { translateY: 100 }]}>
+        <Figure passenger={0} waving={waving} />
+      </Group>,
+      { width: 200, height: 200 },
+    );
+    // Higher than the shoulder, and outside the head with its line; the antenna is left of it.
+    let beside = 0;
+    for (let y = 51; y < 100; y++) {
+      for (let x = 112; x < 146; x++) {
+        const isOutside = Math.hypot(x - 100, y - 100) > 33;
+        if (isOutside && at(x, y).join() === DARK.join()) beside++;
+      }
+    }
+    expect(beside).toBeGreaterThan(80); // most of a line of 7 x 20
+    expect(at(129, 104)).toEqual(DARK); // on the edge of the head
+  }
+});
+
 test('the sea is below the road', async () => {
   const { at } = await draw(<SeaDrawing />);
   expect(at(640, 750)).toEqual([46, 143, 192, 255]);

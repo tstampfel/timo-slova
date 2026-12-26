@@ -120,6 +120,7 @@ export function MachineScreen({ onLeave }: { onLeave: () => void }) {
     [justOpened],
   );
   const gesture = useFingers(down);
+  const start = useCallback(() => setMachine(pressStart), []);
 
   return (
     <View style={styles.screen}>
@@ -135,9 +136,7 @@ export function MachineScreen({ onLeave }: { onLeave: () => void }) {
         </Canvas>
       </GestureDetector>
 
-      {isReady(machine) && (
-        <StartButton waiting={stage === 'placing'} onPress={() => setMachine(pressStart)} />
-      )}
+      {isReady(machine) && <StartButton waiting={stage === 'placing'} onPress={start} />}
       <View style={styles.bubble} pointerEvents="none">
         <Text style={styles.bubbleText}>{machineBubble(machine)}</Text>
       </View>
@@ -159,7 +158,10 @@ export function MachineScreen({ onLeave }: { onLeave: () => void }) {
   );
 }
 
-/** It pulses while it waits for the child, and stays on the machine until the next game. */
+/**
+ * It pulses while it waits for the child, and stays on the machine until the next game. Not a
+ * Pressable, for the same reason as FinishButton. Keep `onPress` stable; it ignores a late press.
+ */
 function StartButton({ waiting, onPress }: { waiting: boolean; onPress: () => void }) {
   const scale = useSharedValue(1);
   const pulse = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
@@ -172,26 +174,34 @@ function StartButton({ waiting, onPress }: { waiting: boolean; onPress: () => vo
     };
   }, [scale, waiting]);
 
+  const gesture = useFingers(onPress);
   return (
     <Animated.View style={[styles.start, pulse]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Pokreni raketu"
-        disabled={!waiting}
-        onPress={onPress}
-      >
-        <StillCanvas style={styles.startPicture} pointerEvents="none">
-          <Group transform={[{ translateX: -BUTTON.x }, { translateY: -BUTTON.y }]}>
-            {button.map((shape) => (
-              <Drawn key={shape.path} {...shape} />
-            ))}
-          </Group>
-        </StillCanvas>
-      </Pressable>
+      <GestureDetector gesture={gesture}>
+        <View
+          collapsable={false}
+          accessible
+          accessibilityRole="button"
+          accessibilityLabel="Pokreni raketu"
+          accessibilityState={{ disabled: !waiting }}
+          // The click of a screen reader is not a touch.
+          accessibilityActions={ACTIVATE}
+          onAccessibilityAction={onPress}
+        >
+          <StillCanvas style={styles.startPicture} pointerEvents="none">
+            <Group transform={[{ translateX: -BUTTON.x }, { translateY: -BUTTON.y }]}>
+              {button.map((shape) => (
+                <Drawn key={shape.path} {...shape} />
+              ))}
+            </Group>
+          </StillCanvas>
+        </View>
+      </GestureDetector>
     </Animated.View>
   );
 }
 
+const ACTIVATE = [{ name: 'activate' }];
 const BUTTON = { x: 244, y: 320, width: 272, height: 100 }; // the viewBox of gumb.svg
 
 const styles = StyleSheet.create({

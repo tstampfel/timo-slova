@@ -121,7 +121,7 @@ export function useHand({ on, open, onTake, onLetGo }: Props) {
     const touched = (id: number, at: Point) => {
       'worklet';
       const before = table.get();
-      const now = press(before, on, id, at);
+      const now = press(before, on, id, at, performance.now());
       table.set(now);
       const piece = now.touch?.piece ?? null;
       if (now === before || piece === null) return;

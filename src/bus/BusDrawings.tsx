@@ -229,8 +229,8 @@ const COLORS = ['#E5533D', '#2E8FC0', '#1F8A6D', '#FFC533', '#7F5AA8'].concat(
 const HEAD = circle(0, 0, 30);
 const LEFT_ARM = 'M-28 8L-41 22';
 const RIGHT_ARM = 'M28 8L41 22';
-const RAISED_ARM = 'M28 6L34 -16';
-const SHOULDER = { x: 28, y: 6 };
+const RAISED_ARM = 'M31 8L34 -31';
+const SHOULDER = { x: 31, y: 8 };
 
 type FigureProps = { passenger: number; glows?: boolean; waving?: SharedValue<number> };
 
@@ -240,19 +240,20 @@ export const Figure = ({ passenger, glows, waving }: FigureProps) => (
     {glows && <Path path={HEAD} color={GLOW} style="stroke" strokeWidth={20} strokeJoin="round" />}
     <Drawn path="M-12 28V40H-20M12 28V40H20" stroke={DARK} width={7} />
     <Drawn path={LEFT_ARM} stroke={DARK} width={7} />
-    {waving ? <WavingArm ms={waving} /> : <Drawn path={RIGHT_ARM} stroke={DARK} width={7} />}
+    {!waving && <Drawn path={RIGHT_ARM} stroke={DARK} width={7} />}
     <Drawn path="M0 -30V-41" stroke={DARK} width={4} />
     <Drawn path={circle(0, -42, 4)} fill="#FFC533" stroke={DARK} width={3} />
     <Drawn path={HEAD} fill={COLORS[passenger]} stroke={DARK} width={4} />
     <Drawn path={circle(0, 0, 21)} fill="#FFFFFF" />
     <Drawn path={circle(-9, -4, 4) + circle(9, -4, 4)} fill="#12304A" />
     <Drawn path="M-9 7q9 8 18 0" stroke="#12304A" width={4} />
+    {waving && <WavingArm ms={waving} />}
   </>
 );
 
-/** Apart, so that the others have no shared value: see StillCanvas. */
+/** In front of the head, which would hide it. Apart, so that the others have no shared value: see StillCanvas. */
 function WavingArm({ ms }: { ms: SharedValue<number> }) {
-  const transform = useDerivedValue(() => [{ rotate: 0.4 * Math.sin(ms.get() / 130) }]);
+  const transform = useDerivedValue(() => [{ rotate: 0.2 * Math.sin(ms.get() / 130) }]);
   return (
     <Group origin={SHOULDER} transform={transform}>
       <Drawn path={RAISED_ARM} stroke={DARK} width={7} />

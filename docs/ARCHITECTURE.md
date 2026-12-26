@@ -206,6 +206,7 @@ The child builds one robot friend in each world. Every finished letter of the wo
 - 4 pieces (2 x 2). After 6 finished puzzles 6 pieces (2 rows of 3), after 12 there are 9 (3 x 3). `Progress.jigsawsDone` counts them, each when its last piece is in.
 - The board shows the picture faintly, with dashed places. Behind every picture is a soft sky with hills (`src/jigsaw/Paper.tsx`), so that no piece is empty and no two look the same. The loose pieces lie on the right, turned by up to 6 degrees. A touched one stands straight; the child never turns a piece.
 - One gesture for both ways. A finger on a piece, also on its knobs or just beside it, picks it up. Moved by more than 20 it is dragged, and snaps in when its middle is within 25 % of a piece's width from its place. Lifted before that it was a tap: the piece stays picked, larger and with a yellow edge, until a place is tapped.
+- A tap on a place may be as long as the child likes. But a hand may rest on the board: a finger that is down for more than 0.7 seconds when another one lands is no tap when it lifts, and does not change what the other one does. Two fingers that land within 0.7 seconds of each other belong together, however long they press: the one on the right place counts.
 - At a wrong place it glides back: "Skoro! Probaj još jednom." The bubble says that until the next piece is in its place. After the 2nd miss with a piece its place glows. No miss is saved. Let go beside the board it glides back too, but that is no miss.
 - A piece is never lost: it stays in sight at the edge of the screen, a second finger takes nothing while one moves a piece, and it glides back when Android cancels the touch or the app goes to the background.
 - The pieces take touches half a second after the puzzle has opened, also while Timo speaks. Without a touch for 8 seconds he asks once more. The bubble never names the letter.
@@ -384,7 +385,7 @@ They open one after the other when 10 is finished. The idea: a full box of ten a
 Ten cogs start Timo's rocket. Its card is on the numbers map as soon as 10 is done, and stays. Only that it was played is saved.
 
 1. "Stavi deset kotačića!" The cogs lie below the machine. A finger that lands on a peg places one, as on the counting screen; on a cog in the row it puts that cog on the first free peg. Every finger works at once. Timo counts each one, the next of the six lamps glows and the gears turn.
-2. All ten are in: the red button appears, "Pritisni gumb!".
+2. All ten are in: the red button appears, "Pritisni gumb!". It works as soon as a finger lands on it, also while others rest on the board.
 3. The countdown from "deset" to "nula": one more yellow cog per number, more smoke, more shaking. Every word gets at least 0.7 s, so a missing word is a pause.
 4. "Polijećemo!" The big confetti falls behind everything and the rocket flies out of the screen, is away for 2 s and comes down.
 5. "Juhu! Bravo!", then Dalje (to the map) and a round arrow (again, with empty pegs).

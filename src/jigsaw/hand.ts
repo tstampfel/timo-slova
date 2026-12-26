@@ -8,6 +8,7 @@ import { LOOSE, PICKED, PICTURE_WIDTH, SCREEN, toPicture } from './layout';
 const DRAG_FROM = 20; // px from where the finger landed; before that it is a tap
 const SNAP = 0.25; // of the width of a piece
 const NEAR = 22; // px beside a loose piece that still take it
+const RESTED_MS = 700; // down for longer when another finger lands: a resting hand, no tap
 const EDGE = 40; // px that the middle of a piece keeps from the edge of the screen
 
 type Finger = {
@@ -15,6 +16,8 @@ type Finger = {
   from: Point;
   at: Point;
   dragging: boolean; // stays true
+  since: number; // when it landed, in ms
+  rests: boolean; // it was down for long when another finger landed; stays true
 };
 type Touch = Finger & { piece: number };
 
@@ -75,14 +78,17 @@ function pieceAt(table: Table, { pieces, homes, tilts }: On, at: Point): number 
 
 /**
  * Only one piece is moved at a time, and then no other finger counts. Of the fingers that hold none,
- * such as those of a resting hand, none is in the way of another.
+ * such as those of a resting hand, none is in the way of another. `now` is in ms.
  */
-export function press(table: Table, on: On, id: number, at: Point): Table {
+export function press(table: Table, on: On, id: number, at: Point, now = 0): Table {
   'worklet';
   if (table.touch) return table;
   const piece = pieceAt(table, on, at);
-  const finger = { id, from: at, at, dragging: false };
-  if (piece === null) return { ...table, taps: [...table.taps, finger] };
+  const finger = { id, from: at, at, dragging: false, since: now, rests: false };
+  if (piece === null) {
+    const earlier = table.taps.map((tap) => ({ ...tap, rests: now - tap.since > RESTED_MS }));
+    return { ...table, taps: [...earlier, finger] };
+  }
   const straight = table.straight.includes(piece) ? table.straight : [...table.straight, piece];
   return { ...table, touch: { ...finger, piece }, taps: [], picked: null, straight };
 }
@@ -111,10 +117,14 @@ export function heldAt({ piece, from, at }: Touch, homes: Point[]): Point {
   };
 }
 
-/** The place of the board that a finger taps, if it does not slide. */
-function placeUnder({ at, dragging }: Finger, cut: Cut): number | undefined {
+/**
+ * The place of the board that a finger taps, if it does not slide. Small children press long, so a
+ * long press is a tap too, but not a resting hand. Fingers that land at about the same time belong
+ * together, however long they press.
+ */
+function placeUnder({ at, dragging, rests }: Finger, cut: Cut): number | undefined {
   'worklet';
-  return dragging ? undefined : placeAt(cut, toPicture(at));
+  return dragging || rests ? undefined : placeAt(cut, toPicture(at));
 }
 
 export function lift(table: Table, { cut, homes, places }: On, id: number): After {
@@ -144,7 +154,7 @@ export function lift(table: Table, { cut, homes, places }: On, id: number): Afte
       let: { piece: picked, how: 'in' },
     };
   }
-  // It is no miss while another finger is on the right place.
+  // It is no miss while another finger, that landed at about the same time, is on the right place.
   if (taps.some((one) => placeUnder(one, cut) === picked)) return { table: free };
   return { table: { ...free, picked: null }, let: { piece: picked, how: 'miss', to: place } };
 }
