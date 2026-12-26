@@ -1,0 +1,146 @@
+import { cutPicture } from '../engine/jigsaw';
+import { cancel, EMPTY_TABLE, heldAt, lift, move, press, type Table } from './hand';
+import { BOARD, homesOf, toScreen } from './layout';
+
+const CUT = { rows: 3, cols: 3 };
+const homes = homesOf(CUT, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+const places = cutPicture(CUT).map(({ middle }) => toScreen(middle));
+const on = { cut: CUT, homes, places };
+const beside = ({ x, y }: { x: number; y: number }, dx = 0, dy = 0) => ({ x: x + dx, y: y + dy });
+const WIDTH = (360 / 3) * BOARD.scale; // of a piece on the board
+
+/** Piece 4 is taken a little beside its middle, and dragged until its middle is at `to`. */
+function drag(to: { x: number; y: number }, table: Table = EMPTY_TABLE) {
+  const taken = press(table, on, 1, beside(homes[4], 10, -8));
+  return move(taken, 1, beside(to, 10, -8));
+}
+
+describe('a drag', () => {
+  test('moves the piece with the finger, from where it was taken', () => {
+    const table = drag({ x: 700, y: 300 });
+    expect(table.touch).toMatchObject({ piece: 4, dragging: true });
+    expect(heldAt(table.touch!, homes)).toEqual({ x: 700, y: 300 });
+  });
+
+  test('begins after 20 px, so a trembling finger does not move the piece', () => {
+    const taken = press(EMPTY_TABLE, on, 1, homes[4]);
+    expect(move(taken, 1, beside(homes[4], 12, 16)).touch!.dragging).toBe(false);
+    const far = move(taken, 1, beside(homes[4], 13, 16));
+    expect(far.touch!.dragging).toBe(true);
+    // Back at the start it is still a drag.
+    expect(lift(move(far, 1, homes[4]), on, 1).let).toEqual({ piece: 4, how: 'back' });
+  });
+
+  test.each([
+    ['in the middle of its place', 0, 0, 'in'],
+    ['24 % of its width beside it', 0.24, 0, 'in'],
+    ['24 % below it', 0, 0.24, 'in'],
+    ['26 % beside it', 0.26, 0, 'miss'],
+    ['20 % beside and 20 % below it', 0.2, 0.2, 'miss'],
+  ])('let go %s', (_, dx, dy, how) => {
+    const dropped = lift(drag(beside(places[4], dx * WIDTH, dy * WIDTH)), on, 1);
+    expect(dropped.let).toEqual({ piece: 4, how });
+    expect(dropped.table).toEqual({ touch: null, picked: null, placed: how === 'in' ? [4] : [] });
+  });
+
+  test('in a wrong place it is a miss, beside the picture it is not', () => {
+    expect(lift(drag(places[0]), on, 1).let).toEqual({ piece: 4, how: 'miss' });
+    expect(lift(drag({ x: 200, y: 500 }), on, 1).let).toEqual({ piece: 4, how: 'back' });
+  });
+
+  test('never leaves the screen, also when the finger does', () => {
+    for (const to of [
+      { x: -300, y: 400 },
+      { x: 5000, y: 400 },
+      { x: 640, y: -300 },
+      { x: 640, y: 5000 },
+    ]) {
+      const { x, y } = heldAt(drag(to).touch!, homes);
+      expect(x).toBeGreaterThan(0);
+      expect(x).toBeLessThan(1280);
+      expect(y).toBeGreaterThan(0);
+      expect(y).toBeLessThan(800);
+      expect(lift(drag(to), on, 1).let).toEqual({ piece: 4, how: 'back' });
+    }
+  });
+});
+
+describe('taps', () => {
+  const tap = (table: Table, at: { x: number; y: number }) => lift(press(table, on, 1, at), on, 1);
+  const picked = () => tap(EMPTY_TABLE, homes[4]).table;
+
+  test('a tapped piece stays picked, also after a second tap', () => {
+    const first = tap(EMPTY_TABLE, homes[4]);
+    expect(first).toMatchObject({ table: { picked: 4 }, let: { piece: 4, how: 'picked' } });
+    expect(tap(first.table, homes[4])).toEqual(first);
+  });
+
+  test('then a tap on its place puts it there, and on another one it is a miss', () => {
+    // Anywhere in the place.
+    expect(tap(picked(), beside(places[4], 0.45 * WIDTH))).toEqual({
+      table: { touch: null, picked: null, placed: [4] },
+      let: { piece: 4, how: 'in' },
+    });
+    expect(tap(picked(), places[7])).toMatchObject({
+      table: { picked: null, placed: [] },
+      let: { piece: 4, how: 'miss', to: 7 },
+    });
+  });
+
+  test('a tap on a full place or beside the picture leaves it picked', () => {
+    const table = { ...picked(), placed: [7] };
+    expect(tap(table, places[7])).toEqual({ table });
+    expect(tap(table, { x: 200, y: 500 })).toEqual({ table });
+  });
+
+  test('a finger that slides over the board is no tap', () => {
+    const slid = move(press(picked(), on, 1, places[7]), 1, beside(places[7], 30));
+    expect(lift(slid, on, 1)).toEqual({ table: picked() });
+  });
+
+  test('another piece can be picked instead, and a picked one can be dragged', () => {
+    expect(press(picked(), on, 1, homes[2])).toMatchObject({ picked: null, touch: { piece: 2 } });
+    expect(lift(drag(places[4], picked()), on, 1).let).toEqual({ piece: 4, how: 'in' });
+  });
+
+  test('without a picked piece a tap on a place does nothing', () => {
+    expect(tap(EMPTY_TABLE, places[4])).toEqual({ table: EMPTY_TABLE });
+  });
+
+  test('a piece in its place is not taken where it lay', () => {
+    const table = { ...EMPTY_TABLE, placed: [4] };
+    expect(press(table, on, 1, homes[4]).touch).toMatchObject({ piece: null });
+  });
+});
+
+describe('more fingers', () => {
+  test('while one moves a piece, the others do nothing', () => {
+    const table = drag({ x: 700, y: 300 });
+    expect(press(table, on, 2, homes[1])).toBe(table);
+    expect(press(table, on, 2, places[1])).toBe(table);
+    expect(move(table, 2, { x: 0, y: 0 })).toBe(table);
+    expect(lift(table, on, 2)).toEqual({ table });
+  });
+
+  test('a hand that rests beside the pieces does not stop another finger', () => {
+    const resting = press(EMPTY_TABLE, on, 1, { x: 200, y: 700 });
+    const taken = press(resting, on, 2, homes[4]);
+    expect(taken.touch).toMatchObject({ id: 2, piece: 4 });
+    expect(lift(taken, on, 1)).toEqual({ table: taken });
+  });
+});
+
+describe('when Android cancels the touches', () => {
+  test.each([
+    ['a dragged piece', () => drag(places[4])],
+    ['a touched piece', () => press(EMPTY_TABLE, on, 1, homes[4])],
+    ['a piece picked before', () => press({ ...EMPTY_TABLE, picked: 4 }, on, 1, homes[4])],
+  ])('%s goes back, and it is no miss', (_, table) => {
+    expect(cancel(table())).toEqual({ table: EMPTY_TABLE, let: { piece: 4, how: 'back' } });
+  });
+
+  test('a picked piece that no finger touches stays picked', () => {
+    const table = press({ ...EMPTY_TABLE, picked: 4 }, on, 1, places[7]);
+    expect(cancel(table)).toEqual({ table: { ...EMPTY_TABLE, picked: 4 } });
+  });
+});
