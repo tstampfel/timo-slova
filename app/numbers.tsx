@@ -1,24 +1,44 @@
 import { type Href, useIsFocused } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useMemo } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { voiceLines } from '../content/voice-lines';
 import { GameCard } from '../src/map/GameCard';
+import { Bubble, MapTimo, StartButton } from '../src/map/Invitation';
+import { START } from '../src/map/layout';
 import { MachineCard } from '../src/map/MachineCard';
-import { numbersMap, ROWS } from '../src/map/numbersMap';
+import {
+  numbersMap,
+  type NumbersMap,
+  numbersShow,
+  type NumberStatus,
+  ROWS,
+} from '../src/map/numbersMap';
 import { NumberWheel } from '../src/map/NumberWheel';
+import { useInvitation } from '../src/map/useInvitation';
 import { useLeaveFor } from '../src/map/useLeaveFor';
 import { useMap } from '../src/map/useMap';
-import { BobbingTimo } from '../src/timo/BobbingTimo';
+import { useShow } from '../src/map/useShow';
 import { HomeButton } from '../src/ui/HomeButton';
 import { useJustOpened } from '../src/ui/useJustOpened';
 
 // Sizes and colours from docs/design/BrojeviKarta.dc.html, on its 1280 x 800 screen.
 // The tablet's navigation bar covers the bottom 60, so everything that matters ends above 740.
 
+const TIMO = { x: 45, y: 264 };
+const TIMO_WIDTH = 220;
+
 export default function NumbersScreen() {
   const map = useMap(numbersMap);
   const justOpened = useJustOpened(useIsFocused()); // the counting screen has its "Dalje" over the wheels
 
   const { leaveFor } = useLeaveFor();
+  const begun = useShow(useMemo(() => (map ? numbersShow(map) : []), [map]));
+  const fresh = map?.finished !== undefined;
+  const hasNext = map?.yellow !== undefined;
+  const line = hasNext && map.done.includes(map.yellow!) ? 'again-number' : 'next-number';
+  const ready = hasNext && begun('hop');
+  const waving = useInvitation({ visit: map, line, ready, repeat: fresh });
 
   function open(href: Href) {
     if (!justOpened()) leaveFor(href);
@@ -36,14 +56,27 @@ export default function NumbersScreen() {
       {map && (
         <>
           {/* As on the letters map, Timo starts the session, also when no number is yellow. */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Timo"
+          <MapTimo
+            at={TIMO}
+            width={TIMO_WIDTH}
+            letter={String(map.session[0])}
+            hops={fresh && begun('hop')}
+            waving={waving}
             onPress={() => openNumbers(map.session)}
-            style={({ pressed }) => [styles.timo, pressed && styles.pressed]}
-          >
-            <BobbingTimo mood="show" letter={String(map.session[0])} />
-          </Pressable>
+          />
+          {/* Not before the hop: he would jump into his bubble. */}
+          {ready && begun('start') && (
+            <>
+              <View style={styles.bubblePlace}>
+                <Bubble text={voiceLines[line].text} style={styles.bubble} />
+              </View>
+              <StartButton
+                fresh={fresh}
+                onPress={() => openNumbers(map.session)}
+                style={styles.start}
+              />
+            </>
+          )}
           <View style={styles.numbers}>
             {ROWS.map((row) => (
               <View key={row[0]} style={styles.row}>
@@ -52,6 +85,10 @@ export default function NumbersScreen() {
                     key={value}
                     value={value}
                     status={map.status(value)}
+                    look={lookOf(value, map, begun)}
+                    popped={value === map.yellow && begun('pop')}
+                    fresh={fresh}
+                    bounces={value === map.finished && begun('bounce')}
                     onOpen={() => openNumbers(map.status(value) === 'next' ? map.session : [value])}
                   />
                 ))}
@@ -71,6 +108,13 @@ export default function NumbersScreen() {
       <HomeButton />
     </View>
   );
+}
+
+/** During the show after a lesson a number looks as before until its step comes. */
+function lookOf(value: number, map: NumbersMap, begun: ReturnType<typeof useShow>): NumberStatus {
+  if (value === map.finished && !begun('bounce')) return 'next';
+  if (value === map.yellow && !begun('pop')) return map.done.includes(value) ? 'done' : 'later';
+  return map.status(value);
 }
 
 const styles = StyleSheet.create({
@@ -94,9 +138,10 @@ const styles = StyleSheet.create({
     lineHeight: 66,
     color: '#12304A',
   },
-  // His raised claws reach past this box, so nothing here may clip.
-  timo: { position: 'absolute', left: 36, top: 366, width: 250 },
-  pressed: { transform: [{ scale: 0.96 }] },
+  // Timo's column: his bubble, he, and "Kreni!", all left of the numbers.
+  bubblePlace: { position: 'absolute', left: 15, top: 100, width: 280, height: 154 },
+  bubble: { left: 0, right: 0, bottom: 0 },
+  start: { left: 19, top: START.top },
   // The free space: right of Timo, from below the title down to the floor.
   numbers: {
     position: 'absolute',

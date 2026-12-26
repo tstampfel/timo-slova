@@ -56,14 +56,15 @@ jest.mock('@shopify/react-native-skia', () => ({
 jest.mock('react-native-worklets', () => ({ scheduleOnRN: jest.fn() }));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
-  default: { View: () => null },
-  Easing: { inOut: jest.fn(), quad: jest.fn() },
+  default: { View: ({ children }: { children: React.ReactNode }) => children },
+  Easing: { in: jest.fn(), out: jest.fn(), inOut: jest.fn(), quad: jest.fn() },
   useAnimatedReaction: jest.fn(),
   useAnimatedStyle: jest.fn(),
   useDerivedValue: jest.fn(),
   useFrameCallback: () => ({ setActive: jest.fn() }),
   useReducedMotion: () => false,
   useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),
+  withDelay: jest.fn(),
   withRepeat: jest.fn(),
   withSequence: jest.fn(),
   withTiming: jest.fn(),
@@ -154,7 +155,12 @@ async function listen() {
   }
 }
 
-const said = () => jest.mocked(sayAll).mock.calls.map(([ids]) => ids);
+/** Without the invitation of the map, which has its own tests. */
+const said = () =>
+  jest
+    .mocked(sayAll)
+    .mock.calls.map(([ids]) => ids)
+    .filter(([id]) => !/^(next|again)-/.test(id));
 const saidAtTheEnd = () => jest.mocked(say).mock.calls.map(([id]) => id);
 const savedWords = async () => (await loadProgress()).words;
 const WORLD_1 = ['I', 'T', 'A', 'M', 'O'];
