@@ -4,6 +4,7 @@ import { numbers as lessons } from '../../content/numbers';
 import { pickNumbers } from '../engine/session';
 import type { Progress } from '../types';
 import type * as CurrentProgress from './currentProgress';
+import { playNumber } from './playNumber';
 import { freshProgress, loadProgress, saveProgress } from './progress';
 
 // Which numbers come back, with the real rules and the real saving.
@@ -38,12 +39,7 @@ beforeEach(async () => {
   startApp();
 });
 
-/** One lesson, saved in the order of NumberLessonScreen. */
-async function play(value: number) {
-  if (value > 10) await app.keepNumberDates();
-  for (const id of String(value)) await app.finishGlyph(id, [0], now());
-  await app.finishNumber(value, now());
-}
+const play = (value: number) => playNumber(app, value, now);
 
 async function playSessions(count: number, available = ALL) {
   const offered = lessons.filter(({ value }) => available.includes(value));

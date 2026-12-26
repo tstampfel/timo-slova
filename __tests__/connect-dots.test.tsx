@@ -5,9 +5,13 @@ import { createRoot, type Root } from 'test-renderer'; // comes with jest-expo
 
 import ConnectDotsRoute from '../app/connect-dots';
 import NumberGamesRoute from '../app/number-games';
+import { NUMBER_STAGES } from '../src/engine/session';
+import { PICTURES } from '../src/dots/pictures';
+import { pickDots } from '../src/engine/dots';
 import type { ConnectDotsScreen } from '../src/dots/ConnectDotsScreen';
 import type * as CurrentProgress from '../src/storage/currentProgress';
-import { freshProgress, saveProgress } from '../src/storage/progress';
+import { playNumber } from '../src/storage/playNumber';
+import { freshProgress, loadProgress, saveProgress } from '../src/storage/progress';
 import type { Progress } from '../src/types';
 
 // The real page, route and storage. The game itself is played in src/dots.
@@ -58,12 +62,16 @@ const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
 const card = () =>
   root.container.queryAll((node) => node.props.accessibilityLabel === 'Spoji točke');
 
-async function openPage(saved: Partial<Progress>) {
-  await saveProgress({ ...freshProgress(), ...saved });
+function startApp() {
   jest.isolateModules(() => {
     jest.doMock('@react-native-async-storage/async-storage', () => AsyncStorage);
     mockRun = jest.requireActual('../src/storage/currentProgress');
   });
+}
+
+async function openPage(saved: Partial<Progress>) {
+  await saveProgress({ ...freshProgress(), ...saved });
+  startApp();
   root = createRoot();
   await act(async () => root.render(<ExpoRoot context={context} location="/number-games" />));
   await wait(500);
@@ -98,4 +106,20 @@ test.each([
   await act(async () => mockGame!.onLeave());
   await wait(500);
   expect(card()).toHaveLength(1);
+});
+
+test.each([15, 20])('up to %i finished: every picture still has 10 dots', async (last) => {
+  startApp();
+  let minute = 0;
+  const now = () => new Date(Date.UTC(2030, 0, 1, 0, minute++));
+  const order = NUMBER_STAGES.flat();
+  for (const value of order.slice(0, order.indexOf(last) + 1))
+    await playNumber(mockRun, value, now);
+  const saved = await loadProgress();
+  expect(saved.numbers).toHaveLength(last + 1);
+  await openPage(saved);
+  await act(async () => card()[0].props.onClick());
+  await wait(500);
+  expect(mockGame).toMatchObject({ count: 10, first: 'house' });
+  for (const { points } of PICTURES) expect(pickDots(points, mockGame!.count)).toHaveLength(10);
 });

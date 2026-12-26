@@ -203,3 +203,20 @@ test('progress from before the robots loads unchanged, and with robots it keeps 
   await saveProgress(withRobots);
   expect(await loadProgress()).toEqual(withRobots);
 });
+
+test('all fields together come back as they were saved', async () => {
+  const everything = {
+    ...saved,
+    numbers: [10, 11],
+    numberSeen: { '11': '2030-01-02T10:00:00.000Z' },
+    games: ['taking'],
+    lastOffer: { numbers: { at: 11, game: 'taking' } },
+    lastDots: 'fish',
+    robotParts: ['I'],
+    robotsAwake: ['Raketa'],
+    addingRight: 12,
+    takingRight: 3,
+  };
+  await saveProgress(everything);
+  expect(await loadProgress()).toEqual(everything);
+});

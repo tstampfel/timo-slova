@@ -144,5 +144,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#12304A',
   },
-  again: { position: 'absolute', left: 745, top: 519 }, // where the middle picture was
+  again: { position: 'absolute', left: 737, top: 511 }, // where the middle picture was
 });

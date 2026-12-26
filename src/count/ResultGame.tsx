@@ -214,6 +214,15 @@ const styles = StyleSheet.create({
   bubbleText: { ...text, fontSize: 34, lineHeight: 40, textAlign: 'center' },
   // His raised claws reach past this box, so nothing here may clip.
   timo: { position: 'absolute', left: 76, top: 380, width: 260 },
-  next: { position: 'absolute', right: 32, top: 24, flexDirection: 'row', gap: 20 },
+  // As high as the round arrow, so "Dalje" stays at its place when that comes.
+  next: {
+    position: 'absolute',
+    right: 32,
+    top: 16,
+    height: 96,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 20,
+  },
   card: { borderRadius: 36, overflow: 'hidden', backgroundColor: '#FFFFFF' },
 });

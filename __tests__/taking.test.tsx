@@ -9,7 +9,10 @@ import NumbersScreen from '../app/numbers';
 import TakingRoute from '../app/taking';
 import type { LessonCanvas } from '../src/canvas/LessonCanvas';
 import { CARD_UNITS } from '../src/count/result';
+import { voiceLines } from '../content/voice-lines';
+import { NUMBER_STAGES } from '../src/engine/session';
 import type * as CurrentProgress from '../src/storage/currentProgress';
+import { playNumber } from '../src/storage/playNumber';
 import { freshProgress, loadProgress, saveProgress } from '../src/storage/progress';
 import { pathToPoints } from '../src/strokes/path';
 import type { Mouse, Table } from '../src/taking/TakingDrawings';
@@ -39,15 +42,6 @@ jest.mock('../src/taking/TakingDrawings', () => ({
     return null;
   },
 }));
-// 11 to 20 do not have their words yet.
-jest.mock('../content/voice-lines', () => {
-  const real = jest.requireActual('../content/voice-lines');
-  const words = Array.from(
-    { length: 21 },
-    (_, i) => real.voiceLines[`number-${i}`]?.text ?? `n${i}`,
-  );
-  return { ...real, voiceLines: { ...real.takingLines(words), ...real.voiceLines } };
-});
 jest.mock('../src/reward/SparkBurst', () => ({ SparkBurst: () => 'sparks' }));
 jest.mock('../src/voice/recordings', () => ({ recordings: new Map() }));
 jest.mock('../src/word/WordScene', () => ({ WordScene: () => null }));
@@ -109,20 +103,36 @@ const context = Object.assign((id: string) => routes[id], {
 
 let root: Root;
 
+function startApp() {
+  jest.isolateModules(() => {
+    jest.doMock('@react-native-async-storage/async-storage', () => AsyncStorage);
+    mockRun = jest.requireActual('../src/storage/currentProgress');
+  });
+}
+
+/** Progress as the lessons of the numbers from 1 to `last` leave it. */
+async function playedTo(last: number) {
+  startApp();
+  let minute = 0;
+  const now = () => new Date(Date.UTC(2030, 0, 1, 0, minute++));
+  const order = NUMBER_STAGES.flat();
+  for (const value of order.slice(0, order.indexOf(last) + 1))
+    await playNumber(mockRun, value, now);
+  return loadProgress();
+}
+
 /** `done` are counted, the first one longest ago. */
 async function openMap(done: number[], saved: Partial<Progress> = {}) {
   const progress = { ...freshProgress(), ...saved, numbers: done };
-  done
+  const invented = saved.glyphs ? [] : done;
+  invented
     .flatMap((value) => String(value).split(''))
     .forEach((id, day) => {
       const lastSeen = new Date(Date.UTC(2030, 0, 1 + day)).toISOString();
       progress.glyphs[id] = { done: true, missesPerStroke: [0], lastSeen };
     });
   await saveProgress(progress);
-  jest.isolateModules(() => {
-    jest.doMock('@react-native-async-storage/async-storage', () => AsyncStorage);
-    mockRun = jest.requireActual('../src/storage/currentProgress');
-  });
+  startApp();
   root = createRoot();
   await act(async () => root.render(<ExpoRoot context={context} location="/numbers" />));
   await settle();
@@ -151,7 +161,6 @@ async function press(name: string, times = 1) {
 
 const upTo = (last: number) => Array.from({ length: last }, (_, i) => i + 1);
 const FIVE = upTo(5);
-const TWENTY = [...upTo(20), 0]; // invented: 11 to 20 do not exist yet
 
 // The bubble or the expression on the screen tells what the mouse takes.
 const eaten = () => Number(/− (\d+)/.exec(text(root.container))![1]);
@@ -374,20 +383,32 @@ test('the card stays the same one for all rounds and after "Još jednom"', async
   expect(mockMounted).toHaveBeenCalledTimes(1);
 });
 
-test('up to 20 pieces, with results of two digits, as soon as those numbers are finished', async () => {
-  await openGame(TWENTY, { takingRight: 12 });
-  const amounts = [];
-  for (let round = 1; round <= 4; round++) {
-    amounts.push(all());
-    await open();
-    await write();
-    expect(said().at(-1)).toEqual([`taking-${all()}-minus-${eaten()}`]);
-    await press('Dalje');
-    await settle();
-  }
-  expect(amounts.filter((value) => value > 10)).toHaveLength(3);
-  expect((await loadProgress()).takingRight).toBe(12); // there is no next step
-});
+test.each([15, 20])(
+  'up to %i finished: as many pieces, also with results of two digits',
+  async (last) => {
+    const saved = await playedTo(last);
+    expect(saved.numberSeen).toHaveProperty(String(last));
+    await openGame(saved.numbers, { ...saved, addingRight: 12, takingRight: 12 });
+    const amounts = [];
+    for (let round = 1; round <= 4; round++) {
+      amounts.push(all());
+      await open();
+      for (const value of [all(), eaten(), result()]) expect(saved.numbers).toContain(value);
+      await write();
+      const line = `taking-${all()}-minus-${eaten()}`;
+      expect(said().at(-1)).toEqual([line]);
+      expect(voiceLines).toHaveProperty(line);
+      expect(voiceLines).toHaveProperty(`mouse-ate-${eaten()}`);
+      await press('Dalje');
+      await settle();
+    }
+    expect(amounts.filter((value) => value > 10)).toHaveLength(3);
+    expect(Math.max(...amounts)).toBeLessThanOrEqual(last);
+    // There is no step after the third, so the count stays.
+    const right = { addingRight: 12, takingRight: 12 };
+    expect(await loadProgress()).toEqual({ ...saved, ...right, games: ['taking'] });
+  },
+);
 
 test('the background stops the mouse, and coming back goes on with the same piece', async () => {
   await openGame();

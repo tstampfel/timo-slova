@@ -6,7 +6,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({}));
 const upTo = (last: number) => Array.from({ length: last + 1 }, (_, value) => value);
 const FIVE = [1, 2, 3, 4, 5];
 const TEN = upTo(10);
-const TWENTY = upTo(20); // 11 to 20 do not exist yet
+const TWENTY = upTo(20);
 
 const sum = (first: number, second: number): Sum => ({ first, second });
 const pair = ({ first, second }: Sum) => [first, second].sort((a, b) => a - b).join('+');
