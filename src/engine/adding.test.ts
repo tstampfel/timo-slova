@@ -47,7 +47,7 @@ test('the results go up to 5, then to 10, then to 20', () => {
   expect(results(TWENTY, 5)).toEqual([2, 3, 4, 5]);
   expect(results(TWENTY, 6)).toEqual(TWENTY.slice(2, 11));
   expect(results(TWENTY, 11)).toEqual(TWENTY.slice(2, 11));
-  expect(results(TWENTY, 12)).toEqual(TWENTY.slice(2));
+  expect(results(TWENTY, 12)).toEqual(TWENTY.slice(6)); // the easy one is from the step before
 });
 
 test('the results never go above the finished numbers, whatever step is open', () => {
@@ -64,6 +64,48 @@ test('the first sum is an easier one, and the other three belong to the step', (
     expect(resultOf(easy)).toBeLessThanOrEqual(5);
     for (const other of others) expect(resultOf(other)).toBeGreaterThan(5);
   }
+});
+
+test('the easier sums are from the step before, and fill up when there are too few new ones', () => {
+  for (const right of [12, 18]) {
+    for (const [easy, ...others] of games(TWENTY, right)) {
+      expect(resultOf(easy)).toBeGreaterThan(5);
+      expect(resultOf(easy)).toBeLessThanOrEqual(10);
+      for (const other of others) expect(resultOf(other)).toBeGreaterThan(10);
+    }
+  }
+  // Only 10 + 1 is new with 11 numbers, and nothing is new with 10.
+  for (const game of games(upTo(11), 12)) {
+    expect(game.map(resultOf).filter((result) => result > 10)).toEqual([11]);
+    expect(Math.min(...game.map(resultOf))).toBeGreaterThan(5);
+  }
+  for (const game of games(TEN, 12)) {
+    expect(Math.min(...game.map(resultOf))).toBeGreaterThan(5);
+    expect(game.map((one) => afterRightSum(12, one))).toEqual([12, 12, 12, 12]);
+  }
+  // With 6 numbers the step before has only three different sums, so an even easier one helps.
+  for (const game of games([...FIVE, 6], 12)) {
+    expect(game.map(resultOf).filter((result) => result === 6)).toHaveLength(3);
+  }
+});
+
+test('in the first step all four sums count, later only the three new ones', () => {
+  const counting = (right: number) =>
+    games(TWENTY, right).map((game) => game.map((one) => afterRightSum(right, one) - right));
+  for (const game of counting(0)) expect(game).toEqual([1, 1, 1, 1]);
+  for (const game of [...counting(6), ...counting(12)]) expect(game).toEqual([0, 1, 1, 1]);
+});
+
+test.each([
+  [0, 2, 3],
+  [6, 3, 4],
+  [18, 10, 3],
+])('after %i right ones both orders of %i and %i come over time', (right, a, b) => {
+  const seen = Array.from({ length: 2000 }, () => pickSums(TWENTY, right))
+    .flat()
+    .filter((one) => pair(one) === pair(sum(a, b)))
+    .map(({ first }) => first);
+  expect(new Set(seen)).toEqual(new Set([a, b]));
 });
 
 test('above 10 it is 10 + something at first, then all kinds', () => {

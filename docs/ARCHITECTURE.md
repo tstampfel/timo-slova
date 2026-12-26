@@ -142,13 +142,13 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 
 ### Stroj za zbrajanje
 
-- Open when 1-5 are done. Four sums in a game, never the same one twice; 2 + 3 and 3 + 2 are the same. No 0, and the numbers and the result are always finished ones. The rules are in `src/engine/adding.ts`.
-- "3 i još 2. Koliko je to?" A tap on a funnel drops its cogs one by one, and Timo counts. The other funnel counts on. Either may be first, and a tap while cogs fall is remembered. Until the last cog is counted the writing card is closed.
-- The bubble keeps the question while Timo counts, so it never shows the result.
+- Open when 1-5 are done. Four sums in a game, never the same one twice; 2 + 3 and 3 + 2 never come in one game, but both orders come over time. No 0, and the numbers and the result are always finished ones. The rules are in `src/engine/adding.ts`.
+- "3 i još 2. Dodirni brojeve!" Without a tap Timo says "Dodirni brojeve!" once more, 8 seconds after he has finished talking. A tap anywhere on a funnel or its cogs drops its cogs one by one, and Timo counts. The other funnel counts on. Either may be first, and a tap while cogs fall is remembered. Until the last cog is counted the writing card is closed. Only then he asks "Koliko je to?".
+- The bubble does not show the numbers that Timo counts, so it never shows the result.
 - The child writes the result: see Writing alone. A result with two digits is written digit by digit on the same card, and the first one moves to the left, as in the lesson of 10. Right: "Tri plus dva je pet!", the machine rattles and gives out that many cogs.
 - After any miss the cogs show in a row and Timo counts them. Then comes the help of Writing alone.
 - The steps: results up to 5, up to 10, up to 20. 6 right sums of a step open the next one, over all games together. Above 10 the first 6 are all 10 + something. A step never closes again, and without the finished numbers for it the game goes on with the easier sums.
-- A game has three sums that are new in its step and begins with an easier one. If there are not enough of one kind, there are more of the other. Only a sum that is new in the step counts for the next one.
+- In the first step all four sums count. Later a game begins with an easier one from the step before, and the other three are new. If there are fewer than three new ones, because few numbers are finished, sums from the step before fill up. Only the new ones count for the next step.
 - A sum is right with at most one miss on each line. From the second miss on, the dot shows the answer: then the sum is done, but does not count.
 - Saved are that it was played and `Progress.addingRight`, the right sums: 6 for each step that is over. A broken one starts again from 0.
 - The sentences for all sums are made in `content/voice-lines.ts` from the words of the numbers, so new numbers bring their own.

@@ -39,9 +39,10 @@ export function pickSums(done: number[], right: number, random = Math.random): S
   const step = stepOf(right);
   const all = shuffled(sumsOf(done), random);
   const fresh = all.filter(STEPS[step]);
-  const easier = all.filter(
-    (sum) => !STEPS[step](sum) && STEPS.slice(0, step).some((isIn) => isIn(sum)),
-  );
+  // From the step before, and only if these are too few, from the ones before it.
+  const easier = STEPS.slice(0, step)
+    .reverse()
+    .flatMap((isIn) => all.filter((sum) => isIn(sum) && !STEPS[step](sum)));
   const picked: Sum[] = [];
   const add = (from: Sum[], upTo: number) => {
     for (const sum of from) {
