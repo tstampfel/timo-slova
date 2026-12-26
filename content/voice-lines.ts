@@ -459,8 +459,8 @@ export const voiceLines: Record<string, VoiceLine> = {
   'again-letter': { text: 'Vježbajmo ovo slovo! Dodirni ga!' },
   'again-number': { text: 'Vježbajmo ovaj broj! Dodirni ga!' },
 
-  // The games "Koliko ih je?" and "Koji nedostaje?". Both praise with the same full line for each
-  // number, as above.
+  // The games "Koliko ih je?", "Koji nedostaje?" and "Vlak do 20". They praise with the same full
+  // line for each number, as above. Only the train has numbers from 10 on.
   'how-many': { text: 'Koliko ih je?' },
   'which-missing': { text: 'Koji nedostaje?' },
   'how-many-1': { text: 'Jedan! Bravo!' },
@@ -472,6 +472,21 @@ export const voiceLines: Record<string, VoiceLine> = {
   'how-many-7': { text: 'Sedam! Bravo!' },
   'how-many-8': { text: 'Osam! Bravo!' },
   'how-many-9': { text: 'Devet! Bravo!' },
+  'how-many-10': { text: 'Deset! Bravo!' },
+  'how-many-11': { text: 'Jedanaest! Bravo!' },
+  'how-many-12': { text: 'Dvanaest! Bravo!' },
+  'how-many-13': { text: 'Trinaest! Bravo!' },
+  'how-many-14': { text: 'Četrnaest! Bravo!' },
+  'how-many-15': { text: 'Petnaest! Bravo!' },
+  'how-many-16': { text: 'Šesnaest! Bravo!' },
+  'how-many-17': { text: 'Sedamnaest! Bravo!' },
+  'how-many-18': { text: 'Osamnaest! Bravo!' },
+  'how-many-19': { text: 'Devetnaest! Bravo!' },
+  'how-many-20': { text: 'Dvadeset! Bravo!' },
+
+  // The game "Vlak do 20"
+  'train-ask': { text: 'Koji broj nedostaje? Napiši ga!' },
+  'train-whistle': { text: 'Tu-tuu!' },
 
   // On a map, when Timo offers a game
   'offer-game': { text: 'Idemo se igrati!' },

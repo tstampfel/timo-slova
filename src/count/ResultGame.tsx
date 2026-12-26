@@ -79,6 +79,7 @@ export function useResultGame<Task extends object>({
     at,
     done,
     settled,
+    allSaid,
     away,
     frame: {
       mood: moodOf(play),
@@ -167,14 +168,14 @@ type CardProps = {
  */
 export function ResultCard({ play, takesInk, onShown, dispatch, penAt, style }: CardProps) {
   const { round, before } = play;
-  const { phase, glyph, shown, lines } = round;
+  const { phase, glyph, shown, lines, inRow } = round;
   const drawing = useSharedValue(false);
   return (
     <LessonCanvas
       glyph={glyph}
       lesson={shown}
       place={placeOfHelp(round)}
-      lines={before.length > 0 ? [...before, ...lines] : lines}
+      lines={inRow ? NO_LINES : before.length > 0 ? [...before, ...lines] : lines}
       onLine={(line, card) => dispatch({ type: 'line', line, card })}
       takesInk={takesInk}
       showStroke={phase === 'replay' || phase === 'together'}
@@ -185,6 +186,8 @@ export function ResultCard({ play, takesInk, onShown, dispatch, penAt, style }: 
     />
   );
 }
+
+const NO_LINES: Point[][] = [];
 
 const text = { fontFamily: 'Baloo2_700Bold', color: '#12304A' };
 
