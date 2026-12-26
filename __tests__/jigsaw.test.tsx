@@ -25,13 +25,14 @@ let mockGlowing: number | undefined;
 let mockPieces: unknown[];
 let mockLetter: string;
 jest.mock('../src/jigsaw/JigsawDrawings', () => ({
-  LetterPicture: ({ letter }: { letter: { id: string } }) => {
+  StillPicture: ({ letter }: { letter: { id: string } }) => {
     mockLetter = letter.id;
     return null;
   },
-  PieceDrawing: ({ piece }: { piece: { middle: Point } }) =>
+  PieceDrawing: ({ piece, picture }: { piece: { middle: Point }; picture?: string }) =>
     mockElement('piece', {
       place: (mockPieces as { middle: Point }[]).findIndex(mockIsSame(piece)),
+      picture,
     }),
   PlacesDrawing: ({ pieces, glowing }: { pieces: unknown[]; glowing?: number }) => {
     mockPieces = pieces;
@@ -41,7 +42,8 @@ jest.mock('../src/jigsaw/JigsawDrawings', () => ({
   LivingDrawing: () => 'alive',
 }));
 
-jest.mock('../src/jigsaw/Paper', () => ({ Paper: () => null }));
+// Skia records the picture of a puzzle in its own time, or not at all.
+let mockRecorded: { resolve: (picture: string) => void; reject: () => void }[];
 
 // A voice with a clock, as in build-word.test.tsx: each line takes LINE_MS.
 const LINE_MS = 800;
@@ -79,7 +81,9 @@ jest.mock('@shopify/react-native-skia', () => {
   const Inside = ({ children }: { children?: ReactNode }) => children;
   // The groups are kept, so the test can read where they are.
   const Group = (props: object) => mockElement('group', props);
-  return { Canvas: Inside, Group, Path: () => null };
+  const drawAsPicture = () =>
+    new Promise((resolve, reject) => mockRecorded.push({ resolve, reject }));
+  return { Canvas: Inside, Group, Path: () => null, drawAsPicture };
 });
 jest.mock('react-native-worklets', () => ({
   scheduleOnRN: (run: (...args: unknown[]) => void, ...args: unknown[]) => run(...args),
@@ -182,16 +186,18 @@ const cut = (): Cut => ({ rows: count() === 9 ? 3 : 2, cols: count() === 4 ? 2 :
 const placeOf = (piece: number) => toScreen(cutPicture(cut())[piece].middle);
 
 type Moved = Record<string, number>[];
-/** The pieces that are on the screen, as they are drawn: the last one is above the others. */
+type Shared<T> = { get: () => T };
+/** The pieces as they are drawn: the last one is above the others. */
 function drawn() {
   return root.container
     .queryAll((node) => node.type === 'piece')
     .map((node) => {
-      const { transform } = node.parent!.props as { transform: { get: () => Moved } };
-      const [x, y, tilt, scale] = transform.get().map((one) => Object.values(one)[0]);
-      return { piece: Number(node.props.place), x, y, tilt, scale };
+      const group = node.parent!.props as { transform: Shared<Moved>; zIndex: Shared<number> };
+      const [x, y, tilt, scale] = group.transform.get().map((one) => Object.values(one)[0]);
+      const { place, picture } = node.props;
+      return { piece: Number(place), picture, zIndex: group.zIndex.get(), x, y, tilt, scale };
     })
-    .filter(({ x }) => x > 0);
+    .sort((a, b) => a.zIndex - b.zIndex);
 }
 /** Where the middle of a piece is now, and how large it is. */
 function pieceAt(piece: number) {
@@ -258,6 +264,7 @@ beforeEach(async () => {
   mockVoice = 'speaks';
   mockNow = undefined;
   mockLog = [];
+  mockRecorded = [];
 });
 afterEach(async () => {
   await act(async () => root.unmount());
@@ -378,6 +385,54 @@ test('a touched piece is above all others, and no view on the screen changes for
   const after = views();
   expect(after).toHaveLength(before.length);
   after.forEach((node, i) => expect(node).toBe(before[i]));
+});
+
+describe('the recorded picture', () => {
+  const pictures = () => [...new Set(drawn().map(({ picture }) => picture))];
+
+  test('is recorded once for a puzzle, and until then every piece draws itself', async () => {
+    await openGame(['I', 'T', 'A'], { jigsawsDone: 12 });
+    expect(drawn()).toHaveLength(9); // each once
+    expect(pictures()).toEqual([undefined]);
+    await down(pieceAt(0));
+    await move({ x: 700, y: 400 });
+    await act(async () => mockRecorded[0].resolve('of I')); // in the middle of a move
+    expect(pictures()).toEqual(['of I']);
+    expect(pieceAt(0)).toEqual(near({ x: 700, y: 400 }));
+    await up();
+    await app('background');
+    await app('active');
+    await wait(1200);
+    expect(pictures()).toEqual(['of I']);
+    expect(mockRecorded).toHaveLength(1);
+  });
+
+  test('of the puzzle before is never on the next one, also after "Još jednom"', async () => {
+    await openGame(['I', 'T', 'A']);
+    await solve(); // before it was recorded
+    await wait(1200);
+    await press(button(NEXT));
+    await act(async () => mockRecorded[0].resolve('of I'));
+    expect(pictures()).toEqual([undefined]);
+    await act(async () => mockRecorded[1].resolve('of T'));
+    expect(pictures()).toEqual(['of T']);
+    await wait(1200);
+    await solve();
+    await wait(1200);
+    await press(button(AGAIN));
+    expect(drawn()).toHaveLength(4);
+    expect(pictures()).toEqual([undefined]);
+    await act(async () => mockRecorded[2].resolve('of A'));
+    expect(pictures()).toEqual(['of A']);
+  });
+
+  test('is not needed', async () => {
+    await openGame(['I', 'T', 'A']);
+    await act(async () => mockRecorded[0].reject());
+    expect(pictures()).toEqual([undefined]);
+    await solve();
+    expect(shown()).toContain('alive');
+  });
 });
 
 test('a right piece ends the "Skoro!" of the miss before, without another word', async () => {

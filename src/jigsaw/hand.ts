@@ -10,22 +10,29 @@ const SNAP = 0.25; // of the width of a piece
 const NEAR = 22; // px beside a loose piece that still take it
 const EDGE = 40; // px that the middle of a piece keeps from the edge of the screen
 
-type Touch = {
+type Finger = {
   id: number;
   from: Point;
   at: Point;
-  piece: number | null; // the one it took, if there was one
   dragging: boolean; // stays true
 };
+type Touch = Finger & { piece: number };
 
 export type Table = {
-  touch: Touch | null; // the finger that counts
+  touch: Touch | null; // the finger that holds a piece
+  taps: Finger[]; // that hold none; each may be a tap on a place
   picked: number | null; // by a tap, and no finger is on it
   placed: number[];
   straight: number[]; // the pieces that were touched: they are not turned any more
 };
 
-export const EMPTY_TABLE: Table = { touch: null, picked: null, placed: [], straight: [] };
+export const EMPTY_TABLE: Table = {
+  touch: null,
+  taps: [],
+  picked: null,
+  placed: [],
+  straight: [],
+};
 
 export type On = {
   cut: Cut;
@@ -66,45 +73,57 @@ function pieceAt(table: Table, { pieces, homes, tilts }: On, at: Point): number 
   return nearest;
 }
 
-/** Only one piece is moved at a time. A finger or a hand that holds none gives way to the next. */
+/**
+ * Only one piece is moved at a time, and then no other finger counts. Of the fingers that hold none,
+ * such as those of a resting hand, none is in the way of another.
+ */
 export function press(table: Table, on: On, id: number, at: Point): Table {
   'worklet';
-  if (table.touch && table.touch.piece !== null) return table;
+  if (table.touch) return table;
   const piece = pieceAt(table, on, at);
-  const touch = { id, from: at, at, piece, dragging: false };
-  if (piece === null) return { ...table, touch };
+  const finger = { id, from: at, at, dragging: false };
+  if (piece === null) return { ...table, taps: [...table.taps, finger] };
   const straight = table.straight.includes(piece) ? table.straight : [...table.straight, piece];
-  return { ...table, touch, picked: null, straight };
+  return { ...table, touch: { ...finger, piece }, taps: [], picked: null, straight };
+}
+
+function movedTo<T extends Finger>(finger: T, at: Point): T {
+  'worklet';
+  const dragging = finger.dragging || distance(at, finger.from) > DRAG_FROM;
+  return { ...finger, at, dragging };
 }
 
 export function move(table: Table, id: number, at: Point): Table {
   'worklet';
-  const { touch } = table;
-  if (touch?.id !== id) return table;
-  const dragging = touch.dragging || distance(at, touch.from) > DRAG_FROM;
-  return { ...table, touch: { ...touch, at, dragging } };
+  const { touch, taps } = table;
+  if (touch?.id === id) return { ...table, touch: movedTo(touch, at) };
+  if (!taps.some((tap) => tap.id === id)) return table;
+  return { ...table, taps: taps.map((tap) => (tap.id === id ? movedTo(tap, at) : tap)) };
 }
 
 /** The middle of the dragged piece. It stays on the screen, also when the finger leaves it. */
 export function heldAt({ piece, from, at }: Touch, homes: Point[]): Point {
   'worklet';
-  const home = homes[piece ?? 0];
+  const home = homes[piece];
   return {
     x: Math.min(Math.max(home.x + at.x - from.x, EDGE), SCREEN.width - EDGE),
     y: Math.min(Math.max(home.y + at.y - from.y, EDGE), SCREEN.height - EDGE),
   };
 }
 
+/** The place of the board that a finger taps, if it does not slide. */
+function placeUnder({ at, dragging }: Finger, cut: Cut): number | undefined {
+  'worklet';
+  return dragging ? undefined : placeAt(cut, toPicture(at));
+}
+
 export function lift(table: Table, { cut, homes, places }: On, id: number): After {
   'worklet';
   const { touch, picked, placed } = table;
-  if (touch?.id !== id) return { table };
-  const free = { ...table, touch: null };
-  const { piece, dragging } = touch;
-  if (piece !== null && !dragging) {
-    return { table: { ...free, picked: piece }, let: { piece, how: 'picked' } };
-  }
-  if (piece !== null) {
+  if (touch?.id === id) {
+    const free = { ...table, touch: null };
+    const { piece, dragging } = touch;
+    if (!dragging) return { table: { ...free, picked: piece }, let: { piece, how: 'picked' } };
     const middle = heldAt(touch, homes);
     if (distance(middle, places[piece]) <= (SNAP * PICTURE_WIDTH) / cut.cols) {
       return { table: { ...free, placed: [...placed, piece] }, let: { piece, how: 'in' } };
@@ -113,21 +132,27 @@ export function lift(table: Table, { cut, homes, places }: On, id: number): Afte
     return { table: free, let: { piece, how: onBoard ? 'miss' : 'back' } };
   }
 
-  const place = dragging ? undefined : placeAt(cut, toPicture(touch.at));
+  const tap = table.taps.find((one) => one.id === id);
+  if (!tap) return { table };
+  const taps = table.taps.filter((one) => one.id !== id);
+  const free = { ...table, taps };
+  const place = placeUnder(tap, cut);
   if (picked === null || place === undefined || placed.includes(place)) return { table: free };
-  if (place !== picked) {
-    return { table: { ...free, picked: null }, let: { piece: picked, how: 'miss', to: place } };
+  if (place === picked) {
+    return {
+      table: { ...free, picked: null, placed: [...placed, picked] },
+      let: { piece: picked, how: 'in' },
+    };
   }
-  return {
-    table: { ...free, picked: null, placed: [...placed, picked] },
-    let: { piece: picked, how: 'in' },
-  };
+  // It is no miss while another finger is on the right place.
+  if (taps.some((one) => placeUnder(one, cut) === picked)) return { table: free };
+  return { table: { ...free, picked: null }, let: { piece: picked, how: 'miss', to: place } };
 }
 
 /** The touches are gone, as when a hand rests on the screen: a held piece goes back. */
 export function cancel(table: Table): After {
   'worklet';
-  const piece = table.touch?.piece ?? null;
-  const free = { ...table, touch: null };
-  return piece === null ? { table: free } : { table: free, let: { piece, how: 'back' } };
+  const free = { ...table, touch: null, taps: [] };
+  if (!table.touch) return { table: free };
+  return { table: free, let: { piece: table.touch.piece, how: 'back' } };
 }

@@ -3,9 +3,7 @@ import { memo, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  type SharedValue,
   useAnimatedStyle,
-  useDerivedValue,
   useSharedValue,
   withDelay,
   withTiming,
@@ -16,10 +14,11 @@ import { PICTURE } from '../reward/pictures';
 import type { Glyph } from '../types';
 import { StillCanvas } from '../ui/StillCanvas';
 import { useClock } from '../ui/useClock';
-import { LetterPicture, LivingDrawing, PieceDrawing, PlacesDrawing } from './JigsawDrawings';
+import { LivingDrawing, PlacesDrawing, StillPicture } from './JigsawDrawings';
 import { BOARD, homesOf, toScreen } from './layout';
-import { Paper } from './Paper';
-import { type Motion, SNAP_MS, useHand } from './useHand';
+import { PiecesDrawing, type PiecesProps } from './PiecesDrawing';
+import { SNAP_MS, useHand } from './useHand';
+import { useStillPicture } from './useStillPicture';
 
 const FADE_MS = 500;
 
@@ -62,13 +61,11 @@ export function Puzzle({ round, open, done, glowing, onTake, onLetGo }: PuzzlePr
 
 /** The faint picture and the empty places on the board. */
 const BoardPicture = memo(function BoardPicture({ letter, pieces, glowing }: BoardProps) {
-  const ms = useSharedValue(0);
   return (
     <>
       <Canvas style={[styles.board, styles.faint]} pointerEvents="none">
         <Group transform={[{ scale: BOARD.scale }]}>
-          <Paper />
-          <LetterPicture letter={letter} ms={ms} />
+          <StillPicture letter={letter} />
         </Group>
       </Canvas>
       <StillCanvas style={styles.places} pointerEvents="none">
@@ -89,64 +86,18 @@ const inCanvas = (left: number, top: number) => [
 ];
 
 /**
- * All pieces in one canvas over the screen. The one touched last is drawn after the others. A zIndex
- * for it would do harm: Android then takes the other views off the screen and puts them back, and
+ * All pieces in one canvas over the screen, so a touch changes no view. A zIndex for the view of a
+ * piece would do harm: Android then takes the other views off the screen and puts them back, and
  * each canvas starts again empty.
- *
- * So every piece is here twice: among the others, and once more after all of them. The one of the
- * two that is not needed is far off the screen, where Skia skips it.
  */
-const PiecesPicture = memo(function PiecesPicture({ pieces, letter, motions, top }: PiecesProps) {
+const PiecesPicture = memo(function PiecesPicture(props: Omit<PiecesProps, 'picture'>) {
+  const picture = useStillPicture(props.letter);
   return (
     <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
-      {[false, true].map((above) =>
-        pieces.map((piece, i) => (
-          <MovedPiece
-            key={`${above} ${i}`}
-            {...{ piece, letter, top, above }}
-            place={i}
-            motion={motions[i]}
-          />
-        )),
-      )}
+      <PiecesDrawing {...props} picture={picture} />
     </Canvas>
   );
 });
-type PiecesProps = {
-  pieces: Piece[];
-  letter: Glyph;
-  motions: Motion[];
-  top: SharedValue<number | null>;
-};
-
-const FAR = -10_000;
-
-/** A piece on the screen, where `motion` says. It grows and turns around its middle. */
-function MovedPiece({ piece, letter, place, motion, top, above }: MovedProps) {
-  const { middle } = piece;
-  const transform = useDerivedValue(() => {
-    const isHere = (top.get() === place) === above;
-    return [
-      { translateX: isHere ? motion.x.get() : FAR },
-      { translateY: motion.y.get() },
-      { rotate: (motion.tilt.get() * Math.PI) / 180 },
-      { scale: motion.scale.get() },
-      { translateX: -middle.x },
-      { translateY: -middle.y },
-    ];
-  });
-  return (
-    <Group transform={transform}>
-      <PieceDrawing piece={piece} letter={letter} lifted={motion.lifted} />
-    </Group>
-  );
-}
-type MovedProps = Pick<PiecesProps, 'letter' | 'top'> & {
-  piece: Piece;
-  place: number;
-  motion: Motion;
-  above: boolean;
-};
 
 /**
  * The finished picture comes over the pieces when the last one is in its place, so the lines between

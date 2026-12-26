@@ -1,4 +1,4 @@
-import { DashPathEffect, Group, Path } from '@shopify/react-native-skia';
+import { DashPathEffect, Group, Path, Picture, type SkPicture } from '@shopify/react-native-skia';
 import { type SharedValue, useDerivedValue, useSharedValue } from 'react-native-reanimated';
 
 import { modelInk } from '../build/BuildCard';
@@ -40,25 +40,39 @@ export function LetterPicture({ letter, ms, glows }: LetterProps) {
 const ON_YELLOW = ['S', 'V', 'Z', 'C', 'Č'];
 const glowOf = (id: string) => (ON_YELLOW.includes(id) ? '#FFFFFF' : YELLOW);
 
-/** One piece. `lifted` is 1 while the child has it: then it has a yellow edge and a shadow. */
+/** What the pieces are cut from: the letter in its picture on the paper. Nothing in it moves. */
+export function StillPicture({ letter }: { letter: Glyph }) {
+  const ms = useSharedValue(0);
+  return (
+    <>
+      <Paper />
+      <LetterPicture letter={letter} ms={ms} />
+    </>
+  );
+}
+
+/**
+ * One piece. `lifted` is 1 while the child has it: then it has a yellow edge and a shadow. `picture`
+ * is StillPicture, recorded: it is much less work for each frame. Without it all is drawn anew.
+ */
 export function PieceDrawing({
   piece: { path },
   letter,
   lifted,
+  picture,
 }: {
   piece: Piece;
   letter: Glyph;
   lifted: SharedValue<number>;
+  picture?: SkPicture;
 }) {
-  const ms = useSharedValue(0);
   const shadow = useDerivedValue(() => 0.25 * lifted.get());
   return (
     <>
       <Path path={path} color="#12304A" opacity={shadow} transform={[{ translateY: 13 }]} />
       <Path path={path} {...line} strokeWidth={LINE + 14} color={YELLOW} opacity={lifted} />
       <Group clip={path}>
-        <Paper />
-        <LetterPicture letter={letter} ms={ms} />
+        {picture ? <Picture picture={picture} /> : <StillPicture letter={letter} />}
       </Group>
       <Path path={path} {...line} strokeWidth={LINE} color={OUTLINE} />
     </>

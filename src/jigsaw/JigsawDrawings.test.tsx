@@ -3,9 +3,16 @@ import type { SharedValue } from 'react-native-reanimated';
 
 import { letters } from '../../content/letters';
 import { type Cut, cutPicture, distanceTo, type Piece, SIZES } from '../engine/jigsaw';
-import { LetterPicture, LivingDrawing, PieceDrawing, PlacesDrawing } from './JigsawDrawings';
+import {
+  LetterPicture,
+  LivingDrawing,
+  PieceDrawing,
+  PlacesDrawing,
+  StillPicture,
+} from './JigsawDrawings';
 import { JigsawCardDrawing } from './JigsawPicture';
 import { Paper } from './Paper';
+import { PiecesDrawing } from './PiecesDrawing';
 
 // Draws with Skia's web build, as in src/reward/RewardDrawings.test.tsx.
 jest.mock('@shopify/react-native-skia', () =>
@@ -33,12 +40,25 @@ async function draw(drawing: ReactElement, { width, height } = PICTURE) {
   const image = await headless.drawOffscreen(headless.makeOffscreenSurface(width, height), drawing);
   return image.readPixels() as Uint8Array;
 }
-const value = (now: number) =>
+/** As drawAsPicture of Skia, which needs the native side. */
+async function record(drawing: ReactElement) {
+  const { Skia } = headless.getSkiaExports();
+  const { SkiaSGRoot } = jest.requireActual(
+    '@shopify/react-native-skia/lib/commonjs/sksg/Reconciler',
+  );
+  const recorder = Skia.PictureRecorder();
+  const canvas = recorder.beginRecording({ x: 0, y: 0, ...PICTURE });
+  const root = new SkiaSGRoot(Skia);
+  await root.render(drawing);
+  root.drawOnCanvas(canvas);
+  return recorder.finishRecordingAsPicture();
+}
+const value = <T = number,>(now: T) =>
   ({
     value: now,
     get: () => now,
     _isReanimatedSharedValue: true,
-  }) as unknown as SharedValue<number>;
+  }) as unknown as SharedValue<T>;
 
 beforeAll(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false });
@@ -103,6 +123,55 @@ test.each(SIZES)(
   },
   60_000,
 );
+
+test('with the recorded picture all pieces of the 30 letters look the same as without it', async () => {
+  const pieces = cutPicture(SIZES[2]);
+  for (const letter of letters) {
+    const picture = await record(<StillPicture letter={letter} />);
+    const [drawn, recorded] = [undefined, picture].map((one) =>
+      draw(
+        <>
+          {pieces.map((piece) => (
+            <PieceDrawing key={piece.path} {...{ piece, letter }} lifted={value(0)} picture={one} />
+          ))}
+        </>,
+      ),
+    );
+    const none = new Uint8Array(4 * PICTURE.width * PICTURE.height);
+    expect([letter.id, different(await drawn, await recorded, none)]).toEqual([letter.id, 0]);
+  }
+}, 60_000);
+
+test.each([0, 4, 8])('piece %i is drawn above the others when it was touched last', async (top) => {
+  const pieces = cutPicture(SIZES[2]);
+  const letter = letters.find(({ id }) => id === 'DŽ')!;
+  const at = { x: value(180), y: value(165), scale: value(1), tilt: value(0), lifted: value(0) };
+  const all = (
+    <PiecesDrawing
+      {...{ pieces, letter }}
+      motions={pieces.map(() => at)} // all in one place
+      top={value<number | null>(top)}
+    />
+  );
+  const alone = (
+    <PiecesDrawing
+      pieces={[pieces[top]]}
+      letter={letter}
+      motions={[at]}
+      top={value<number | null>(0)}
+    />
+  );
+  const [together, single] = [await draw(all), await draw(alone)];
+  // On its body nothing of another piece is seen.
+  let wrong = 0;
+  for (let y = 140; y < 190; y++) {
+    for (let x = 150; x < 210; x++) {
+      const i = (y * 360 + x) * 4;
+      if ([0, 1, 2].some((k) => together[i + k] !== single[i + k])) wrong++;
+    }
+  }
+  expect(wrong).toBe(0);
+});
 
 const INSIDE = 4; // without the line around a piece
 const STEP = 2; // every second pixel is enough

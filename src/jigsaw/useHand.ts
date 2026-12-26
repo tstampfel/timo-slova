@@ -142,7 +142,7 @@ export function useHand({ on, open, onTake, onLetGo }: Props) {
       const before = table.get().touch;
       table.set(move(table.get(), id, at));
       const { touch } = table.get();
-      if (!touch || touch === before || touch.piece === null || !touch.dragging) return;
+      if (!touch || touch === before || !touch.dragging) return;
       const { x, y, scale } = motions[touch.piece];
       if (!before?.dragging) scale.set(to(BOARD.scale, LIFT_MS));
       const middle = heldAt(touch, on.homes);

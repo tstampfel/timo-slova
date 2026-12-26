@@ -113,7 +113,7 @@ describe('taps', () => {
 
   test('a piece in its place is not taken where it lay', () => {
     const table = { ...EMPTY_TABLE, placed: [4] };
-    expect(press(table, on, 1, homes[4]).touch).toMatchObject({ piece: null });
+    expect(press(table, on, 1, homes[4]).touch).toBeNull();
   });
 });
 
@@ -131,6 +131,48 @@ describe('more fingers', () => {
     const taken = press(resting, on, 2, homes[4]);
     expect(taken.touch).toMatchObject({ id: 2, piece: 4 });
     expect(lift(taken, on, 1)).toEqual({ table: taken });
+  });
+});
+
+describe('two fingers with a picked piece', () => {
+  const picked = { ...EMPTY_TABLE, picked: 4 };
+  const right = () => press(picked, on, 1, places[4]);
+  const both = () => press(right(), on, 2, places[7]);
+
+  test('a later touch that holds no piece does not replace the one on a place', () => {
+    const first = lift(both(), on, 1);
+    expect(first.let).toEqual({ piece: 4, how: 'in' });
+    expect(lift(first.table, on, 2)).toEqual({ table: { ...EMPTY_TABLE, placed: [4] } });
+  });
+
+  test('nor when the later one is lifted first', () => {
+    const second = lift(both(), on, 2);
+    expect(second.let).toBeUndefined();
+    expect(lift(second.table, on, 1).let).toEqual({ piece: 4, how: 'in' });
+  });
+
+  test.each([
+    ['on the board', places[7]],
+    ['on the right place', places[4]],
+    ['beside the board', { x: 200, y: 700 }],
+  ])('a hand that rests %s blocks no tap', (_, at) => {
+    const resting = press(picked, on, 1, at);
+    const tapped = lift(press(resting, on, 2, places[4]), on, 2);
+    expect(tapped.let).toEqual({ piece: 4, how: 'in' });
+    expect(lift(tapped.table, on, 1).let).toBeUndefined();
+  });
+
+  test('a hand that rests on the board since before a piece was picked never counts as a tap', () => {
+    const resting = press(EMPTY_TABLE, on, 1, places[7]);
+    const { table } = lift(press(resting, on, 2, homes[4]), on, 2);
+    expect(table.picked).toBe(4);
+    expect(lift(table, on, 1)).toEqual({ table });
+  });
+
+  test('when Android takes the touches away, none of them counts later', () => {
+    const { table } = cancel(both());
+    expect(table).toEqual(picked);
+    expect(lift(table, on, 1)).toEqual({ table: picked });
   });
 });
 
@@ -202,7 +244,7 @@ describe.each(SIZES)('a touch on a loose piece, $rows rows of $cols', (cut) => {
     const table = { cut, homes: lying, places, pieces, tilts: pieces.map(() => 0) };
     const { body, middle } = pieces[0];
     const beyond = (px: number) => onPiece(0, 0, body.left - px / LOOSE, middle.y - 40);
-    expect(press(EMPTY_TABLE, table, 1, { x: 700, y: 400 }).touch!.piece).toBeNull();
+    expect(press(EMPTY_TABLE, table, 1, { x: 700, y: 400 }).touch).toBeNull();
     if (pieces.length === 4) expect(press(EMPTY_TABLE, table, 1, beyond(15)).touch!.piece).toBe(0);
   });
 });
