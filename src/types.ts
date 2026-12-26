@@ -54,5 +54,7 @@ export type Progress = {
   words: string[]; // Word IDs, the one made last at the end
   numbers: number[]; // values counted correctly
   games?: string[]; // IDs of the games played to the end, such as 'how-many'
+  robotParts?: string[]; // letters whose part is on its robot; the part of any other finished letter waits
+  robotsAwake?: string[]; // names of the worlds whose robot is awake
   hand: 'left' | 'right';
 };
