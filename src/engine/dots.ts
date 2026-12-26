@@ -15,7 +15,7 @@ export type DotPoint = Point & { from?: number; to?: number };
 /** How far the child has come. */
 export type Way = {
   reached: number; // dots
-  lines: Point[][]; // as drawn, each from one reached dot to the next
+  lines: Point[][]; // as drawn, each from the centre of one reached dot to that of the next
 };
 export const NO_WAY: Way = { reached: 0, lines: [] };
 
@@ -67,7 +67,9 @@ function closest(from: Point, to: Point, dot: Point): Point {
 /**
  * Follows a line that started right. It may reach several dots, but only in their order, and it may
  * be as crooked as the child likes. Returns the way, the same one if no dot was reached, and the
- * rest of the line after the last reached dot. All points and `near` have the same unit.
+ * rest of the line after the last reached dot. Without the centres of the dots the finished picture
+ * would have gaps, as a dot is reached before the finger is there. All points and `near` have the
+ * same unit.
  */
 export function follow(dots: Point[], way: Way, line: Point[], near: number) {
   'worklet';
@@ -79,7 +81,7 @@ export function follow(dots: Point[], way: Way, line: Point[], near: number) {
     while (reached < dots.length) {
       const at = closest(from, line[i], dots[reached]);
       if (!isNear(at, dots[reached], near)) break;
-      lines = [...lines, [...rest, at]];
+      lines = [...lines, [dots[reached - 1], ...rest, at, dots[reached]]];
       rest = [at];
       from = at;
       reached++;

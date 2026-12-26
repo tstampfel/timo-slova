@@ -69,6 +69,12 @@ const at = (reached: number): Way => ({
   lines: Array.from({ length: Math.max(reached - 1, 0) }, (_, i) => [DOTS[i], DOTS[i + 1]]),
 });
 const line = (...points: [number, number][]) => points.map(([x, y]) => ({ x, y }));
+/** What is kept of a line from one dot to the next: it is led to the centres of both. */
+const kept = (dots: Point[], from: number, ...points: [number, number][]) => [
+  dots[from - 1],
+  ...line(...points),
+  dots[from],
+];
 const run = (way: Way, ...points: [number, number][]) => follow(DOTS, way, line(...points), NEAR);
 
 test('a line starts at the first dot, and then at the dot reached last', () => {
@@ -98,7 +104,7 @@ test('a line reaches the next dot at 30 units, and not before', () => {
   expect(short.way).toBe(before);
   expect(short.rest).toEqual(line([0, 0], [169, 0]));
   expect(run(before, [0, 0], [170, 0])).toEqual({
-    way: { reached: 2, lines: [line([0, 0], [170, 0])] },
+    way: { reached: 2, lines: [kept(DOTS, 1, [0, 0], [170, 0])] },
     rest: line([170, 0], [170, 0]),
   });
 });
@@ -111,13 +117,16 @@ test('a crooked line is right and stays as it was drawn', () => {
     [20, 150],
     [195, 5],
   ];
-  expect(run(at(1), ...crooked).way.lines).toEqual([line(...crooked)]);
+  expect(run(at(1), ...crooked).way.lines).toEqual([kept(DOTS, 1, ...crooked)]);
 });
 
 test('one line goes on through several dots, and is cut at each of them', () => {
   const { way, rest } = run(NO_WAY, [0, 0], [200, 0], [200, 200], [100, 200]);
   expect(way.reached).toBe(3);
-  expect(way.lines).toEqual([line([0, 0], [200, 0]), line([200, 0], [200, 0], [200, 200])]);
+  expect(way.lines).toEqual([
+    kept(DOTS, 1, [0, 0], [200, 0]),
+    kept(DOTS, 2, [200, 0], [200, 0], [200, 200]),
+  ]);
   expect(rest).toEqual(line([200, 200], [200, 200], [100, 200]));
 });
 
@@ -125,7 +134,26 @@ test('a quick line reaches the dots between two of its points', () => {
   const row = [0, 100, 200, 300].map((x) => ({ x, y: 0 }));
   const { way } = follow(row, NO_WAY, line([0, 10], [250, 10]), NEAR);
   expect(way.reached).toBe(3);
-  expect(way.lines).toEqual([line([0, 10], [100, 10]), line([100, 10], [200, 10])]);
+  expect(way.lines).toEqual([kept(row, 1, [0, 10], [100, 10]), kept(row, 2, [100, 10], [200, 10])]);
+});
+
+test('each kept line goes from centre to centre, also at the last dot', () => {
+  const beside: [number, number][] = [
+    [20, 10],
+    [100, 15],
+    [180, 20],
+    [185, 100],
+    [190, 180],
+    [100, 185],
+    [15, 185],
+  ];
+  const { way } = run(NO_WAY, ...beside);
+  expect(way.reached).toBe(4);
+  expect(way.lines.map((drawn) => [drawn[0], drawn.at(-1)])).toEqual([
+    [DOTS[0], DOTS[1]],
+    [DOTS[1], DOTS[2]],
+    [DOTS[2], DOTS[3]],
+  ]);
 });
 
 test('the dots count only in their order', () => {
@@ -142,5 +170,5 @@ test('the last dot ends the picture, and a line that goes on changes nothing', (
 
 test('the dots reached before keep their lines', () => {
   const { way } = run(at(2), [200, 0], [200, 200]);
-  expect(way.lines).toEqual([...at(2).lines, line([200, 0], [200, 200])]);
+  expect(way.lines).toEqual([...at(2).lines, kept(DOTS, 2, [200, 0], [200, 200])]);
 });

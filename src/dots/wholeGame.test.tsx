@@ -126,6 +126,33 @@ async function play(dots: Point[]) {
     await wait(JOIN_MS);
   }
 }
+type Hand = { crooked?: boolean; oneGo?: boolean; short?: number };
+/**
+ * Touches every 4 units along each side, as a tablet sends them. `short` lifts that far before the
+ * dot, and a line in one go passes that far beside it.
+ */
+async function drawClosely(dots: Point[], { crooked, oneGo, short = 0 }: Hand) {
+  const touched: Point[] = [];
+  for (const [i, from] of dots.slice(0, -1).entries()) {
+    const to = dots[i + 1];
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    const [x, y] = [(to.x - from.x) / length, (to.y - from.y) / length];
+    const along = (way: number) => {
+      const aside = crooked ? 22 * Math.sin((way / length) * Math.PI * 3) : 0;
+      return { x: from.x + x * way - y * aside, y: from.y + y * way + x * aside };
+    };
+    if (i === 0 || !oneGo) await down(along(short));
+    for (let way = short + 4; way < length - short; way += 4) {
+      touched.push(along(way));
+      await move(along(way));
+    }
+    await move(along(length - short));
+    if (oneGo) continue;
+    await up(to);
+    await wait(JOIN_MS);
+  }
+  return touched;
+}
 const dotsOf = (id: string, count: number) =>
   pickDots(PICTURES.find((one) => one.id === id)!.points, count);
 
@@ -200,6 +227,42 @@ test.each([
   expect(ink()).toEqual([]);
   await play(nextDots);
   expect(jest.mocked(finishDots).mock.calls).toEqual([[id], [next]]);
+});
+
+const HANDS: [string, Hand][] = [
+  ['with a lift at each dot', {}],
+  ['with lifts just before the dots', { short: 25 }],
+  ['in one go', { oneGo: true }],
+  ['in one go beside the dots', { oneGo: true, short: 20 }],
+  ['crooked, with lifts', { crooked: true }],
+  ['crooked, in one go', { crooked: true, oneGo: true }],
+];
+test.each(
+  HANDS.flatMap(([name, hand]) => [
+    [name, 'house', 10, hand] as const,
+    [name, 'star', 5, hand] as const,
+  ]),
+)('no gaps in the finished picture drawn %s: the %s with %i dots', async (_, id, count, hand) => {
+  const dots = dotsOf(id, count);
+  await open(id, count);
+  const touched = await drawClosely(dots, hand);
+  expect(finishDots).toHaveBeenCalledWith(id);
+
+  const place = ({ x, y }: Point) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+  const lines: string[] = drawn().slice(-(count - 1));
+  const ends = lines.map((path) => [
+    path.match(/^M(\S+ \S+)/)![1], // from the centre of one dot
+    path.match(/L(\S+ \S+)$/)![1], // to the centre of the next
+  ]);
+  expect(ends).toEqual(dots.slice(1).map((dot, i) => [place(dots[i]), place(dot)]));
+  // The way back to dot 1 joins them.
+  expect(drawn()).toContain(`M${at(dots[count - 1])} L${at(dots[0])}`);
+  // Outside the dots every point is still where the child drew it.
+  const far = touched.filter((point) =>
+    dots.every((dot) => Math.hypot(point.x - dot.x, point.y - dot.y) > 35),
+  );
+  const all = lines.join(' ');
+  expect(far.filter((point) => !all.includes(place(point)))).toEqual([]);
 });
 
 test('double taps on dot 1 are no lines, and the screen stays', async () => {
