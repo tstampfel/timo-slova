@@ -130,10 +130,14 @@ export function DotsCanvas({ dots, reached, takesInk, onReach, onLost, finished 
         return;
       }
       const point = toInk(touch);
-      const { ink: next, finished } = press(before, touch.id, pen, point, now);
-      if (next === before) return;
+      // Only a line is joined. A tap is not, or the space between two taps could reach a dot.
+      const tapped = before.pointer === null && !moved(before.line);
+      const open = tapped ? { ...before, line: [] } : before;
+      const { ink: next, finished } = press(open, touch.id, pen, point, now);
+      if (next === open) return;
       if (next.joined === 0 && !startsRight(targets.get(), way.get(), point, near)) {
-        if (pen) ink.set(hover(drop(before, now), now)); // what a hand drew before goes away
+        // What a hand drew before goes away. A line of the pen waits on, as that of a finger does.
+        if (pen) ink.set(hover(before.pen ? before : drop(before, now), now));
         scheduleOnRN(onLost, false);
         return;
       }
@@ -164,10 +168,11 @@ export function DotsCanvas({ dots, reached, takesInk, onReach, onLost, finished 
           const next = drag(ink.get(), touch.id, toInk(touch));
           if (next === ink.get()) continue;
           ink.set(next);
-          if (!moved(next.line)) continue; // a resting hand reaches nothing
+          // A resting hand or a tap reaches nothing, also when it is joined to a line.
+          if (!moved(next.line.slice(next.joined))) continue;
           const after = follow(targets.get(), way.get(), next.line, near);
           if (after.way === way.get()) {
-            if (stage.get() === 'new' && moved(next.line.slice(next.joined))) stage.set('drawn');
+            if (stage.get() === 'new') stage.set('drawn');
             continue;
           }
           way.set(after.way);

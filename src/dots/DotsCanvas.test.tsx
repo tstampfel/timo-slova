@@ -211,6 +211,92 @@ test('joined taps are no line in vain, at the first dot and later, with or witho
   expect(inVain()).toBe(0);
 });
 
+test('joined taps never reach a dot by the distance between them', () => {
+  const tap = (x: number, y: number) => {
+    down(x, y);
+    move(x + 1, y); // the finger slips a little
+    up();
+  };
+  tap(490, 200);
+  tap(510, 200);
+  wait(JOIN_MS);
+  expect(reached()).toEqual([]);
+
+  const near = [500, 575, 650].map((x) => ({ x, y: 200 })); // two dots closer than two joins
+  show({ dots: near });
+  down(500, 200);
+  move(520, 200);
+  up();
+  wait(JOIN_MS);
+  expect(reached()).toEqual([1]);
+  tap(515, 200);
+  tap(550, 200); // near dot 2
+  wait(JOIN_MS);
+  tap(515, 200);
+  down(550, 200); // drawn on from there, it is still no line from dot 1
+  move(570, 200);
+  up();
+  wait(JOIN_MS);
+  down(500, 200);
+  move(535, 200);
+  up();
+  tap(560, 200); // a line, and then a tap on dot 2
+  wait(JOIN_MS);
+  expect(reached()).toEqual([1]);
+});
+
+test.each([
+  ['a finger', FINGER],
+  ['a pen', PEN],
+])('a line in vain of %s counts, whatever comes next', (_, type) => {
+  pointerType = type;
+  const inVainThen = (next: () => void) => {
+    down(500, 200);
+    move(650, 200);
+    up();
+    wait(100);
+    next();
+    wait(JOIN_MS);
+  };
+  down(500, 200);
+  move(530, 200);
+  up();
+  wait(JOIN_MS);
+  const wrongPlace = () => {
+    down(900, 600);
+    move(850, 600);
+    up();
+  };
+  inVainThen(() => {});
+  expect(inVain()).toBe(1);
+  inVainThen(wrongPlace);
+  expect(inVain()).toBe(2);
+  inVainThen(() => {
+    wrongPlace();
+    wrongPlace();
+  });
+  expect(inVain()).toBe(3);
+  inVainThen(() => {
+    down(500, 200);
+    up();
+  });
+  expect(inVain()).toBe(4);
+  expect(reached()).toEqual([1]);
+  expect(mockLines()).toEqual([]);
+});
+
+test('a pen at a wrong place still wipes away what a hand drew', () => {
+  down(500, 200);
+  move(530, 200);
+  move(650, 200);
+  up();
+  pointerType = PEN;
+  down(900, 600);
+  expect(mockLines()).toEqual([]);
+  wait(JOIN_MS);
+  expect(inVain()).toBe(0);
+});
+
 test('a line in vain counts too when the next one starts at once', () => {
   down(500, 200);
   move(530, 200);
