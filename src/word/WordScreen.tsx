@@ -23,16 +23,17 @@ type Props = {
   word: Word;
   greeted?: boolean; // the first line has been said on the screen before
   onLeave: () => void;
+  onNext?: () => void; // "Dalje" at the end; without it onLeave
 };
 
 /** The child writes a word, letter by letter, and its scene comes alive. */
-export function WordScreen({ word, greeted, onLeave }: Props) {
+export function WordScreen({ word, greeted, onLeave, onNext }: Props) {
   const [ink, setInk] = useState<Point[][][]>();
-  if (ink) return <WordDone word={word} ink={ink} onLeave={onLeave} />;
+  if (ink) return <WordDone word={word} ink={ink} onLeave={onLeave} onNext={onNext} />;
   return <WordWriting word={word} greeted={greeted} onWritten={setInk} onLeave={onLeave} />;
 }
 
-type WritingProps = Props & { onWritten: (ink: Point[][][]) => void };
+type WritingProps = Omit<Props, 'onNext'> & { onWritten: (ink: Point[][][]) => void };
 
 function WordWriting({ word, greeted, onWritten, onLeave }: WritingProps) {
   const { state, dispatch, onShown, onListen, line, takesInk } = useWord(word, onWritten, greeted);

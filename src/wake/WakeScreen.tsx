@@ -21,7 +21,7 @@ import { MovingRobot } from './RobotScene';
 
 // Sizes and colours from docs/design/RobotZiv.dc.html, on its 1280 x 800 screen.
 
-const ASLEEP_MS = 800; // the child sees the dark face first
+const ASLEEP_MS = 800; // the child sees the closed eyes first
 const ROBOT = { x: 820, y: 366, scale: 1.15 };
 const AREA = { left: 500, top: 60, width: 640, height: 520 }; // of the robot, with room to dance
 const PLACE = [

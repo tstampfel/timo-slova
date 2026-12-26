@@ -36,10 +36,11 @@ type Props = {
   word: Word;
   ink: Point[][][]; // every letter as the child wrote it
   onLeave: () => void;
+  onNext?: () => void; // "Dalje"; without it onLeave
 };
 
 /** The written word is sounded out, and then its scene comes alive. */
-export function WordDone({ word, ink, onLeave }: Props) {
+export function WordDone({ word, ink, onLeave, onNext = onLeave }: Props) {
   const glyphs = useMemo(
     () => word.glyphs.map((id) => letters.find((letter) => letter.id === id)!),
     [word],
@@ -98,7 +99,7 @@ export function WordDone({ word, ink, onLeave }: Props) {
       >
         <Icon paths={[HOUSE]} size={38} color="#12304A" />
       </Pressable>
-      {over && <NextButton onPress={go(onLeave)} style={styles.next} />}
+      {over && <NextButton onPress={go(onNext)} style={styles.next} />}
     </View>
   );
 }

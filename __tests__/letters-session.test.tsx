@@ -5,14 +5,16 @@ import { createRoot, type Root, type TestInstance } from 'test-renderer'; // com
 
 import LessonRoute from '../app/lesson/[glyph]';
 import LettersScreen from '../app/letters';
+import RobotRoute from '../app/robot/[world]';
 import WorkshopRoute from '../app/workshop/[world]';
 import { checkedGlyphs } from '../content/stroke-order';
 import type { LessonCanvas } from '../src/canvas/LessonCanvas';
 import { LETTER_WORLDS } from '../src/engine/session';
 import type * as CurrentProgress from '../src/storage/currentProgress';
+import type { Progress } from '../src/types';
 import { freshProgress, loadProgress, saveProgress } from '../src/storage/progress';
 import { pathToPoints } from '../src/strokes/path';
-import { sayAll } from '../src/voice';
+import { say, sayAll } from '../src/voice';
 
 // The real map, lessons, router and storage. Only the drawings, the voice and the writing hand
 // are replaced.
@@ -24,11 +26,12 @@ jest.mock('../src/canvas/LessonCanvas', () => ({
   },
 }));
 jest.mock('../src/timo/Timo', () => ({ Timo: () => null }));
-jest.mock('../src/reward/RewardDrawings', () => ({}));
+jest.mock('../src/reward/RewardDrawings', () => ({ inkPath: () => 'ink' }));
 jest.mock('../src/confetti/Confetti', () => ({
   Confetti: ({ size }: { size: string }) => `confetti ${size}`,
 }));
 jest.mock('../src/voice', () => ({
+  say: jest.fn(async () => {}),
   sayAll: jest.fn(async () => {}),
   stop: jest.fn(),
   isSpeaking: async () => true,
@@ -52,6 +55,7 @@ jest.mock('react-native-reanimated', () => ({
   useReducedMotion: () => false,
   useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),
   withRepeat: jest.fn(),
+  withSequence: jest.fn(),
   withTiming: jest.fn(),
 }));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -63,6 +67,8 @@ jest.mock('../src/storage/currentProgress', () => ({
   currentProgress: () => mockRun.currentProgress(),
   finishGlyph: (...args: Parameters<typeof mockRun.finishGlyph>) => mockRun.finishGlyph(...args),
   addRobotPart: (letter: string) => mockRun.addRobotPart(letter),
+  wakeRobot: (world: string) => mockRun.wakeRobot(world),
+  finishWord: (id: string) => mockRun.finishWord(id),
 }));
 
 const routes: Record<string, { default: () => React.ReactNode }> = {
@@ -71,6 +77,7 @@ const routes: Record<string, { default: () => React.ReactNode }> = {
   './letters.tsx': { default: LettersScreen },
   './lesson/[glyph].tsx': { default: LessonRoute },
   './workshop/[world].tsx': { default: WorkshopRoute },
+  './robot/[world].tsx': { default: RobotRoute },
 };
 const context = Object.assign((id: string) => routes[id], {
   keys: () => Object.keys(routes),
@@ -80,8 +87,8 @@ const context = Object.assign((id: string) => routes[id], {
 
 let root: Root;
 
-async function openMap(done: string[], hard: string[] = []) {
-  const progress = freshProgress();
+async function openMap(done: string[], hard: string[] = [], robots: Partial<Progress> = {}) {
+  const progress: Progress = { ...freshProgress(), ...robots };
   done.forEach((id, day) => {
     const lastSeen = new Date(Date.UTC(2030, 0, 1 + day)).toISOString();
     progress.glyphs[id] = { done: true, missesPerStroke: [hard.includes(id) ? 4 : 0], lastSeen };
@@ -109,7 +116,7 @@ function find(name: string) {
 }
 
 async function press(name: string, times = 1) {
-  const [button] = find(name);
+  const button = find(name).at(-1)!; // of the screen on top
   await act(async () => {
     for (let i = 0; i < times; i++) button.props.onClick();
   });
@@ -138,13 +145,44 @@ async function putOn() {
   await act(async () => jest.advanceTimersByTime(600));
 }
 
-/** "Dalje" after the reward. After a new letter through the workshop, with every waiting part. */
+/** Time goes on in small steps until this is true, or for 10 seconds. */
+async function until(isTrue: () => boolean) {
+  for (let i = 0; i < 100 && !isTrue(); i++) {
+    await act(async () => jest.advanceTimersByTimeAsync(100));
+  }
+}
+
+const isWaking = () => text(root.container).includes('Robot je živ!');
+
+/** Writes the name of the robot, from the waking or from the start line, until "Dalje" comes. */
+async function writeName() {
+  await until(() => find('Poslušaj glas').length > 0);
+  while (find('Poslušaj glas').length) {
+    const { glyph, lesson } = mockCanvas;
+    await act(async () => mockCanvas.onLine(pathToPoints(glyph.strokes[lesson.stroke].path)));
+    await act(async () => jest.advanceTimersByTime(1000));
+  }
+  await until(() => find('Dalje').length > 0);
+}
+
+/**
+ * "Dalje" after the reward. After a new letter through the workshop, with every waiting part, and
+ * after the last part of a robot through its waking.
+ */
 async function goOn() {
   await press('Dalje');
   if (!hanging().length) return;
   while (hanging().length) await putOn();
-  await act(async () => jest.advanceTimersByTime(1000)); // "Bravo!"
+  await leaveWorkshop();
+  await act(async () => jest.advanceTimersByTime(900)); // a robot opens its eyes
+  if (!isWaking()) return;
+  await writeName();
   await press('Dalje');
+}
+
+async function leaveWorkshop(times = 1) {
+  await act(async () => jest.advanceTimersByTime(1000)); // "Bravo!"
+  await press('Dalje', times);
 }
 
 /** As if only these were in content/stroke-order.ts, for one test. */
@@ -154,6 +192,7 @@ const reallyChecked = [...checkedGlyphs];
 const saved = async () => (await loadProgress()).glyphs;
 
 beforeEach(async () => {
+  jest.mocked(say).mockClear();
   jest.useFakeTimers({ now: new Date('2030-02-01T10:00:00.000Z') });
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await AsyncStorage.clear();
@@ -448,11 +487,10 @@ describe('the workshop', () => {
     await act(async () => jest.advanceTimersByTime(600));
     await press('Radionica');
     expect(hanging()).toEqual(['TIJELO']);
-    while (hanging().length) await putOn();
-    await act(async () => jest.advanceTimersByTime(1000)); // "Bravo!"
-    await press('Dalje');
+    while (hanging().length > 0 && hanging()[0] !== 'ANTENA') await putOn();
+    await press('Natrag');
     expect(isLesson()).toBe(false);
-    expect(text(root.container)).toContain('5 od 5 dijelova');
+    expect(text(root.container)).toContain('4 od 5 dijelova');
   });
 
   test('a part that was not tapped waits, and the letter stays finished', async () => {
@@ -482,6 +520,120 @@ describe('the workshop', () => {
     await press('Natrag');
     expect(isLesson()).toBe(false);
     expect(await robotParts()).toEqual(['I']);
+  });
+});
+
+describe('the robot', () => {
+  const awake = async () => (await loadProgress()).robotsAwake;
+  const [RAKETA, GARAZA, , , ZMAJEVO_BRDO] = LETTER_WORLDS;
+  const settle = () => act(async () => jest.advanceTimersByTime(600)); // see useJustOpened
+  // Nothing is open above it: every screen but the map has its own house.
+  const inWorkshop = () =>
+    text(root.container).includes('Tvoj robot') && find('Natrag').length === 1;
+  const said = () => jest.mocked(say).mock.calls.map(([id]) => id);
+  const saidLast = () => jest.mocked(sayAll).mock.lastCall![0];
+
+  /** Opens the workshop of a world from the map. */
+  async function openWorkshop(world: string) {
+    await settle();
+    await press(`Svijet ${world}`);
+    await press('Radionica');
+    await settle();
+  }
+
+  test('new letter, reward, workshop, robot, review letter, map', async () => {
+    await openMap(['I', 'T', 'A', 'M'], [], { robotParts: ['I', 'T', 'A', 'M'] });
+    await press('Slovo O');
+    await write();
+    await press('Dalje');
+    expect(hanging()).toEqual(['ANTENA']);
+    await putOn();
+    await leaveWorkshop(2); // a double tap opens it once
+    await until(isWaking);
+    expect(isWaking()).toBe(true);
+    await writeName();
+    expect(await awake()).toEqual(['Raketa']);
+    await press('Dalje');
+    expect(mockCanvas).toMatchObject({ glyph: { id: 'I' }, lesson: { step: 'watch' } });
+    await write();
+    await press('Dalje');
+    expect(isLesson()).toBe(false);
+    expect((await saved()).I.lastSeen).toMatch(/^2030-02-01/);
+  });
+
+  test('the house of the robot ends the session, as in a lesson', async () => {
+    await openMap(['I', 'T', 'A', 'M'], [], { robotParts: ['I', 'T', 'A', 'M'] });
+    await press('Slovo O');
+    await write();
+    await press('Dalje');
+    await putOn();
+    await leaveWorkshop();
+    await until(isWaking);
+    await press('Natrag');
+    expect(isLesson()).toBe(false);
+    expect((await saved()).O.done).toBe(true);
+    expect((await saved()).I.lastSeen).toMatch(/^2030-01-01/);
+    expect(await awake()).toBeUndefined();
+  });
+
+  test('worlds from before the update: one robot at a time, right after its last part', async () => {
+    await openMap([...RAKETA, ...GARAZA]);
+    for (const [world, name, all] of [
+      ['Garaža', 'name-lulu', ['Garaža']],
+      ['Raketa', 'name-mimi', ['Garaža', 'Raketa']],
+    ] as const) {
+      await openWorkshop(world);
+      while (hanging().length) await putOn();
+      await leaveWorkshop();
+      await writeName();
+      expect(said()).toContain(name);
+      expect(await awake()).toEqual(all);
+      await press('Dalje');
+      expect(isLesson()).toBe(false); // the map, not a finished workshop
+    }
+  });
+
+  test('a tap on an awake robot writes its name again, and both ways out lead to the workshop', async () => {
+    const letters = LETTER_WORLDS.slice(0, 5).flat();
+    const robots = { robotParts: ZMAJEVO_BRDO, robotsAwake: ['Zmajevo brdo'] };
+    await openMap(letters, [], robots);
+    await openWorkshop('Zmajevo brdo');
+    expect(inWorkshop()).toBe(true);
+    await press('Robot', 2);
+    expect(saidLast()).toEqual(['name-zigi-start']);
+    await press('Natrag');
+    expect(inWorkshop()).toBe(true);
+
+    await settle();
+    await press('Robot');
+    await writeName();
+    expect(isWaking()).toBe(false);
+    await press('Dalje');
+    expect(inWorkshop()).toBe(true);
+    await press('Natrag'); // late
+    expect(inWorkshop()).toBe(true);
+    await settle();
+    await press('Natrag');
+    expect(isLesson()).toBe(false);
+    expect(await awake()).toEqual(['Zmajevo brdo']);
+  });
+
+  test('a robot that was left asleep wakes up with a tap in the workshop', async () => {
+    await openMap(RAKETA, [], { robotParts: RAKETA });
+    await openWorkshop('Raketa');
+    await press('Robot');
+    await until(isWaking);
+    await writeName();
+    await press('Dalje');
+    expect(inWorkshop()).toBe(true);
+    expect(await awake()).toEqual(['Raketa']);
+  });
+
+  test('a robot without all its parts takes no tap', async () => {
+    await openMap(['I', 'T'], [], { robotParts: ['I', 'T'] });
+    await openWorkshop('Raketa');
+    expect(inWorkshop()).toBe(true);
+    expect(find('Robot')).toHaveLength(0);
   });
 });
 

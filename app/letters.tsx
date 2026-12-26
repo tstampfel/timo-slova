@@ -30,6 +30,7 @@ const toMap = (progress: Progress) => ({
   ...lettersMap(progress, available, words),
   album: madeWords(progress, words).length > 0,
   robots: Object.fromEntries(WORLDS.map((world) => [world.name, partsOn(world, progress)])),
+  awake: progress.robotsAwake ?? [],
   waiting: WORLDS.filter((world) => waitingLetters(world, progress).length > 0).map(
     ({ name }) => name,
   ),
@@ -80,6 +81,7 @@ export default function LettersScreen() {
           <RobotCard
             world={shown}
             parts={map.robots[shown.name]}
+            awake={map.awake.includes(shown.name)}
             waiting={map.waiting.includes(shown.name)}
             onOpen={openWorkshop}
           />

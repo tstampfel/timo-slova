@@ -7,6 +7,7 @@ import { createRoot, type Root, type TestInstance } from 'test-renderer'; // com
 import StartScreen from '../app/index';
 import RobotRoute from '../app/robot/[world]';
 import type { LessonCanvas } from '../src/canvas/LessonCanvas';
+import { LETTER_ORDER } from '../src/engine/session';
 import type { RobotFriend } from '../src/robot/RobotFriend';
 import type * as CurrentProgress from '../src/storage/currentProgress';
 import { freshProgress, loadProgress, saveProgress } from '../src/storage/progress';
@@ -92,8 +93,9 @@ const context = Object.assign((id: string) => routes[id], {
 let root: Root;
 let setAppState: (state: string) => void;
 
-async function open(location: string, robotsAwake?: string[]) {
-  await saveProgress({ ...freshProgress(), robotsAwake });
+/** Every robot has the parts of these letters. */
+async function open(location: string, robotsAwake?: string[], robotParts = LETTER_ORDER) {
+  await saveProgress({ ...freshProgress(), robotsAwake, robotParts });
   jest.isolateModules(() => {
     jest.doMock('@react-native-async-storage/async-storage', () => AsyncStorage);
     mockRun = jest.requireActual('../src/storage/currentProgress');
@@ -240,6 +242,15 @@ test('in the background nothing goes on, and the stage starts again afterwards',
 test('an unknown world leads to the start screen', async () => {
   await open('/robot/Mjesec');
   expect(seen()).toContain('Što ćemo danas učiti?');
+});
+
+test('a robot without all its parts does not wake up, and leads to the map', async () => {
+  const allButOne = LETTER_ORDER.filter((id) => id !== 'L');
+  await open('/robot/Garaža', undefined, allButOne);
+  await wait(DANCED);
+  expect(seen()).toContain('the map');
+  expect(said()).toEqual([]);
+  expect((await loadProgress()).robotsAwake).toBeUndefined();
 });
 
 describe('on the start screen', () => {

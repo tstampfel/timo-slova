@@ -17,12 +17,13 @@ import { RobotFriend } from './RobotFriend';
 type Props = {
   world: World;
   parts: PartName[];
+  awake: boolean;
   waiting: boolean; // a part waits in the workshop, so the card pulses
   onOpen: () => void;
 };
 
 /** The robot of the shown world, on the letters map. It opens the workshop. */
-export function RobotCard({ world, parts, waiting, onOpen }: Props) {
+export function RobotCard({ world, parts, awake, waiting, onOpen }: Props) {
   const scale = useSharedValue(1);
   const pulse = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   useEffect(() => {
@@ -44,7 +45,7 @@ export function RobotCard({ world, parts, waiting, onOpen }: Props) {
       >
         <StillCanvas style={styles.robot} pointerEvents="none">
           <Group transform={IN_CARD}>
-            <RobotFriend world={world} parts={parts} />
+            <RobotFriend world={world} parts={parts} awake={awake} />
           </Group>
         </StillCanvas>
       </Pressable>

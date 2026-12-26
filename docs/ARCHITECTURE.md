@@ -77,7 +77,7 @@ The child builds one robot friend in each world. Every finished letter of the wo
 | 4 | legs, body, arms, head with antenna |
 | 3 | body with legs, arms, head with antenna |
 
-- After the reward of a new letter the workshop opens, and then the session goes on: the review letter, then the map. A repeated letter brings no part and opens no workshop.
+- After the reward of a new letter the workshop opens, and then the session goes on: the robot if it got its last part, the review letter, then the map. A repeated letter brings no part and opens no workshop.
 - The part hangs on a rope and its place on the robot is dashed. Timo names it, "Dodirni glavu!". A tap, and it flies there. The next waiting part comes down at once. After the last one Timo says "Bravo!", then Dalje comes.
 - `Progress.robotParts` has the letters whose part is on. It is saved with the tap, so leaving at any moment loses nothing: a finished letter that is not in the list has its part waiting. Progress from before the robots has no list, so all its parts wait.
 - The card on the letters map shows the robot of the shown world and how many parts it has. While a part waits there it pulses, and the card of that world has a yellow dot. A tap opens the workshop with all waiting parts of the world. Without one the child only looks: "Tvoj robot", and Timo says nothing.
@@ -86,9 +86,10 @@ The child builds one robot friend in each world. Every finished letter of the wo
 ### A robot wakes up
 
 - Each world has one robot friend with a name: `content/robots.ts`. A name has only letters of its own and earlier worlds.
-- `/robot/<world>` is for a robot with all its parts. The face lights up ("Robot je živ!"), it waves, dances for 3 seconds with the big confetti, and says "Bok, ja sam MIMI! Napiši mi ime!". Then the child writes the name on the screen of the magic words.
+- After the last part, Dalje in the workshop leads to `/robot/<world>`, if the robot is not awake yet. An address of a robot without all its parts leads to the map. The face lights up ("Robot je živ!"), it waves, dances for 3 seconds with the big confetti, and says "Bok, ja sam MIMI! Napiši mi ime!". Then the child writes the name on the screen of the magic words.
 - The robot is awake when it has danced: its world goes to `Progress.robotsAwake`. Leaving before that shows the waking again the next time. The name may stay unwritten.
-- For a robot that is awake the same address only opens the writing of the name.
+- When no part waits, a tap on a complete robot in the workshop opens the same address: one that sleeps wakes up, and one that is awake only gets its name written again. Its face is lit there and on the card of the map.
+- The ways out: after a new letter Dalje goes on with the session, so the review letter follows, and the house ends the session as in a lesson. After the last part in a workshop opened from the map both lead to the map, and after a tap on the robot both lead back to the workshop.
 - A name is not a magic word: writing it saves nothing, it is not in the album and never behind the star.
 - The robots that are awake stand on the start screen on both sides of Timo. A tap: it hops and says its name.
 - With reduced motion the robot stands still, but its face lights up.

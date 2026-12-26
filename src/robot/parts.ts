@@ -24,6 +24,11 @@ export function partsOn(world: World, { robotParts = [] }: Progress): PartName[]
   return partsOf(world).slice(0, count);
 }
 
+/** Every part is on it. */
+export function isComplete(world: World, progress: Progress): boolean {
+  return partsOn(world, progress).length === partsOf(world).length;
+}
+
 /** The finished letters whose part still waits to be put on. */
 export function waitingLetters(world: World, progress: Progress): string[] {
   return world.letters.filter(
