@@ -3,6 +3,8 @@ import type { Progress } from '../types';
 import { numbersMap, numbersShow, ROWS } from './numbersMap';
 
 const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 10];
+const TEENS = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+const EVERY = [...ALL, ...TEENS];
 
 /** `numbers` are counted. The digits in `hard` were written with many misses. */
 function progress(numbers: number[], hard: string[] = []): Progress {
@@ -44,7 +46,7 @@ test('counted numbers are done, and the one after them is next', () => {
   expect(numbersMap(saved).session).toEqual([3, 1]);
 });
 
-test('0 comes after 9, and 10 is the last one', () => {
+test('0 comes after 9, and 10 after 0', () => {
   expect(withStatus(progress(ALL.slice(0, 9)), 'next')).toEqual([0]);
   expect(withStatus(progress(ALL.slice(0, 10)), 'next')).toEqual([10]);
 });
@@ -65,8 +67,10 @@ test('a hard number is next again, before the new one, like on the letters map',
 });
 
 test('when all are done, no number is next, also when one is hard', () => {
-  expect(withStatus(progress(ALL), 'done')).toEqual(ALL);
-  const oneHard = progress(ALL, ['7']);
+  expect(withStatus(progress(EVERY), 'done')).toEqual(ALL);
+  expect(numbersMap(progress(EVERY)).yellow).toBeUndefined();
+  const oneHard = progress(EVERY, ['7']);
+  expect(numbersMap(oneHard).yellow).toBeUndefined();
   expect(withStatus(oneHard, 'done')).toEqual(ALL);
   expect(numbersMap(oneHard).session[0]).toBe(7);
 });
@@ -122,5 +126,6 @@ test('the show after a lesson has no path, and no next number after the last one
     );
   expect(show([1, 2], 2)).toEqual(['open', 'bounce', 'pop', 'hop']);
   expect(show([1, 2])).toEqual([]);
-  expect(show(ALL, 10)).toEqual(['open', 'bounce']);
+  expect(show(EVERY, 20)).toEqual(['open', 'bounce']);
+  expect(show(ALL, 10)).toEqual(['open', 'bounce', 'pop', 'hop']); // 11 is next
 });

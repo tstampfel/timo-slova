@@ -7,6 +7,16 @@ import type { Step } from './useShow';
 /** The places on the map, from docs/design/BrojeviKarta.dc.html. */
 export const ROWS = [[1, 2, 3, 4, 5], [6, 7, 8, 9, 10], [0]];
 
+/** The second page, open after 10. */
+export const PAGES = [
+  ROWS,
+  [
+    [11, 12, 13, 14, 15],
+    [16, 17, 18, 19, 20],
+  ],
+];
+export const pageOf = (value: number) => PAGES.findIndex((rows) => rows.flat().includes(value));
+
 /** Next is yellow. Later numbers can be seen but not opened. */
 export type NumberStatus = 'done' | 'next' | 'later';
 
@@ -16,6 +26,7 @@ export type NumbersMap = {
   done: number[];
   status: (value: number) => NumberStatus;
   machine: boolean; // Timo's machine is open
+  pages: number; // how many can be seen
   finished?: number; // new since the visit before: see useMap
 };
 
@@ -32,6 +43,7 @@ export function numbersMap(progress: Progress, last?: NumbersMap): NumbersMap {
     done,
     finished: last && done.find((value) => !last.done.includes(value)),
     machine: done.includes(10), // it stays, also when 10 is hard again
+    pages: done.includes(10) || done.some((value) => pageOf(value) === 1) ? 2 : 1,
     status: (value) => {
       if (value === yellow) return 'next';
       return done.includes(value) ? 'done' : 'later';
@@ -39,7 +51,7 @@ export function numbersMap(progress: Progress, last?: NumbersMap): NumbersMap {
   };
 }
 
-/** As lettersShow. This map has no path, and all its numbers are on one screen. */
+/** As lettersShow. This map has no path. If the next number is on the other page, that opens at 'pop'. */
 export function numbersShow({ finished, yellow }: NumbersMap): Step[] {
   if (finished === undefined) return [];
   return yellow === undefined ? ['open', 'bounce'] : ['open', 'bounce', 'pop', 'hop'];

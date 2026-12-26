@@ -46,6 +46,9 @@ export const NUMBERS_TIMO = { x: 45, y: 264, width: 220 };
 export const NUMBERS_START_LEFT = 19; // of "Kreni!"
 export const NUMBERS = { left: 286, top: 171, gap: 35, rowGap: 12 };
 export const WHEEL_SIZE = 160;
+/** The arrows between the two pages: below 10, and below 16. No number is there on either page. */
+export const NUMBERS_ARROWS = { next: { left: 1133, top: 555 }, back: { left: 353, top: 555 } };
+export const ARROW_SIZE = 80;
 export const NEXT_WHEEL = 1.15; // the next number is bigger than the others
 
 /** The button "Igre" on both maps, and the card of the game that Timo offers. */
@@ -75,7 +78,7 @@ export const STARS: Star[] = [
 
 /**
  * On the numbers map Timo stands to the left of 1 and 6, and 5 and 10 are at the edge of the
- * screen. The star on that side goes to the opposite corner.
+ * screen. The second page has the same places. The star on that side goes to the opposite corner.
  */
 export function starsOfNumber(value: number): Star[] {
   const column = value % 5;
