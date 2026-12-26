@@ -187,6 +187,18 @@ The child builds one robot friend in each world. Every finished letter of the wo
 - After the background the question of now is asked again. A word that was finished is sounded out.
 - Only that it was played is saved. A wrong card makes no letter hard, and the word does not count as made again. With reduced motion nothing shakes or flies.
 
+### Čarobna vrata
+
+- Writing letters from memory. Open with 6 finished letters, if Timo can say at least three of them. The rules are in `src/engine/magicDoor.ts`.
+- A closed door has a secret code of three letters: those of "Slušaj i napiši", all different, hard ones first.
+- "Tajna šifra! Napiši što čuješ!" and the sound. Neither the bubble nor the screen shows the letter or its sound; the letter is seen only with the help after a miss. When the card takes ink, and the writing and the help, are as in "Slušaj i napiši".
+- The speaker says the sound again, but not while Timo speaks. When nothing is written for 8 seconds he says it once more, once for each letter, but never in the middle of a line: then the 8 seconds begin again after it. The same holds in the games with `src/count/ResultGame.tsx`.
+- Each letter flies to its place on the door as the child wrote it, also one drawn together. After its sentence, "O kao OKO!", the next one comes by itself.
+- After the third the door opens, the code turns yellow and rises above it, and something comes out: the moving scene of a finished word, or a dancing robot friend. "Slon! Bravo!" Only then comes "Još jednom". The card is hidden, but stays mounted.
+- What may come out: the finished words, never the private one, and the robots that are awake, so the door gives away no robot. Only if that makes fewer than two, also the complete robots that still sleep, and only then those of all worlds with a finished letter.
+- Never the same twice in a row, also when the game is left and opened again. This is kept only while the app is open. It counts when it has come out.
+- Only that it was played is saved, when the third letter is written. A miss makes no letter hard. With reduced motion everything is at its place at once. After the background the door stays open: the second before something comes out starts again, or Timo says again what came out, if he was not finished.
+
 ### Most za Timu
 
 - One screen for both sections, `/bridge/letters` and `/bridge/numbers`, each with its own ID for the star and the offer. Open when 5 letters, or 5 numbers without the 10, are finished. 10 is left out: it needs two digits on the card.
@@ -364,7 +376,7 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write, catch-letter, adding, taking, number-train, bus, feed-timo, bridge, hungry-robot, build-word
+app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write, catch-letter, adding, taking, number-train, bus, feed-timo, bridge, hungry-robot, build-word, magic-door
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
@@ -378,6 +390,7 @@ src/bridge/     the game Most za Timu
 src/dots/       the game "Spoji točke": its canvas and pictures
 src/hungry/     the game Gladni robot
 src/build/      the game Složi riječ
+src/door/       the game Čarobna vrata
 src/machine/    Timo's machine, the game after 10
 src/catch/      the game "Ulovi slovo!"
 src/timo/       robot drawing and moods
@@ -459,7 +472,7 @@ export type Progress = {
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
   numberSeen?: Record<string, string>; // when each was finished last, as lastSeen; from the first writing of 11 to 20 on
-  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'taking', 'number-train', 'bus', 'feed-timo', 'bridge-letters', 'bridge-numbers', 'connect-dots', 'hungry-robot', 'build-word', and 'words' once opened
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'taking', 'number-train', 'bus', 'feed-timo', 'bridge-letters', 'bridge-numbers', 'connect-dots', 'hungry-robot', 'build-word', 'magic-door', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
   robotParts?: string[];              // letters whose part is on its robot; the part of any other finished letter waits
   robotsAwake?: string[];             // names of the worlds whose robot is awake

@@ -494,6 +494,9 @@ export const voiceLines: Record<string, VoiceLine> = {
   // The game "Slušaj i napiši!". The sound of the letter follows.
   'listen-write': { text: 'Slušaj i napiši!' },
 
+  // The game "Čarobna vrata". The sound of the letter follows; it is only heard, never shown.
+  'door-code': { text: 'Tajna šifra! Napiši što čuješ!' },
+
   // The game "Stroj za zbrajanje". Its sums are added below.
   'sum-tap': { text: 'Dodirni brojeve!' },
   'sum-how-many': { text: 'Koliko je to?' },

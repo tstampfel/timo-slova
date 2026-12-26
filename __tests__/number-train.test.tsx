@@ -350,6 +350,21 @@ describe('the question', () => {
     expect(asked()).toBe(2);
   });
 
+  test('does not come in the middle of a line, only 8 seconds after it', async () => {
+    await openGame();
+    await come();
+    await wait(7000);
+    const drawing = jest.mocked(mockCanvas.drawing.get);
+    drawing.mockReturnValue(true);
+    await wait(3000);
+    expect(asked()).toBe(1);
+    drawing.mockReturnValue(false); // the line was cancelled, so nothing is written
+    await wait(7500);
+    expect(asked()).toBe(1);
+    await wait(1000);
+    expect(asked()).toBe(2);
+  });
+
   test('comes again with the speaker, and what is written stays', async () => {
     jest.spyOn(Math, 'random').mockReturnValue(0.999); // the first missing number is 10
     await openGame();
