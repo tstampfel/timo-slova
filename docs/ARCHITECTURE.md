@@ -38,7 +38,7 @@ Numbers: see Numbers. A session is one new number and one review number.
 - The yellow letter, "Kreni!" or a tap on Timo starts the whole session. A tap on a green letter plays only that letter, Gledaj to Sam, then back to the map.
 - The current world is the one of the first letter of the session. Its card always has a yellow frame. The card of the shown world is dark.
 - A tap on a world card shows that world, if it has a finished letter or is the current one. The other worlds are closed: pale, and a tap does nothing.
-- Any world but the current one shows only its finished letters, without Timo and a yellow letter. The dots count the shown world. The star and the game card stay.
+- Any world but the current one shows only its finished letters, without Timo and a yellow letter. The dots count the shown world. The star and the button "Igre" stay.
 - After a tap that opens something, the map takes no other tap until it is shown again, except on the house. The numbers map does the same: `src/map/useLeaveFor.ts`.
 - After a picked letter the map shows the world it was picked in, also when the current world has changed. After a session, or from the start screen, it shows the current world.
 - A picked letter is saved like any other: its misses and date are new, and it stays finished. Stopped in the middle, nothing is saved. So it can become hard, or stop being hard, and the next session follows the rules below.
@@ -57,8 +57,9 @@ After a lesson that finished a new letter or number, its map shows what happened
 - Without a tap Timo waves and says it again after 8 seconds and once more 12 seconds later, then he is quiet. A tap that stays on the map starts the wait for the next line again.
 - Opened normally, the map has everything at once and Timo says it once. It is the same after a lesson that finished nothing new, and when the app was closed in between: the map compares with its last visit, and nothing is saved for this.
 - A hard letter that comes back is not new, so Timo says "Vježbajmo ovo slovo! Dodirni ga!".
-- With no new one left there is no "Kreni!" and no invitation.
-- `src/map/layout.ts` has the places on the letters map. Its test checks that nothing there touches.
+- With no new one left there is no "Kreni!" and no invitation. A game that is due is still offered.
+- When a game is due, Timo offers it in place of the repeats: see "The page Igre". `src/map/useInvitation.ts` alone decides what he says on both maps.
+- `src/map/layout.ts` has the places on both maps. Its test checks what must not touch.
 
 ### What a session contains
 
@@ -84,19 +85,29 @@ Numbers follow the same rules, separately from letters and without a word. A num
 - A word left halfway starts again.
 - One private word can come from `content/private-word.json`, which git ignores. It comes after ATOM in the word list and has a general scene. Its ID is always `private`, also in the saved progress, so a changed word counts as made if the old one was. `metro.config.js` checks the file before every build; no message shows the word.
 
+### The page Igre
+
+- Each map has one button, "Igre", in the top right corner as soon as one of its games is open. It opens a page with one card for each open game, `/letter-games` or `/number-games`. A game that is not open has no card. Timo's machine stays on the numbers map.
+- All games are in one list, `src/games/games.ts`: a new game is one entry there, with its name, picture, route and the rule when it opens.
+- A game that was not played to the end yet has a star, and its card pops in. "Moje riječi" is an album: its star goes away once it was opened.
+- 6 cards on a page, with the arrows of "Moje riječi".
+- After the last round of a game there is "Dalje" and the round arrow "Još jednom", which starts a new game. "Dalje" and the house lead to the page, and the house there to the map.
+- "Idemo se igrati!": after 8 seconds on the map without a tap Timo offers one game, once in a visit, and the button bounces. Then he says nothing more in that visit. His speech bubble goes away, and the card of the offer pops in once and stays until the child taps it or leaves the map. It opens the game itself. While another world is shown he makes no offer. It is due when a game is open and at least 2 more letters (or numbers) are finished than at the last offer, saved in `Progress.lastOffer`. It counts as made when it is spoken.
+- He offers the first game that was not played yet; when all were played, they take turns. The same game never comes twice in a row while another one is open. The album is never offered.
+
 ### Moje riječi
 
-- The album of the finished words, `/words`. Its button is in the top right corner of the letters map as soon as one word is finished; the card of "Slušaj i napiši" is then to the left of it.
+- The album of the finished words, `/words`. Its card is on the page "Igre" as soon as one word is finished.
 - One card for each finished word, in the order of `content/words.ts`: its scene in colour, standing still, and the word. Unfinished words are not shown. The private word has a card only while its file is there.
 - 8 cards on a page. An arrow is there only if there is a page that way. No swiping.
-- A tap opens the word, to be written again as from the star. Dalje and the house then lead back to the same page of the album; from the star they lead to the map.
+- A tap opens the word, to be written again as from the star. Dalje and the house then lead back to the same page of the album; from the star they lead to the map. The house of the album leads to the page "Igre".
 - A picked word counts as the one made last, so the star brings it later.
 
 ### Slušaj i napiši
 
-- The card is on the letters map, beside the title, when 5 letters are finished and Timo can say at least three of them. Before that there is no card and no gap.
+- Open when 5 letters are finished and Timo can say at least three of them.
 - Timo can say a vowel with the tablet voice, and a consonant only with a recording. A letter he cannot say is not asked.
-- Three rounds with three different finished letters, hard ones first, then back to the map.
+- Three rounds with three different finished letters, hard ones first.
 - Timo says "Slušaj i napiši!" and the sound. The bubble shows only the sentence, never the letter or its sound. A tap on Timo plays the sound again; while he speaks it does nothing.
 - The card takes ink only when the sentence and the sound are over, or after 3 seconds without speech, so nobody can miss a letter that was not heard. After that it stays open, also while the sound is said again.
 - The child writes on an empty card, without the dot and arrow. The place, the size and the direction are free: see Writing alone. Right: the sentence of the letter, "O kao OKO!", and Dalje.
@@ -132,17 +143,17 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 
 ### Koliko ih je?
 
-- The card is on the numbers map, beside 0, when 1-5 are done. Before that there is no card and no gap.
-- Three rounds with three different finished numbers from 1 to 9, then back to the map. 10 is left out: it needs two digits on the card.
+- Open when 1-5 are done.
+- Three rounds with three different finished numbers from 1 to 9. 10 is left out: it needs two digits on the card.
 - The board shows the cogs. The child writes the digit without the dot and arrow. Right: "Tri! Bravo!" and Dalje.
 - After any miss Timo counts the cogs aloud and one lights up per number. Each number takes at least 0.7 seconds, also when it cannot be heard, and at most 2. Then comes the help of Writing alone.
 - Only that it was played is saved, in `Progress.games`. The misses and `lastSeen` of the digits stay as they were.
 
 ### Koji nedostaje?
 
-- The card is on the numbers map, beside the first game, when 0-9 are all done.
+- Open when 0-9 are all done.
 - A row of five numbers from 0 to 9 with one missing, always one of the middle three. No 10 for now.
-- Three rounds with three different numbers missing, in three different places, then back to the map.
+- Three rounds with three different numbers missing, in three different places.
 - The child writes the digit without the dot and arrow. It moves into the gap, Timo reads the row and each number lights up as he says it. Then "Pet! Bravo!" and Dalje.
 - After any miss Timo reads the row up to the gap and stops. Then comes the help of Writing alone.
 - The rest is as in "Koliko ih je?": the time for each number and what is saved. Neither game has confetti.
@@ -172,10 +183,11 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, words (the album), number, how-many, which-missing, machine, listen-write
+app/            screens: start, letters map, numbers map, lesson, word, words (the album), letter-games and number-games (the pages Igre), number, how-many, which-missing, machine, listen-write
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
+src/games/      the list of the games and the page Igre
 src/machine/    Timo's machine, the game after 10
 src/timo/       robot drawing and moods
 src/canvas/     ink, guides
@@ -244,13 +256,17 @@ export type Reaction = {
 // next(state, event) => { state, reaction }
 // checkStroke(pen, stroke, tolerance) => StrokeResult
 
+// `at` is how many letters or numbers were finished then, `game` an ID as in Progress.games
+export type Offer = { at: number; game: string };
+
 export type Progress = {
   version: 1;
   // lastSeen: full ISO timestamp, UTC
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
-  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write'
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', and 'words' once opened
+  lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
   hand: 'left' | 'right';
 };
 ```

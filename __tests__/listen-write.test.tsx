@@ -3,6 +3,7 @@ import { ExpoRoot, Stack } from 'expo-router';
 import { act, type ComponentProps } from 'react';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
+import LetterGamesRoute from '../app/letter-games';
 import LettersScreen from '../app/letters';
 import ListenWriteRoute from '../app/listen-write';
 import { guidesFor } from '../src/canvas/guides';
@@ -22,6 +23,7 @@ jest.mock('../src/canvas/LessonCanvas', () => ({
     return null;
   },
 }));
+jest.mock('../src/word/WordScene', () => ({ WordScene: () => null }));
 jest.mock('../src/timo/Timo', () => ({
   Timo: ({ letter }: { letter: string }) => `chest:${letter}`,
 }));
@@ -74,6 +76,7 @@ jest.mock('../src/storage/currentProgress', () => ({
 const routes: Record<string, { default: () => React.ReactNode }> = {
   './_layout.tsx': { default: () => <Stack screenOptions={{ headerShown: false }} /> },
   './letters.tsx': { default: LettersScreen },
+  './letter-games.tsx': { default: LetterGamesRoute },
   './listen-write.tsx': { default: ListenWriteRoute },
 };
 const context = Object.assign((id: string) => routes[id], {
@@ -103,7 +106,7 @@ async function openMap(done: string[]) {
 const text = (node: TestInstance | string): string =>
   typeof node === 'string' ? node : node.children.map(text).join('');
 const shown = () => text(root.container);
-const isMap = () => !find('Natrag na slova').length;
+const isPage = () => !find('Natrag na igre').length;
 
 /** Buttons by their label or text. */
 function find(name: string) {
@@ -162,30 +165,32 @@ const CARD = 'Slušaj i napiši';
 const TIMO = 'Poslušaj glas';
 const WORLD_1 = ['I', 'T', 'A', 'M', 'O']; // I, A and O can be said without a recording
 
-async function openGame() {
-  await openMap(WORLD_1);
+async function openGame(done = WORLD_1) {
+  await openMap(done);
+  await press('Igre');
+  await wait(500);
   await press(CARD);
   await wait(500);
 }
 
-test('the card is on the map only after 5 letters', async () => {
+test('the game is open only after 5 letters, and brings the button', async () => {
   await openMap(WORLD_1.slice(0, 4));
-  expect(shown()).not.toContain(CARD);
+  expect(find('Igre')).toHaveLength(0);
   await act(async () => root.unmount());
   await openMap(WORLD_1);
-  expect(find(CARD)).toHaveLength(1);
+  expect(find('Igre')).toHaveLength(1);
 });
 
-test('there is no card while fewer than three finished letters can be said', async () => {
+test('there is no button while fewer than three finished letters can be said', async () => {
   await openMap(['I', 'T', 'M', 'S', 'L', 'A']);
-  expect(shown()).not.toContain(CARD);
+  expect(find('Igre')).toHaveLength(0);
   await act(async () => root.unmount());
   mockRecordings.set('sound-m', [1]);
   await openMap(['I', 'T', 'M', 'S', 'L', 'A']);
-  expect(find(CARD)).toHaveLength(1);
+  expect(find('Igre')).toHaveLength(1);
 });
 
-test('three rounds with three different letters, then the map, and only the game is saved', async () => {
+test('three rounds with three different letters, then the page, and only the game is saved', async () => {
   await openGame();
   const before = await loadProgress();
   const played = [];
@@ -205,7 +210,7 @@ test('three rounds with three different letters, then the map, and only the game
     await wait(500);
   }
   expect(played.sort()).toEqual(['A', 'I', 'O']); // no recording of T and M
-  expect(isMap()).toBe(true);
+  expect(isPage()).toBe(true);
   expect(await loadProgress()).toEqual({ ...before, games: ['listen-write'] });
 });
 
@@ -325,7 +330,7 @@ test('a letter may be smaller and to the side, but only after the sound, and is 
     await press('Dalje');
     await wait(500);
   }
-  expect(isMap()).toBe(true);
+  expect(isPage()).toBe(true);
 });
 
 test('after a miss the card gets the place where the child wrote', async () => {
@@ -384,23 +389,21 @@ test('the dot comes with the second miss, and a line that does not fit on the ca
   expect(help()).toMatchObject({ dot: false, arrow: false }); // counted for each line
 });
 
-test('leaving halfway stops Timo, goes to the letters map and saves nothing', async () => {
+test('leaving halfway stops Timo, goes to the page and saves nothing', async () => {
   await openGame();
   const before = await loadProgress();
   await write();
   await press('Dalje');
   await wait(500);
   jest.mocked(stop).mockClear();
-  await press('Natrag na slova');
-  expect(isMap()).toBe(true);
+  await press('Natrag na igre');
+  expect(isPage()).toBe(true);
   expect(stop).toHaveBeenCalled();
   expect(await loadProgress()).toEqual(before);
 });
 
 test('a U in the two lines of before is one round, and the others still come', async () => {
-  await openMap(['I', 'T', 'M', 'O', 'U']); // I, O and U can be said
-  await press(CARD);
-  await wait(500);
+  await openGame(['I', 'T', 'M', 'O', 'U']); // I, O and U can be said
   const played = [];
   for (let round = 1; round <= 3; round++) {
     const { id, otherWays } = mockCanvas.glyph;
@@ -418,5 +421,5 @@ test('a U in the two lines of before is one round, and the others still come', a
     await wait(500);
   }
   expect(played.sort()).toEqual(['I', 'O', 'U']);
-  expect(isMap()).toBe(true);
+  expect(isPage()).toBe(true);
 });

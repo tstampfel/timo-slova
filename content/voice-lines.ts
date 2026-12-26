@@ -369,6 +369,9 @@ export const voiceLines: Record<string, VoiceLine> = {
   'how-many-8': { text: 'Osam! Bravo!' },
   'how-many-9': { text: 'Devet! Bravo!' },
 
+  // On a map, when Timo offers a game
+  'offer-game': { text: 'Idemo se igrati!' },
+
   // The game "Slušaj i napiši!". The sound of the letter follows.
   'listen-write': { text: 'Slušaj i napiši!' },
 

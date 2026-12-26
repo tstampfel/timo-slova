@@ -1,8 +1,6 @@
 import { numbers } from '../../content/numbers';
 import { checkedGlyphs } from '../../content/stroke-order';
-import { howManyOpen } from '../engine/howMany';
 import { offeredNumbers, pickNumbers } from '../engine/session';
-import { whichMissingOpen } from '../engine/whichMissing';
 import type { Progress } from '../types';
 import type { Step } from './useShow';
 
@@ -17,8 +15,6 @@ export type NumbersMap = {
   yellow?: number; // that first number, or nothing when no new number is left to offer
   done: number[];
   status: (value: number) => NumberStatus;
-  howMany: boolean; // the game "Koliko ih je?" has its card
-  whichMissing: boolean; // and so has "Koji nedostaje?"
   machine: boolean; // Timo's machine is open
   finished?: number; // new since the visit before: see useMap
 };
@@ -35,8 +31,6 @@ export function numbersMap(progress: Progress, last?: NumbersMap): NumbersMap {
     yellow,
     done,
     finished: last && done.find((value) => !last.done.includes(value)),
-    howMany: howManyOpen(progress),
-    whichMissing: whichMissingOpen(progress),
     machine: done.includes(10), // it stays, also when 10 is hard again
     status: (value) => {
       if (value === yellow) return 'next';

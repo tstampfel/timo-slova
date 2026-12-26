@@ -3,10 +3,10 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { voiceLines } from '../content/voice-lines';
-import { GameCard } from '../src/map/GameCard';
 import { Bubble, MapTimo, StartButton } from '../src/map/Invitation';
-import { START } from '../src/map/layout';
+import { NUMBERS, NUMBERS_START_LEFT, NUMBERS_TIMO, START } from '../src/map/layout';
 import { MachineCard } from '../src/map/MachineCard';
+import { MapGames } from '../src/map/MapGames';
 import {
   numbersMap,
   type NumbersMap,
@@ -15,6 +15,7 @@ import {
   ROWS,
 } from '../src/map/numbersMap';
 import { NumberWheel } from '../src/map/NumberWheel';
+import { useGameOffer } from '../src/map/useGameOffer';
 import { useInvitation } from '../src/map/useInvitation';
 import { useLeaveFor } from '../src/map/useLeaveFor';
 import { useMap } from '../src/map/useMap';
@@ -25,9 +26,6 @@ import { useJustOpened } from '../src/ui/useJustOpened';
 // Sizes and colours from docs/design/BrojeviKarta.dc.html, on its 1280 x 800 screen.
 // The tablet's navigation bar covers the bottom 60, so everything that matters ends above 740.
 
-const TIMO = { x: 45, y: 264 };
-const TIMO_WIDTH = 220;
-
 export default function NumbersScreen() {
   const map = useMap(numbersMap);
   const justOpened = useJustOpened(useIsFocused()); // the counting screen has its "Dalje" over the wheels
@@ -36,10 +34,18 @@ export default function NumbersScreen() {
   const begun = useShow(useMemo(() => (map ? numbersShow(map) : []), [map]));
   const fresh = map?.finished !== undefined;
   const hasNext = map?.yellow !== undefined;
-  const line = hasNext && map.done.includes(map.yellow!) ? 'again-number' : 'next-number';
-  const ready = hasNext && begun('hop');
+  const again = hasNext && map.done.includes(map.yellow!);
+  const line = hasNext ? (again ? 'again-number' : 'next-number') : undefined;
+  const games = useGameOffer('numbers');
   const [taps, setTaps] = useState(0);
-  const waving = useInvitation({ visit: map, line, ready, repeat: fresh, taps });
+  const waving = useInvitation({
+    visit: map,
+    line,
+    ready: !!map && begun('hop'),
+    repeat: fresh,
+    offer: games.makeOffer,
+    taps,
+  });
 
   function open(href: Href) {
     if (!justOpened()) leaveFor(href);
@@ -58,19 +64,22 @@ export default function NumbersScreen() {
         <>
           {/* As on the letters map, Timo starts the session, also when no number is yellow. */}
           <MapTimo
-            at={TIMO}
-            width={TIMO_WIDTH}
+            at={NUMBERS_TIMO}
+            width={NUMBERS_TIMO.width}
             letter={String(map.session[0])}
             hops={fresh && begun('hop')}
             waving={waving}
             onPress={() => openNumbers(map.session)}
           />
           {/* Not before the hop: he would jump into his bubble. */}
-          {ready && begun('start') && (
+          {line && begun('start') && (
             <>
-              <View style={styles.bubblePlace}>
-                <Bubble text={voiceLines[line].text} style={styles.bubble} />
-              </View>
+              {/* The card of an offered game takes its place. */}
+              {!games.offered && (
+                <View style={styles.bubblePlace}>
+                  <Bubble text={voiceLines[line].text} style={styles.bubble} />
+                </View>
+              )}
               <StartButton
                 fresh={fresh}
                 onPress={() => openNumbers(map.session)}
@@ -93,19 +102,13 @@ export default function NumbersScreen() {
                     onOpen={() => openNumbers(map.status(value) === 'next' ? map.session : [value])}
                   />
                 ))}
-                {/* The cards of the games stand beside 0, each only when its game is open. */}
-                {row.includes(0) && map.howMany && (
-                  <GameCard name="Koliko ih je?" onOpen={() => open('/how-many')} />
-                )}
-                {row.includes(0) && map.whichMissing && (
-                  <GameCard name="Koji nedostaje?" onOpen={() => open('/which-missing')} />
-                )}
                 {row.includes(0) && map.machine && <MachineCard onOpen={() => open('/machine')} />}
               </View>
             ))}
           </View>
         </>
       )}
+      <MapGames section="numbers" games={games} onOpen={open} />
       <HomeButton />
     </View>
   );
@@ -142,17 +145,15 @@ const styles = StyleSheet.create({
   // Timo's column: his bubble, he, and "Kreni!", all left of the numbers.
   bubblePlace: { position: 'absolute', left: 15, top: 100, width: 280, height: 154 },
   bubble: { left: 0, right: 0, bottom: 0 },
-  start: { left: 19, top: START.top },
-  // The free space: right of Timo, from below the title down to the floor.
+  start: { left: NUMBERS_START_LEFT, top: START.top },
+  // The free space: right of Timo, from below the button "Igre" down to the floor.
   numbers: {
     position: 'absolute',
-    left: 286,
+    left: NUMBERS.left,
     right: 0,
-    top: 94,
-    height: 586,
+    top: NUMBERS.top,
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
+    gap: NUMBERS.rowGap,
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 35 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: NUMBERS.gap },
 });

@@ -1,10 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ExpoRoot, Stack } from 'expo-router';
 import { act, type ComponentProps } from 'react';
-import { StyleSheet } from 'react-native';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
 import LessonRoute from '../app/lesson/[glyph]';
+import LetterGamesRoute from '../app/letter-games';
 import LettersScreen from '../app/letters';
 import WordRoute from '../app/word/[id]';
 import WordsScreen from '../app/words';
@@ -79,12 +79,14 @@ let mockRun: typeof CurrentProgress;
 jest.mock('../src/storage/currentProgress', () => ({
   currentProgress: () => mockRun.currentProgress(),
   finishWord: (id: string) => mockRun.finishWord(id),
+  finishGame: (id: string) => mockRun.finishGame(id),
 }));
 
 const routes: Record<string, { default: () => React.ReactNode }> = {
   // Like app/_layout.tsx: the map stays open below a word.
   './_layout.tsx': { default: () => <Stack screenOptions={{ headerShown: false }} /> },
   './letters.tsx': { default: LettersScreen },
+  './letter-games.tsx': { default: LetterGamesRoute },
   './lesson/[glyph].tsx': { default: LessonRoute },
   './word/[id].tsx': { default: WordRoute },
   './words.tsx': { default: WordsScreen },
@@ -345,6 +347,8 @@ test.each([
   expect(await savedWords()).toEqual([id]);
   await press('Dalje');
   await settle();
+  await press(GAMES);
+  await settle();
   await press(ALBUM);
   expect(cards()).toEqual([id]);
 });
@@ -502,7 +506,8 @@ const ALBUM = 'Moje riječi';
 const NEXT = 'Sljedeća stranica';
 const BACK = 'Prethodna stranica';
 const ids = allWords.map(({ id }) => id);
-const isAlbum = () => isMap() && find('Natrag na slova').length === 1;
+const isAlbum = () => isMap() && find('Natrag na igre').length === 1;
+const GAMES = 'Igre';
 /** The words on the open page of the album, in their order. */
 const cards = () =>
   root.container
@@ -512,40 +517,34 @@ const cards = () =>
 
 async function openAlbum(made: string[]) {
   await openMap(WORLD_1, made);
+  await press(GAMES);
+  await settle();
   await press(ALBUM);
   await settle();
 }
 
-test('without a finished word the map has no button for the album', async () => {
+test('without a finished word the page has no card for the album', async () => {
   await openMap(WORLD_1);
+  await press(GAMES);
   expect(find(ALBUM)).toHaveLength(0);
 });
 
 test('a word that the app does not have opens no album', async () => {
   await openMap(WORLD_1, ['OLD']);
+  await press(GAMES);
   expect(find(ALBUM)).toHaveLength(0);
 });
 
-test('the button comes with the first finished word', async () => {
+test('the card comes with the first finished word', async () => {
   await openMap(['I', 'T', 'A']);
   await press(STAR);
   await writeWord();
   await listen();
   await press('Dalje');
   expect(isMap()).toBe(true);
+  await settle();
+  await press(GAMES);
   expect(find(ALBUM)).toHaveLength(1);
-});
-
-test('the card of the game makes room for the button', async () => {
-  const gameFromRight = () => {
-    const [card] = find('Slušaj i napiši');
-    return StyleSheet.flatten(card.parent!.props.style).right;
-  };
-  await openMap(WORLD_1);
-  expect(gameFromRight()).toBe(32);
-  await act(async () => root.unmount());
-  await openMap(WORLD_1, ['TATA']);
-  expect(gameFromRight()).toBe(144); // the button begins at 128 from the right
 });
 
 const NEW_WORDS = ['MUHA', 'FEN', 'VOĆE', 'PUŽ', 'ANĐEO', 'KRALJ', 'KONJ', 'DŽIP'];
@@ -623,17 +622,19 @@ test('the house of a picked word goes back to its page of the album, and saves n
   expect(await savedWords()).toEqual(ids);
 });
 
-test('the house of the album goes to the map', async () => {
+test('the house of the album goes to the page "Igre"', async () => {
   await openAlbum(['TATA']);
-  await press('Natrag na slova');
-  expect(find('Natrag na slova')).toHaveLength(0);
+  await press('Natrag na igre');
+  expect(find('Natrag na igre')).toHaveLength(0);
   expect(find(ALBUM)).toHaveLength(1);
 });
 
 test('the album ignores a tap that lands just after it has opened or come back', async () => {
   await openMap(WORLD_1, ids);
+  await press(GAMES);
+  await settle();
   await press(ALBUM);
-  await press(NEXT); // it is where the button on the map was
+  await press(NEXT);
   await press('TATA');
   expect(isAlbum()).toBe(true);
   expect(cards()).toEqual(labels.slice(0, 8));
@@ -665,8 +666,8 @@ test('two words tapped at once open only the first one', async () => {
 });
 
 test.each([
-  ['Slovo T', ALBUM],
-  [ALBUM, 'Slovo T'],
+  ['Slovo T', GAMES],
+  [GAMES, 'Slovo T'],
 ])('%s and then %s, tapped before the map is covered: only the first opens', async (...names) => {
   await openMap([...'ITAMOEUSL'], ids);
   await press('Svijet Raketa');
@@ -681,8 +682,8 @@ test.each([
   await press(lesson ? 'Natrag' : 'Natrag na slova');
   await settle();
   expect(find('Slovo T')).toHaveLength(1); // the map, with the picked world
-  await press(ALBUM); // it takes taps again
-  expect(isAlbum()).toBe(true);
+  await press(GAMES); // it takes taps again
+  expect(find('Natrag na slova')).toHaveLength(1);
 });
 
 test('a picked letter goes back to its world, and a picked word to its page of the album', async () => {
@@ -694,6 +695,8 @@ test('a picked letter goes back to its world, and a picked word to its page of t
   expect(find('Slovo T')).toHaveLength(1);
   await settle();
 
+  await press(GAMES);
+  await settle();
   await press(ALBUM);
   await settle();
   await press(NEXT);
@@ -702,6 +705,8 @@ test('a picked letter goes back to its world, and a picked word to its page of t
   await press('Natrag');
   expect(isAlbum()).toBe(true);
   expect(cards()).toEqual(labels.slice(8, 16));
+  await settle();
+  await press('Natrag na igre');
   await settle();
   await press('Natrag na slova');
   expect(isAlbum()).toBe(false);

@@ -21,6 +21,12 @@ jest.mock('@shopify/react-native-skia', () => ({
   Group: () => null,
   Path: () => null,
 }));
+jest.mock('../src/map/MapGames', () => ({
+  MapGames: ({ section, onOpen }: { section: string; onOpen: (href: string) => void }) => {
+    const { Pressable } = jest.requireActual('react-native');
+    return <Pressable accessibilityLabel="Igre" onPress={() => onOpen(`/${section}`)} />;
+  },
+}));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: ({ children }: { children: React.ReactNode }) => children },
@@ -34,8 +40,8 @@ jest.mock('react-native-reanimated', () => ({
   withTiming: jest.fn(),
 }));
 jest.mock('../src/voice', () => ({ sayAll: jest.fn(async () => {}), stop: jest.fn() }));
+jest.mock('../src/voice/recordings', () => ({ recordings: new Map() }));
 jest.mock('../src/timo/BobbingTimo', () => ({ BobbingTimo: () => 'timo' }));
-jest.mock('../src/voice/canSay', () => ({ canSay: () => true }));
 jest.mock('../src/storage/currentProgress', () => ({ currentProgress: jest.fn() }));
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -196,14 +202,13 @@ test('with all letters finished Timo starts the session and the letter below him
   expect(mockNavigate).toHaveBeenLastCalledWith(lesson('I', 'T'));
 });
 
-test.each(['Slovo T', 'Timo', 'Čarobna riječ', 'Moje riječi', 'Slušaj i napiši'])(
+test.each(['Slovo T', 'Timo', 'Čarobna riječ', 'Igre'])(
   'after a tap on %s the map takes no other tap until it is shown again',
   async (first) => {
     await open(LETTER_ORDER.length, () => {
       progress.words.push('TATA');
     });
-    const games = ['Čarobna riječ', 'Moje riječi', 'Slušaj i napiši'];
-    const others = ['Slovo A', 'Timo', ...games, 'Svijet Garaža'];
+    const others = ['Slovo A', 'Timo', 'Čarobna riječ', 'Igre', 'Svijet Garaža'];
     await tap(first);
     for (const other of others) await tap(other);
     expect(mockNavigate).toHaveBeenCalledTimes(1);
