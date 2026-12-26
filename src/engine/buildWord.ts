@@ -1,6 +1,7 @@
 import type { Glyph, Progress, Word } from '../types';
-import { areApart, shuffled } from './catchLetter';
+import { areApart } from './catchLetter';
 import { isDone, madeWords } from './session';
+import { shuffled } from './steps';
 
 // The rules of the game "Složi riječ" are described under "Learning loop" in docs/ARCHITECTURE.md.
 

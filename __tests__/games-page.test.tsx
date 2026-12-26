@@ -203,10 +203,11 @@ describe('the page', () => {
     expect((await loadProgress()).games).toEqual(['words']);
   });
 
-  test('all six number games fit on one page, in their order, each new one with its star', async () => {
+  test('the first six number games fit on one page, in their order, each new one with its star', async () => {
     const names = [HOW_MANY, WHICH_MISSING, 'Stroj za zbrajanje', 'Most za Timu'];
     names.push('Spoji točke', 'Miš i sir');
-    expect(GAMES.numbers.map(({ name }) => name)).toEqual(names);
+    const secondPage = ['Vlak do 20', 'Autobus'];
+    expect(GAMES.numbers.map(({ name }) => name)).toEqual([...names, ...secondPage]);
     await open('/numbers', { numbers: TO_ZERO, addingRight: 6 });
     await press('Igre');
     const isCard = ({ props }: TestInstance) => names.includes(props.accessibilityLabel);
@@ -234,8 +235,11 @@ describe('the page', () => {
   test.each(GAMES.numbers.map(({ id }) => id))(
     'only %s is new when the others were played',
     async (id) => {
-      await open('/numbers', { numbers: TO_ZERO, addingRight: 6, games: allBut(id) });
+      const numbers = [...TO_ZERO, 10];
+      const right = { addingRight: 6, takingRight: 6 };
+      await open('/numbers', { numbers, ...right, games: allBut(id) });
       await press('Igre');
+      if (GAMES.numbers.findIndex((game) => game.id === id) >= 6) await press('Sljedeća stranica');
       const { name } = GAMES.numbers.find((game) => game.id === id)!;
       expect(find(NEW)).toHaveLength(1);
       expect(find(name)[0].queryAll((n) => n.props.accessibilityLabel === NEW)).toHaveLength(1);

@@ -62,7 +62,7 @@ export function areApart(a: string, b: string): boolean {
   return soundNear(a, b) || partOf(a, b) || partOf(b, a);
 }
 
-export function shuffled<Item>(items: Item[], random: () => number): Item[] {
+function shuffled<Item>(items: Item[], random: () => number): Item[] {
   const left = [...items];
   return items.map(() => left.splice(Math.floor(random() * left.length), 1)[0]);
 }

@@ -1,5 +1,5 @@
-// The answer that the child writes in "Stroj za zbrajanje" and "Miš i sir", digit by digit on one
-// card. The writing and the counting are a round, as in the other games with numbers. Pure functions.
+// The answer that the child writes in "Stroj za zbrajanje", "Miš i sir" and "Autobus", digit by digit
+// on one card. The writing and the counting are a round, as in the other games with numbers. Pure functions.
 import { digits } from '../../content/numbers';
 import { cardBox } from '../canvas/ink';
 import { rightOf } from '../strokes/free';
@@ -9,7 +9,13 @@ import { nextRound, type Round, type RoundEvent, startRound } from './round';
 import type { Task } from './tasks';
 
 /** `ask` and `praise` are voice line IDs. */
-export type Question = { result: number; ask: string; praise: string };
+export type Question = {
+  result: number;
+  ask: string;
+  praise: string;
+  hint?: number[]; // the numbers Timo says after a miss; without it he counts up to the result
+  row?: number[]; // the whole written number moves into this row: see Task
+};
 
 export type Written = {
   round: Round; // of the digit that is next
@@ -29,11 +35,14 @@ export const upTo = (last: number) => Array.from({ length: last }, (_, i) => i +
 const glyphsOf = (result: number): Glyph[] =>
   [...String(result)].map((id) => digits.find((digit) => digit.id === id)!);
 
-function taskOf({ result, ask, praise }: Question, place: number): Task {
+function taskOf(question: Question, place: number): Task {
+  const { result, ask, praise, hint = upTo(result), row } = question;
+  const glyphs = glyphsOf(result);
   return {
-    glyph: glyphsOf(result)[place],
+    glyph: glyphs[place],
     ask: place === 0 ? ask : 'sum-next-digit',
-    hint: upTo(result),
+    hint,
+    row: place === glyphs.length - 1 ? row : undefined,
     praise,
   };
 }

@@ -459,8 +459,8 @@ export const voiceLines: Record<string, VoiceLine> = {
   'again-letter': { text: 'Vježbajmo ovo slovo! Dodirni ga!' },
   'again-number': { text: 'Vježbajmo ovaj broj! Dodirni ga!' },
 
-  // The games "Koliko ih je?" and "Koji nedostaje?". Both praise with the same full line for each
-  // number, as above.
+  // The games "Koliko ih je?", "Koji nedostaje?" and "Vlak do 20". They praise with the same full
+  // line for each number, as above. Only the train has numbers from 10 on.
   'how-many': { text: 'Koliko ih je?' },
   'which-missing': { text: 'Koji nedostaje?' },
   'how-many-1': { text: 'Jedan! Bravo!' },
@@ -472,6 +472,21 @@ export const voiceLines: Record<string, VoiceLine> = {
   'how-many-7': { text: 'Sedam! Bravo!' },
   'how-many-8': { text: 'Osam! Bravo!' },
   'how-many-9': { text: 'Devet! Bravo!' },
+  'how-many-10': { text: 'Deset! Bravo!' },
+  'how-many-11': { text: 'Jedanaest! Bravo!' },
+  'how-many-12': { text: 'Dvanaest! Bravo!' },
+  'how-many-13': { text: 'Trinaest! Bravo!' },
+  'how-many-14': { text: 'Četrnaest! Bravo!' },
+  'how-many-15': { text: 'Petnaest! Bravo!' },
+  'how-many-16': { text: 'Šesnaest! Bravo!' },
+  'how-many-17': { text: 'Sedamnaest! Bravo!' },
+  'how-many-18': { text: 'Osamnaest! Bravo!' },
+  'how-many-19': { text: 'Devetnaest! Bravo!' },
+  'how-many-20': { text: 'Dvadeset! Bravo!' },
+
+  // The game "Vlak do 20"
+  'train-ask': { text: 'Koji broj nedostaje? Napiši ga!' },
+  'train-whistle': { text: 'Tu-tuu!' },
 
   // On a map, when Timo offers a game
   'offer-game': { text: 'Idemo se igrati!' },
@@ -486,6 +501,9 @@ export const voiceLines: Record<string, VoiceLine> = {
 
   // The game "Miš i sir". What the mouse takes is added below.
   'cheese-tap': { text: 'Dodirni sir i broji sa mnom!' },
+
+  // The game "Autobus". Who gets in and out is added below.
+  'bus-how-many': { text: 'Koliko ih je sad?' },
 
   // The game "Ulovi slovo!". The sound of the letter follows; it is only heard, never shown.
   'catch-letter': { text: 'Koje slovo čuješ?' },
@@ -590,12 +608,26 @@ export function takingLines(words: string[]): Record<string, VoiceLine> {
   return lines;
 }
 
+/** What Timo says at a stop of "Autobus": below 0 they get out. */
+export const busLine = (change: number) => `bus-${change > 0 ? 'in' : 'out'}-${Math.abs(change)}`;
+
+/** Getting in and out, with the right form after each number: 1 ulazi, 2 ulaze, 5 ulazi. */
+export function busLines(words: string[]): Record<string, VoiceLine> {
+  const lines: Record<string, VoiceLine> = {};
+  for (let count = 1; count < words.length; count++) {
+    const few = count >= 2 && count <= 4;
+    lines[busLine(count)] = { text: `${capital(words[count])} ${few ? 'ulaze' : 'ulazi'}!` };
+    lines[busLine(-count)] = { text: `${capital(words[count])} ${few ? 'izlaze' : 'izlazi'}!` };
+  }
+  return lines;
+}
+
 // From the numbers that have a word, so new numbers bring their sums and what the mouse takes.
 const numberWords: string[] = [];
 while (voiceLines[`number-${numberWords.length}`]) {
   numberWords.push(voiceLines[`number-${numberWords.length}`].text);
 }
-Object.assign(voiceLines, sumLines(numberWords), takingLines(numberWords));
+Object.assign(voiceLines, sumLines(numberWords), takingLines(numberWords), busLines(numberWords));
 
 // Only the word of each letter, "Torta!", for the game "Gladni robot": "T kao TORTA!" would tell the
 // sound. A magic word has such a line already.

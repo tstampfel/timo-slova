@@ -14,7 +14,7 @@ import { useAway } from '../voice/useAway';
 import type { WritingEvent, Written } from './result';
 import { useRoundPlay } from './useRound';
 
-// What the screens of "Stroj za zbrajanje" and "Miš i sir" share.
+// What the screens of "Stroj za zbrajanje", "Miš i sir" and "Autobus" share.
 
 const REMIND_MS = 8000; // without a tap, after Timo has finished talking or counting
 
@@ -26,10 +26,11 @@ export type ResultGameProps<Task> = {
   onLeave: () => void;
 };
 
-type Playing<Task> = ResultGameProps<Task> & {
+type Playing<Task> = Omit<ResultGameProps<Task>, 'onRight'> & {
+  onRight?: ResultGameProps<Task>['onRight']; // only for a game with steps
   task: Task; // the one of `tasks` that is played now
   play: Written & { canWrite: boolean };
-  reminds: boolean; // Timo may remind the child to tap
+  reminds: boolean; // Timo may say once more what to do
   dispatch: (event: WritingEvent | { type: 'remind' }) => void;
   start: (task: Task) => void; // the next round; keep it stable
 };
@@ -63,7 +64,7 @@ export function useResultGame<Task extends object>({
   }, [played, onDone]);
   const right = done && !helped;
   useEffect(() => {
-    if (right) onRight(task);
+    if (right) onRight?.(task);
   }, [right, task, onRight]);
 
   // When he has nothing to say, there is nothing to wait for.
@@ -79,6 +80,7 @@ export function useResultGame<Task extends object>({
     at,
     done,
     settled,
+    allSaid,
     away,
     frame: {
       mood: moodOf(play),
@@ -167,14 +169,14 @@ type CardProps = {
  */
 export function ResultCard({ play, takesInk, onShown, dispatch, penAt, style }: CardProps) {
   const { round, before } = play;
-  const { phase, glyph, shown, lines } = round;
+  const { phase, glyph, shown, lines, inRow } = round;
   const drawing = useSharedValue(false);
   return (
     <LessonCanvas
       glyph={glyph}
       lesson={shown}
       place={placeOfHelp(round)}
-      lines={before.length > 0 ? [...before, ...lines] : lines}
+      lines={inRow ? NO_LINES : before.length > 0 ? [...before, ...lines] : lines}
       onLine={(line, card) => dispatch({ type: 'line', line, card })}
       takesInk={takesInk}
       showStroke={phase === 'replay' || phase === 'together'}
@@ -185,6 +187,8 @@ export function ResultCard({ play, takesInk, onShown, dispatch, penAt, style }: 
     />
   );
 }
+
+const NO_LINES: Point[][] = [];
 
 const text = { fontFamily: 'Baloo2_700Bold', color: '#12304A' };
 

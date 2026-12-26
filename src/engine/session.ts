@@ -130,3 +130,10 @@ export function history(progress: Progress, glyphs: string[]) {
     lastSeen: Math.min(...seen.map(({ lastSeen }) => Date.parse(lastSeen))),
   };
 }
+
+/** The last finished number from 1 on, without a gap before it. */
+export function lastInRow(numbers: number[]): number {
+  let last = 0;
+  while (numbers.includes(last + 1)) last++;
+  return last;
+}

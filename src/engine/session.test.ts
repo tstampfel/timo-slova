@@ -1,6 +1,7 @@
 import { letters } from '../../content/letters';
 import type { NumberLesson, Progress, Word } from '../types';
 import {
+  lastInRow,
   LETTER_ORDER,
   madeWords,
   nextWord,
@@ -267,4 +268,15 @@ describe('words', () => {
     expect(madeWords(saved, [tata, konj, atom])).toEqual([tata, atom]);
     expect(madeWords(progress({}, { words: ['private'] }), [tata])).toEqual([]);
   });
+});
+
+test.each([
+  [[], 0],
+  [[0], 0],
+  [[2, 3], 0],
+  [[3, 1, 2], 3],
+  [[1, 2, 3, 4, 5, 7, 0], 5],
+  [Array.from({ length: 21 }, (_, value) => value), 20],
+])('%j are finished: in a row from 1 up to %i', (numbers, last) => {
+  expect(lastInRow(numbers)).toBe(last);
 });
