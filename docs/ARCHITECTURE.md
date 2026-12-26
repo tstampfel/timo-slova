@@ -308,7 +308,7 @@ They open one after the other when 10 is finished. The idea: a full box of ten a
 - Three rounds with three different finished numbers from 1 to 10. More cogs would be too small for a finger, so it stays at 10 when 11 to 20 are finished too.
 - "Daj mi 5 zupčanika!" and the big number. In the box are always 3 more cogs than needed. Each tapped one flies into his mouth and he says the next number; a new number cuts off the one before. Every finger works at once.
 - A cog counts from the tap on, so nothing is lost or counted twice while it flies. The box takes no taps in the first half second of a round.
-- "Gotovo" comes with the first cog. Too few: "Još sam gladan!", he keeps the cogs, and the button comes back with the next one, so a double tap is one miss.
+- "Gotovo" comes with the first cog. Too few: "Još sam gladan!", he keeps the cogs, and the button comes back with the next one, so a double tap is one miss. It works while other fingers are on the box: `src/feeding/FinishButton.tsx`.
 - Too many: "Ha-ha! Ne mogu više! Brojimo opet!" The extra ones fly back, and he counts the others, at least 1 second for each. Then the amount is right, and the round is over without another tap.
 - Right: the big number lights up, "Njam, njam! Bravo!", and the next round comes by itself. After the last one: "Još jednom" and the house.
 - After the 2nd miss in a round as many cogs glow as are still needed.

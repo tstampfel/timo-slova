@@ -12,8 +12,8 @@ import { freshProgress, loadProgress, saveProgress } from '../src/storage/progre
 import type { Progress } from '../src/types';
 import { sayAll } from '../src/voice';
 
-// The real map, games, router and storage. Only the drawings, the voice and the box that
-// takes the touches are replaced.
+// The real map, games, router and storage. Only the drawings, the voice and what takes
+// the touches of several fingers are replaced.
 let mockTap: (cog: number) => void;
 let mockCount: number;
 jest.mock('../src/feeding/Cogs', () => ({
@@ -23,6 +23,12 @@ jest.mock('../src/feeding/Cogs', () => ({
     mockTap = onTap;
     mockCount = count;
     return null;
+  },
+}));
+jest.mock('../src/feeding/FinishButton', () => ({
+  FinishButton: ({ onPress }: { onPress: () => void }) => {
+    const { Pressable } = jest.requireActual('react-native');
+    return <Pressable accessibilityRole="button" accessibilityLabel="Gotovo" onPress={onPress} />;
   },
 }));
 jest.mock('../src/reward/SparkBurst', () => ({ SparkBurst: () => 'sparks' }));

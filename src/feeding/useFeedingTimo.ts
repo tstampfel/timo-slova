@@ -80,7 +80,7 @@ export function useFeedingTimo(newGame: () => FeedGame) {
     ready,
     // Two fingers may land at once, and each gives its cog.
     tap: useCallback((cog: number) => setGame((now) => giveCog(now, cog)), []),
-    finish: () => setGame(finishFeeding),
+    finish: useCallback(() => setGame(finishFeeding), []),
     // Of two fast taps only the first one starts a game.
     again: () => ready && setGame((now) => (now === game ? newGame() : now)),
   };

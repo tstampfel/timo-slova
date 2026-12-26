@@ -18,6 +18,7 @@ import { BubbleText } from '../ui/BubbleText';
 import { HOUSE, Icon } from '../ui/Icon';
 import { Pop } from '../ui/Pop';
 import { CogBox, Cogs } from './Cogs';
+import { FinishButton } from './FinishButton';
 import { BRASS, BUBBLE, BUTTON, CIRCLE, circlePlaces, MOUTH, NUMBER, TIMO } from './layout';
 import { useFeedingTimo } from './useFeedingTimo';
 
@@ -71,9 +72,7 @@ export function FeedTimoScreen({ newGame, onRight, onDone, onHome }: Props) {
         ))}
       {mayFinish(game) && (
         <Pop style={styles.finish}>
-          <Pressable accessibilityRole="button" onPress={finish} style={styles.finishButton}>
-            <Text style={styles.finishText}>Gotovo</Text>
-          </Pressable>
+          <FinishButton onPress={finish} />
         </Pop>
       )}
       {ready && (
@@ -162,13 +161,5 @@ const styles = StyleSheet.create({
   },
   full: { backgroundColor: BRASS },
   finish: { position: 'absolute', ...BUTTON },
-  finishButton: {
-    flex: 1,
-    borderRadius: 60,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#1F8A6D',
-  },
-  finishText: { ...text, fontSize: 46, lineHeight: 60, color: '#FFFFFF' },
   again: { position: 'absolute', left: BUTTON.left + 72, top: BUTTON.top + 12 },
 });

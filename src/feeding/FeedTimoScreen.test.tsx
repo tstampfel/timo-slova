@@ -1,4 +1,4 @@
-import { act, type ReactNode } from 'react';
+import { act, type ReactElement, type ReactNode } from 'react';
 
 import { startFeeding } from '../engine/feedTimo';
 import { isSpeaking, sayAll, stop } from '../voice';
@@ -9,8 +9,11 @@ import { BORDER, BOX, cogPlaces } from './layout';
 // the voice and the native side of the gesture are replaced.
 type Touch = { x: number; y: number };
 type Config = { onTouchesDown: (event: { changedTouches: Touch[] }) => void };
-const mockConfigs: Config[] = [];
+type Activate = (event: { nativeEvent: { actionName: string } }) => void;
+let mockBox: Config;
 let mockButtons: Record<string, () => void> = {};
+let mockScreenReader: Activate | undefined; // on "Gotovo"
+let mockFingerOnBox: boolean;
 let mockAppState: (state: string) => void;
 let mockEndVoice: () => void;
 
@@ -51,15 +54,26 @@ jest.mock('react-native', () => {
       onPress: () => void;
     }) => {
       const name = props.accessibilityLabel ?? 'Gotovo';
-      mockButtons[name] = props.onPress;
+      // React Native gives every later finger to the view under the first one, so this tap is lost.
+      mockButtons[name] = () => mockFingerOnBox || props.onPress();
       return [`[${name}] `, props.children];
     },
   };
 });
 jest.mock('react-native-gesture-handler', () => ({
-  GestureDetector: ({ children }: { children?: ReactNode }) => children,
+  // Every finger comes to the detector that it lands on, also while others are down.
+  GestureDetector: ({ gesture, children }: { gesture: Config; children: ReactElement }) => {
+    const props = children.props as Record<string, unknown>;
+    if (props.accessibilityRole !== 'button') {
+      mockBox = gesture;
+      return children;
+    }
+    mockButtons.Gotovo = () => gesture.onTouchesDown({ changedTouches: [{ x: 9, y: 9 }] });
+    mockScreenReader = props.onAccessibilityAction as Activate;
+    return ['[Gotovo] ', children];
+  },
   GestureStateManager: { fail: jest.fn() },
-  useManualGesture: (config: Config) => mockConfigs.push(config),
+  useManualGesture: (config: Config) => config,
 }));
 
 const { window: browser } = new (jest.requireActual('jsdom').JSDOM)();
@@ -88,7 +102,7 @@ function touch(count: number, ...cogs: number[]) {
     x: places[cog].x - BOX.left - BORDER,
     y: places[cog].y - BOX.top - BORDER,
   }));
-  act(() => mockConfigs.at(-1)!.onTouchesDown({ changedTouches }));
+  act(() => mockBox.onTouchesDown({ changedTouches }));
 }
 const press = (name: string) => act(() => mockButtons[name]());
 const sees = (name: string) => page.textContent!.includes(`[${name}]`);
@@ -105,6 +119,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(isSpeaking).mockResolvedValue(true);
   mockButtons = {};
+  mockScreenReader = undefined;
+  mockFingerOnBox = false;
   page = browser.document.createElement('div');
   root = createRoot(page);
 });
@@ -154,6 +170,31 @@ test('a double tap on "Gotovo" after too few is one miss', async () => {
   expect(onRight).not.toHaveBeenCalled();
 });
 
+test('"Gotovo" reacts while another finger is on the box, and a double tap is one miss', async () => {
+  await open(3);
+  await wait(500);
+  mockFingerOnBox = true; // from here on
+  touch(6, 0);
+  const finish = mockButtons.Gotovo;
+  act(() => {
+    finish();
+    finish();
+  });
+  act(finish);
+  expect(said().filter((line) => line === 'feed-hungry')).toHaveLength(1);
+  touch(6, 1, 2);
+  press('Gotovo');
+  expect(said().at(-1)).toBe('hungry-yum');
+});
+
+test('a screen reader can press "Gotovo"', async () => {
+  await open(1);
+  await wait(500);
+  touch(4, 0);
+  act(() => mockScreenReader?.({ nativeEvent: { actionName: 'activate' } }));
+  expect(said().at(-1)).toBe('hungry-yum');
+});
+
 test('too many: he laughs, gives back, and counts slowly up to the number', async () => {
   await open(2, 1);
   await wait(500);
@@ -170,6 +211,32 @@ test('too many: he laughs, gives back, and counts slowly up to the number', asyn
   expect(said().at(-1)).toBe('number-2');
   await wait(2000); // a voice that never reports its end
   expect(said().slice(-4)).toEqual(['feed-too-many', 'number-1', 'number-2', 'hungry-yum']);
+  await heard();
+  expect(said().at(-1)).toBe('feed-1');
+  expect(onRight).not.toHaveBeenCalled();
+});
+
+test('in the background he stops counting, then says this number again and goes on', async () => {
+  await open(3, 1);
+  await wait(500);
+  touch(6, 0, 1, 2, 3);
+  press('Gotovo');
+  await heard(); // his laugh
+  await wait(500); // the cogs fly back
+  await act(async () => mockEndVoice());
+  await wait(1000);
+  expect(said().slice(-2)).toEqual(['number-1', 'number-2']);
+  const before = said().length;
+  act(() => mockAppState('background'));
+  await wait(30000);
+  expect(said()).toHaveLength(before);
+  act(() => mockAppState('active'));
+  for (const number of [2, 3]) {
+    expect(said().at(-1)).toBe(`number-${number}`);
+    await act(async () => mockEndVoice());
+    await wait(1000);
+  }
+  expect(said().slice(before)).toEqual(['number-2', 'number-3', 'hungry-yum']);
   await heard();
   expect(said().at(-1)).toBe('feed-1');
   expect(onRight).not.toHaveBeenCalled();
