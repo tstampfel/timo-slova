@@ -140,6 +140,17 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 - After any miss Timo reads the row up to the gap and stops. Then comes the help of Writing alone.
 - The rest is as in "Koliko ih je?": the time for each number and what is saved. Neither game has confetti.
 
+### Spoji točke
+
+- Open when 1-5 are done. The child draws from dot to dot, and a picture appears. There are no misses.
+- A picture has as many dots as numbers are finished from 1 on without a gap: 5 to 10. The points are in `src/dots/pictures.ts`, each with the numbers of dots it is used for.
+- One picture per game, in a fixed order: house, fish, star, boat, rocket, then the house again. The one finished last is saved in `Progress.lastDots`, so "Još jednom" and the next visit go on with the next one.
+- The next dot is yellow. A line starts within 30 units of the dot reached last (the first line: of dot 1) and reaches the next dot within 30 units of it, on the 1280 x 800 screen. In between it may be crooked, and it stays as it was drawn. One line may go on through several dots. Dots count only in their order.
+- Timo says each number as soon as the line is there, before the finger lifts. A new number cuts off the one before. The bubble also names the next one.
+- A lift or a cancelled touch keeps the reached dots and their lines. The open line after the last dot waits to be joined, as on the writing card, and then goes away without a word, and the next dot pulses. After three lifted lines in a row that reached nothing Timo says once "Kreni od broja 5!", with the dot reached last, and not again before the next dot. A cancelled touch does not count for that. A touch at a wrong place draws nothing, and the next dot pulses too.
+- A hand that rests does not reach a dot, and one that rests away from the right dot does not block the finger. While a pen is in use, touches are ignored, as on the writing card: `src/dots/DotsCanvas.tsx` uses `src/canvas/ink.ts`.
+- At the end the picture gets its colours and moves together with the lines of the child: "Pet! Bravo! To je kuća!". No confetti. With reduced motion it stands still.
+
 ### Timo's machine
 
 Ten cogs start Timo's rocket. Its card is on the numbers map as soon as 10 is done, and stays. Only that it was played is saved.
@@ -165,11 +176,12 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, words (the album), letter-games and number-games (the pages Igre), number, how-many, which-missing, machine, listen-write
+app/            screens: start, letters map, numbers map, lesson, word, words (the album), letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
 src/games/      the list of the games and the page Igre
+src/dots/       the game "Spoji točke": its canvas and pictures
 src/machine/    Timo's machine, the game after 10
 src/timo/       robot drawing and moods
 src/canvas/     ink, guides
@@ -247,8 +259,9 @@ export type Progress = {
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
-  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', and 'words' once opened
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'connect-dots', 'machine', 'listen-write', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
+  lastDots?: string;                  // the picture finished last in "Spoji točke"
   hand: 'left' | 'right';
 };
 ```
