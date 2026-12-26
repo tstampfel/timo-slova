@@ -89,7 +89,8 @@ jest.mock('react-native-reanimated', () => ({
   useAnimatedStyle: jest.fn(),
   useReducedMotion: () => false,
   Easing: { in: jest.fn(), out: jest.fn(), inOut: jest.fn(), quad: jest.fn() },
-  useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),
+  useSharedValue: () =>
+    jest.requireActual('react').useRef({ get: jest.fn(), set: jest.fn() }).current,
   withSequence: () => 'hop',
   withTiming: jest.fn(),
 }));
@@ -361,6 +362,23 @@ test('without a line he says the sound once more after 8 seconds, only once', as
   expect(mockSaid).toEqual([sound]);
   await press(SPEAKER, 2); // the second tap comes while he speaks
   expect(mockSaid).toEqual([sound, sound]);
+});
+
+test('he does not remind in the middle of a line, only 8 seconds after it', async () => {
+  await openGame();
+  await until(() => find(SPEAKER).length > 0);
+  const { sound } = mockCanvas.glyph;
+  const drawing = jest.mocked(mockCanvas.drawing.get);
+  mockSaid = [];
+  await pass(7000);
+  drawing.mockReturnValue(true);
+  await pass(3000);
+  expect(mockSaid).toEqual([]);
+  drawing.mockReturnValue(false); // the line was cancelled, so nothing is written
+  await pass(7500);
+  expect(mockSaid).toEqual([]);
+  await pass(1000);
+  expect(mockSaid).toEqual([sound]);
 });
 
 test('after a line he does not remind', async () => {

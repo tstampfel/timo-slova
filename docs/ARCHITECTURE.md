@@ -192,12 +192,12 @@ The child builds one robot friend in each world. Every finished letter of the wo
 - Writing letters from memory. Open with 6 finished letters, if Timo can say at least three of them. The rules are in `src/engine/magicDoor.ts`.
 - A closed door has a secret code of three letters: those of "Slušaj i napiši", all different, hard ones first.
 - "Tajna šifra! Napiši što čuješ!" and the sound. Neither the bubble nor the screen shows the letter or its sound; the letter is seen only with the help after a miss. When the card takes ink, and the writing and the help, are as in "Slušaj i napiši".
-- The speaker says the sound again, but not while Timo speaks. When nothing is written for 8 seconds he says it once more, once for each letter.
+- The speaker says the sound again, but not while Timo speaks. When nothing is written for 8 seconds he says it once more, once for each letter, but never in the middle of a line: then the 8 seconds begin again after it. The same holds in the games with `src/count/ResultGame.tsx`.
 - Each letter flies to its place on the door as the child wrote it, also one drawn together. After its sentence, "O kao OKO!", the next one comes by itself.
 - After the third the door opens, the code turns yellow and rises above it, and something comes out: the moving scene of a finished word, or a dancing robot friend. "Slon! Bravo!" Only then comes "Još jednom". The card is hidden, but stays mounted.
 - What may come out: the finished words, never the private one, and the robots that are awake, so the door gives away no robot. Only if that makes fewer than two, also the complete robots that still sleep, and only then those of all worlds with a finished letter.
 - Never the same twice in a row, also when the game is left and opened again. This is kept only while the app is open. It counts when it has come out.
-- Only that it was played is saved, when the third letter is written. A miss makes no letter hard. With reduced motion everything is at its place at once. After the background the door opens again from the start, or Timo says again what came out, if he was not finished.
+- Only that it was played is saved, when the third letter is written. A miss makes no letter hard. With reduced motion everything is at its place at once. After the background the door stays open: the second before something comes out starts again, or Timo says again what came out, if he was not finished.
 
 ### Most za Timu
 

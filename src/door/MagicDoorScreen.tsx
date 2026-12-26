@@ -6,6 +6,7 @@ import { voiceLines } from '../../content/voice-lines';
 import { LessonCanvas } from '../canvas/LessonCanvas';
 import type { Round } from '../count/round';
 import type { Task } from '../count/tasks';
+import { useReminder } from '../count/useReminder';
 import { useRound } from '../count/useRound';
 import { placeOfHelp } from '../lesson/scene';
 import { SparkBurst } from '../reward/SparkBurst';
@@ -19,8 +20,6 @@ import { useAway } from '../voice/useAway';
 import { Door, Surprise, type Written } from './Door';
 import { AGAIN, BUBBLE, CARD, DOOR, FLOOR, LEAF, SPEAKER, TIMO } from './layout';
 import { useOpening } from './useOpening';
-
-const REMIND_MS = 8000; // without a line, after Timo has asked
 
 export type DoorGame = {
   tasks: Task[]; // one for each letter of the code, each with another glyph
@@ -88,14 +87,10 @@ export function MagicDoorScreen({ game, onDone, onOut, onAgain, onLeave }: Props
     reminded !== task &&
     lines.length === 0 &&
     shown.misses === 0;
-  useEffect(() => {
-    if (!waits) return;
-    const quiet = setTimeout(() => {
-      setReminded(task);
-      dispatch({ type: 'again' });
-    }, REMIND_MS);
-    return () => clearTimeout(quiet);
-  }, [waits, task, dispatch]);
+  useReminder(waits, drawing, () => {
+    setReminded(task);
+    dispatch({ type: 'again' });
+  });
 
   return (
     <View style={styles.screen}>
