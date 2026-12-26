@@ -1,5 +1,5 @@
 import { voiceLines } from '../../content/voice-lines';
-import { PICTURE_IDS } from './pictures';
+import { PICTURE_IDS, pictureIds } from './pictures';
 import { dotsBubble, dotsLines } from './texts';
 
 const whole = Array.from({ length: 6 }, (_, reached) => ({ picture: 'house', dots: 5, reached }));
@@ -29,6 +29,24 @@ test('every place in every picture has its lines and its bubble, with and withou
       }
     }
   }
+});
+
+test('with 11 to 20 dots every place has its lines and its bubble too', () => {
+  for (const picture of pictureIds(20)) {
+    for (let dots = 11; dots <= 20; dots++) {
+      for (let reached = 0; reached <= dots; reached++) {
+        for (const help of [false, true]) {
+          const at = { picture, dots, reached, help };
+          for (const id of dotsLines(at)) expect(voiceLines).toHaveProperty(id);
+          expect(dotsBubble(at)).toMatch(/!$/);
+        }
+      }
+    }
+  }
+  const at = { picture: 'cat', dots: 20 };
+  expect(dotsBubble({ ...at, reached: 19 })).toBe('Devetnaest! Sad povuci do 20!');
+  expect(dotsBubble({ ...at, reached: 19, help: true })).toBe('Kreni od broja 19!');
+  expect(dotsLines({ ...at, reached: 20 })).toEqual(['number-20', 'dots-cat']);
 });
 
 test('help before the first dot names dot 1, and a finished picture needs none', () => {

@@ -97,6 +97,8 @@ test.each([
   [[1, 2, 3, 4, 5], undefined, { count: 5, first: 'house' }],
   [[1, 2, 3, 4, 5, 6, 7], 'house', { count: 7, first: 'fish' }],
   [[1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 10], 'rocket', { count: 10, first: 'house' }],
+  [[1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 10, 11], 'rocket', { count: 11, first: 'crown' }],
+  [[1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 10, 11], 'crown', { count: 11, first: 'house' }],
 ])('with %j finished, and %s as the last picture, it opens with %j', async (...args) => {
   const [numbers, lastDots, expected] = args;
   await openPage({ numbers, lastDots });
@@ -108,18 +110,21 @@ test.each([
   expect(card()).toHaveLength(1);
 });
 
-test.each([15, 20])('up to %i finished: every picture still has 10 dots', async (last) => {
-  startApp();
-  let minute = 0;
-  const now = () => new Date(Date.UTC(2030, 0, 1, 0, minute++));
-  const order = NUMBER_STAGES.flat();
-  for (const value of order.slice(0, order.indexOf(last) + 1))
-    await playNumber(mockRun, value, now);
-  const saved = await loadProgress();
-  expect(saved.numbers).toHaveLength(last + 1);
-  await openPage(saved);
-  await act(async () => card()[0].props.onClick());
-  await wait(500);
-  expect(mockGame).toMatchObject({ count: 10, first: 'house' });
-  for (const { points } of PICTURES) expect(pickDots(points, mockGame!.count)).toHaveLength(10);
-});
+test.each([15, 20])(
+  'up to %i finished: up to as many dots, and the first five pictures keep 10',
+  async (last) => {
+    startApp();
+    let minute = 0;
+    const now = () => new Date(Date.UTC(2030, 0, 1, 0, minute++));
+    const order = NUMBER_STAGES.flat();
+    for (const value of order.slice(0, order.indexOf(last) + 1))
+      await playNumber(mockRun, value, now);
+    const saved = await loadProgress();
+    expect(saved.numbers).toHaveLength(last + 1);
+    await openPage(saved);
+    await act(async () => card()[0].props.onClick());
+    await wait(500);
+    expect(mockGame).toMatchObject({ count: last, first: 'house' });
+    for (const { points } of PICTURES) expect(pickDots(points, mockGame!.count)).toHaveLength(10);
+  },
+);

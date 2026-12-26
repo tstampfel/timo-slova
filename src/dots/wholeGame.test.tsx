@@ -9,7 +9,7 @@ import type { Point } from '../types';
 import { sayAll } from '../voice';
 import { ConnectDotsScreen } from './ConnectDotsScreen';
 import { TOUCH } from './DotsCanvas';
-import { outline, PICTURES } from './pictures';
+import { ALL_PICTURES, outline } from './pictures';
 
 // The real screen, canvas and finished picture together, played with touches. Every Skia path is
 // kept as an element, so a test can see what is drawn. Only the native side is replaced.
@@ -156,7 +156,7 @@ async function drawClosely(dots: Point[], { crooked, oneGo, short = 0 }: Hand) {
   return touched;
 }
 const dotsOf = (id: string, count: number) =>
-  pickDots(PICTURES.find((one) => one.id === id)!.points, count);
+  pickDots(ALL_PICTURES.find((one) => one.id === id)!.points, count);
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -197,9 +197,12 @@ test.each([
   ['house', 5, 'fish'],
   ['house', 10, 'fish'],
   ['rocket', 5, 'house'],
+  ['cat', 11, 'star'],
+  ['crown', 20, 'house'], // which has only ten dots
+  ['rocket', 20, 'crown'],
 ])('a whole game: the %s with %i dots, and then the %s', async (id, count, next) => {
   const dots = dotsOf(id, count);
-  const { fill } = PICTURES.find((one) => one.id === id)!;
+  const { fill } = ALL_PICTURES.find((one) => one.id === id)!;
   await open(id, count);
   await play(dots);
 
@@ -243,6 +246,7 @@ test.each(
   HANDS.flatMap(([name, hand]) => [
     [name, 'house', 10, hand] as const,
     [name, 'star', 5, hand] as const,
+    [name, 'castle', 20, hand] as const,
   ]),
 )('no gaps in the finished picture drawn %s: the %s with %i dots', async (_, id, count, hand) => {
   const dots = dotsOf(id, count);

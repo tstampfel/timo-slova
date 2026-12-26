@@ -5,7 +5,7 @@ import { lastInRow } from './session';
 // The worklets run on the UI thread, and are not hoisted: define each one above its callers.
 
 const FEWEST = 5;
-const MOST = 10;
+const MOST = 20;
 
 /** Only in pictures with `from` to `to` dots, or from `from` on. In all of them without both. */
 export type DotPoint = Point & { from?: number; to?: number };
