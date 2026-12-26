@@ -1,4 +1,5 @@
 import { afterRightSum, type Sum } from '../engine/adding';
+import { afterRightTaking, type Taking } from '../engine/taking';
 import type { Offer, Progress } from '../types';
 import { freshProgress, loadProgress, saveProgress } from './progress';
 
@@ -54,6 +55,13 @@ export function finishGame(id: string) {
 export function finishSum(sum: Sum) {
   return change((progress) => {
     progress.addingRight = afterRightSum(progress.addingRight ?? 0, sum);
+  });
+}
+
+/** Remembers a right answer of "Miš i sir", also when it cannot be saved. Never rejects. */
+export function finishTaking(taking: Taking) {
+  return change((progress) => {
+    progress.takingRight = afterRightTaking(progress.takingRight ?? 0, taking);
   });
 }
 
