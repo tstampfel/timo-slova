@@ -700,7 +700,8 @@ test('a picked letter goes back to its world, and a picked word to its page of t
   await settle();
   await press(ALBUM);
   await settle();
-  await press(NEXT);
+  // The page "Igre" below the album has an arrow too, so the one on top.
+  await act(async () => find(NEXT).at(-1)!.props.onClick());
   await settle();
   await press('AVION');
   await press('Natrag');
