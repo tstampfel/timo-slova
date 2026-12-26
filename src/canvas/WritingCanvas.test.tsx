@@ -6,7 +6,7 @@ import { createRoot, type Root } from 'test-renderer'; // comes with jest-expo
 import type { Box } from '../strokes/free';
 import type { Point } from '../types';
 import { JOIN_MS } from './ink';
-import { type TouchReport, WritingCanvas } from './WritingCanvas';
+import { WritingCanvas } from './WritingCanvas';
 
 // The real canvas with worklets run in place. Only the drawing and the native side are replaced.
 type Callbacks = Record<string, ((event: object) => void) | undefined>;
@@ -79,7 +79,7 @@ const at = (id: number, x: number, y: number): TouchData => ({
 });
 function send(name: string, changedTouches: TouchData[], numberOfTouches = touches.length) {
   const state = open ? 2 : 0;
-  const event = { state, pointerType, changedTouches, allTouches: touches, numberOfTouches };
+  const event = { state, pointerType, changedTouches, numberOfTouches };
   act(() => {
     mockCallbacks[name]?.(event);
     mockReactions.forEach((run) => run());
@@ -117,7 +117,6 @@ const wait = (ms: number) =>
   });
 
 const onLine = jest.fn<void, [Point[], Box?]>();
-const onTouches = jest.fn<void, [TouchReport]>();
 let isDrawing: boolean;
 let pen: Point | null;
 const sharedWith = <T,>(set: (now: T) => void) => ({ set }) as unknown as SharedValue<T>;
@@ -139,7 +138,7 @@ beforeEach(() => {
   takeInk(true);
 });
 function takeInk(takesInk: boolean) {
-  const props = { lines: [], onLine, onTouches, drawing, penAt, takesInk };
+  const props = { lines: [], onLine, drawing, penAt, takesInk };
   act(() => root.render(<WritingCanvas {...props} />));
 }
 afterEach(() => {
@@ -149,7 +148,6 @@ afterEach(() => {
 
 /** Nothing of the cancelled touches is left, and none of it reaches the lesson as a stroke. */
 function expectNothingLeft() {
-  expect(onTouches).toHaveBeenLastCalledWith({ touches: [], drawing: null, ignored: false });
   expect(isDrawing).toBe(false);
   expect(pen).toBeNull();
   wait(10_000);
@@ -161,7 +159,6 @@ function expectNextFingerWrites() {
   onLine.mockClear();
   mockFail.mockClear();
   down(0, 404, 104);
-  expect(onTouches.mock.lastCall![0].drawing).toEqual({ id: 0, pen: false });
   move(0, 404, 324);
   expect(isDrawing).toBe(true);
   expect(pen).toEqual({ x: 804, y: 424 });
