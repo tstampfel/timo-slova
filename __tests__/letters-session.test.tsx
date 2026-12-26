@@ -574,6 +574,10 @@ describe('the robot', () => {
     expect((await saved()).O.done).toBe(true);
     expect((await saved()).I.lastSeen).toMatch(/^2030-01-01/);
     expect(await awake()).toBeUndefined();
+    await press('Slovo E');
+    await write();
+    await goOn();
+    expect(mockCanvas.glyph.id).toBe('I'); // the skipped review letter
   });
 
   test('worlds from before the update: one robot at a time, right after its last part', async () => {
@@ -618,15 +622,76 @@ describe('the robot', () => {
     expect(await awake()).toEqual(['Zmajevo brdo']);
   });
 
-  test('a robot that was left asleep wakes up with a tap in the workshop', async () => {
-    await openMap(RAKETA, [], { robotParts: RAKETA });
-    await openWorkshop('Raketa');
-    await press('Robot');
+  /** The house of the robot during its dance, and later a tap on its card on the map. */
+  async function leaveAsleepAndTapCard() {
     await until(isWaking);
+    await press('Natrag');
+    expect(isLesson()).toBe(false);
+    expect(await awake()).toBeUndefined();
+    await settle();
+    await press('Radionica');
+    expect(inWorkshop()).toBe(false);
+    expect(isWaking()).toBe(false); // from its beginning, with closed eyes
+    await until(isWaking);
+    expect(isWaking()).toBe(true);
+  }
+
+  test('left asleep after a new letter, a tap on its card wakes it up from the beginning', async () => {
+    await openMap(['I', 'T', 'A', 'M'], [], { robotParts: ['I', 'T', 'A', 'M'] });
+    await press('Slovo O');
+    await write();
+    await press('Dalje');
+    await putOn();
+    await leaveWorkshop();
+    await until(isWaking);
+    await press('Natrag');
+    await settle();
+    await press('Svijet Raketa'); // the map has gone on to the next world
+    await press('Radionica');
+    await leaveAsleepAndTapCard();
     await writeName();
     await press('Dalje');
-    expect(inWorkshop()).toBe(true);
+    expect(isLesson()).toBe(false);
     expect(await awake()).toEqual(['Raketa']);
+  });
+
+  test('left asleep in a world from before the update, it is the same', async () => {
+    await openMap([...RAKETA, ...GARAZA]);
+    await openWorkshop('Garaža');
+    while (hanging().length) await putOn();
+    await leaveWorkshop();
+    await leaveAsleepAndTapCard();
+    await writeName();
+    await press('Dalje');
+    expect(isLesson()).toBe(false);
+    expect(await awake()).toEqual(['Garaža']);
+    await openWorkshop('Garaža'); // now the card opens the workshop
+    expect(inWorkshop()).toBe(true);
+  });
+
+  test('a name left in the middle starts again from its first letter, only from the workshop', async () => {
+    await openMap([...RAKETA, 'E'], [], { robotParts: RAKETA });
+    await settle();
+    await press('Svijet Raketa');
+    await press('Radionica');
+    await until(() => find('Poslušaj glas').length > 0);
+    expect(mockCanvas.glyph.id).toBe('M');
+    while (mockCanvas.glyph.id === 'M') {
+      const { glyph, lesson } = mockCanvas;
+      await act(async () => mockCanvas.onLine(pathToPoints(glyph.strokes[lesson.stroke].path)));
+      await act(async () => jest.advanceTimersByTime(1000));
+    }
+    expect(mockCanvas.glyph.id).toBe('I');
+    await press('Natrag');
+    expect(isLesson()).toBe(false);
+    expect(await awake()).toEqual(['Raketa']); // the dance was over
+
+    await settle();
+    await press('Radionica');
+    await settle();
+    expect(inWorkshop()).toBe(true);
+    await press('Robot');
+    expect(mockCanvas).toMatchObject({ glyph: { id: 'M' }, lines: [], lesson: { stroke: 0 } });
   });
 
   test('a robot without all its parts takes no tap', async () => {

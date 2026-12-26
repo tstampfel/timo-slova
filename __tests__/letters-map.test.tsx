@@ -236,6 +236,7 @@ describe('the robot card', () => {
   test('counts the parts of the shown world, and opens its workshop', async () => {
     await open(7, () => {
       progress.robotParts = ['I', 'T', 'A', 'M', 'O', 'E', 'U'];
+      progress.robotsAwake = ['Raketa'];
     });
     expect(text(root.container)).toContain('2 od 4 dijela');
     expect(dots()).toEqual([]);
@@ -260,5 +261,30 @@ describe('the robot card', () => {
     });
     expect(text(root.container)).toContain('2 od 4 dijela');
     expect(dots()).toEqual(['Raketa']);
+  });
+
+  test('has the same signs for a robot that sleeps, and wakes it up at once', async () => {
+    await open(9, () => {
+      progress.robotParts = LETTER_ORDER.slice(0, 9);
+      progress.robotsAwake = ['Raketa'];
+    });
+    expect(dots()).toEqual(['Garaža']);
+    await tap('Svijet Raketa');
+    expect(mockRepeat).not.toHaveBeenCalled();
+    await tap('Svijet Garaža');
+    expect(mockRepeat).toHaveBeenCalled();
+
+    await tap('Radionica');
+    const robot = { pathname: '/robot/[world]', params: { world: 'Garaža' } };
+    expect(mockNavigate).toHaveBeenLastCalledWith(robot);
+    await playAndReturn(() => {
+      progress.robotsAwake = ['Raketa', 'Garaža'];
+    });
+    expect(shown()).toEqual(['Garaža']);
+    expect(dots()).toEqual([]);
+    now += 1000;
+    await tap('Radionica');
+    const workshop = { pathname: '/workshop/[world]', params: { world: 'Garaža' } };
+    expect(mockNavigate).toHaveBeenLastCalledWith(workshop);
   });
 });

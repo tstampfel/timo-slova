@@ -1,7 +1,7 @@
 import { WORLDS } from '../map/lettersMap';
 import { freshProgress } from '../storage/progress';
 import type { Progress } from '../types';
-import { partsOf, partsOn, waitingLetters } from './parts';
+import { isAsleep, partsOf, partsOn, waitingLetters } from './parts';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({}));
 
@@ -42,4 +42,15 @@ test('letters of other worlds bring nothing, and a gap leaves none in the robot'
   const progress = progressWith(['I', 'E', 'N', 'K', 'J'], ['I', 'E', 'N', 'K']);
   expect(partsOn(world('Šuma'), progress)).toEqual(['legs', 'body']);
   expect(waitingLetters(world('Šuma'), progress)).toEqual(['J']);
+});
+
+test('a robot is asleep from its last part until it wakes up', () => {
+  const { letters } = world('Garaža');
+  const asleep = (robotParts: string[], robotsAwake?: string[]) =>
+    isAsleep(world('Garaža'), { ...progressWith(letters, robotParts), robotsAwake });
+  expect(asleep([])).toBe(false);
+  expect(asleep(letters.slice(1))).toBe(false);
+  expect(asleep(letters)).toBe(true);
+  expect(asleep(letters, ['Raketa'])).toBe(true);
+  expect(asleep(letters, ['Raketa', 'Garaža'])).toBe(false);
 });

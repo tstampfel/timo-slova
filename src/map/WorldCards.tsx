@@ -5,13 +5,13 @@ import { isOpen, WORLDS, type LettersMap, type World } from './lettersMap';
 type Props = {
   map: LettersMap;
   shown: World;
-  waiting: string[]; // names of the worlds with a robot part that waits
+  waiting: string[]; // names of the worlds with a robot part or a sleeping robot that waits
   onShow: (world: World) => void;
 };
 
 /**
  * All seven worlds with their letters. The shown world is dark, the current one has a yellow frame
- * and finished letters are green. A yellow dot means that a robot part waits there. A tap shows a
+ * and finished letters are green. A yellow dot means that something waits in its workshop. A tap shows a
  * world, if it is open.
  */
 export function WorldCards({ map, shown, waiting, onShow }: Props) {

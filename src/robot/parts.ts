@@ -29,6 +29,11 @@ export function isComplete(world: World, progress: Progress): boolean {
   return partsOn(world, progress).length === partsOf(world).length;
 }
 
+/** It has every part and has not danced yet. */
+export function isAsleep(world: World, progress: Progress): boolean {
+  return isComplete(world, progress) && !progress.robotsAwake?.includes(world.name);
+}
+
 /** The finished letters whose part still waits to be put on. */
 export function waitingLetters(world: World, progress: Progress): string[] {
   return world.letters.filter(

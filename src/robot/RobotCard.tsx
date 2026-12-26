@@ -18,11 +18,11 @@ type Props = {
   world: World;
   parts: PartName[];
   awake: boolean;
-  waiting: boolean; // a part waits in the workshop, so the card pulses
+  waiting: boolean; // something waits in the workshop, so the card pulses
   onOpen: () => void;
 };
 
-/** The robot of the shown world, on the letters map. It opens the workshop. */
+/** The robot of the shown world, on the letters map. A tap opens the workshop, or wakes the robot up. */
 export function RobotCard({ world, parts, awake, waiting, onOpen }: Props) {
   const scale = useSharedValue(1);
   const pulse = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
