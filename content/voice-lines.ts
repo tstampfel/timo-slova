@@ -349,6 +349,12 @@ export const voiceLines: Record<string, VoiceLine> = {
   'ten-written': { text: 'Nula! Jedan i nula: deset!' },
   'count-zero': { text: 'Nula! Nema nijednog kotačića.' },
 
+  // On the maps: the next letter or number, also one that was hard and comes back
+  'next-letter': { text: 'Novo slovo! Dodirni ga!' },
+  'next-number': { text: 'Novi broj! Dodirni ga!' },
+  'again-letter': { text: 'Vježbajmo ovo slovo! Dodirni ga!' },
+  'again-number': { text: 'Vježbajmo ovaj broj! Dodirni ga!' },
+
   // The games "Koliko ih je?" and "Koji nedostaje?". Both praise with the same full line for each
   // number, as above.
   'how-many': { text: 'Koliko ih je?' },

@@ -1,14 +1,20 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { isOpen, WORLDS, type LettersMap, type World } from './lettersMap';
+import { Bounce } from './Moves';
 
-type Props = { map: LettersMap; shown: World; onShow: (world: World) => void };
+type Props = {
+  map: LettersMap;
+  shown: World;
+  bounces: boolean; // the card of the current world, before the map moves there
+  onShow: (world: World) => void;
+};
 
 /**
  * All seven worlds with their letters. The shown world is dark, the current one has a yellow frame
  * and finished letters are green. A tap shows a world, if it is open.
  */
-export function WorldCards({ map, shown, onShow }: Props) {
+export function WorldCards({ map, shown, bounces, onShow }: Props) {
   return (
     <View style={styles.row}>
       {WORLDS.map((world) => {
@@ -17,33 +23,36 @@ export function WorldCards({ map, shown, onShow }: Props) {
         const open = isOpen(world, map);
         const color = isShown ? '#FFFFFF' : '#12304A';
         return (
-          <Pressable
-            key={name}
-            accessibilityRole="button"
-            accessibilityLabel={`Svijet ${name}`}
-            accessibilityState={{ selected: isShown }}
-            disabled={!open}
-            onPress={() => onShow(world)}
-            style={({ pressed }) => [
-              styles.card,
-              isShown && styles.shown,
-              name === map.world.name && styles.current,
-              !open && styles.closed,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text style={[styles.name, { color }]}>{name}</Text>
-            <View style={styles.letters}>
-              {letters.map((letter) => (
-                <Text
-                  key={letter}
-                  style={[styles.letter, { color }, map.done.includes(letter) && styles.done]}
-                >
-                  {letter}
-                </Text>
-              ))}
-            </View>
-          </Pressable>
+          <View key={name} style={styles.place}>
+            <Bounce on={bounces && name === map.world.name}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Svijet ${name}`}
+                accessibilityState={{ selected: isShown }}
+                disabled={!open}
+                onPress={() => onShow(world)}
+                style={({ pressed }) => [
+                  styles.card,
+                  isShown && styles.shown,
+                  name === map.world.name && styles.current,
+                  !open && styles.closed,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={[styles.name, { color }]}>{name}</Text>
+                <View style={styles.letters}>
+                  {letters.map((letter) => (
+                    <Text
+                      key={letter}
+                      style={[styles.letter, { color }, map.done.includes(letter) && styles.done]}
+                    >
+                      {letter}
+                    </Text>
+                  ))}
+                </View>
+              </Pressable>
+            </Bounce>
+          </View>
         );
       })}
     </View>
@@ -53,8 +62,8 @@ export function WorldCards({ map, shown, onShow }: Props) {
 const styles = StyleSheet.create({
   // Ends at 732: the navigation bar covers the screen from 740 down.
   row: { position: 'absolute', left: 32, right: 32, top: 656, flexDirection: 'row', gap: 12 },
+  place: { flex: 1 },
   card: {
-    flex: 1,
     height: 76,
     borderRadius: 24,
     alignItems: 'center',

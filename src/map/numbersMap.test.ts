@@ -1,6 +1,6 @@
 import { checkedGlyphs } from '../../content/stroke-order';
 import type { Progress } from '../types';
-import { numbersMap, ROWS } from './numbersMap';
+import { numbersMap, numbersShow, ROWS } from './numbersMap';
 
 const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 10];
 
@@ -110,4 +110,17 @@ test("Timo's machine is open only after 10, and stays when 10 is hard again", ()
   expect(numbersMap(progress(ALL.slice(0, 10))).machine).toBe(false);
   expect(numbersMap(progress(ALL)).machine).toBe(true);
   expect(numbersMap(progress(ALL, ['1'])).machine).toBe(true);
+});
+
+test('the show after a lesson has no path, and no next number after the last one', () => {
+  const show = (numbers: number[], finished?: number) =>
+    numbersShow(
+      numbersMap(
+        progress(numbers),
+        numbersMap(progress(numbers.filter((value) => value !== finished))),
+      ),
+    );
+  expect(show([1, 2], 2)).toEqual(['open', 'bounce', 'pop', 'hop']);
+  expect(show([1, 2])).toEqual([]);
+  expect(show(ALL, 10)).toEqual(['open', 'bounce']);
 });
