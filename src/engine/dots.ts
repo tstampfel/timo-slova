@@ -6,9 +6,6 @@ import type { Point, Progress } from '../types';
 const FEWEST = 5;
 const MOST = 10;
 
-/** How close to a dot a line may start, on the 1280 x 800 screen. */
-export const NEAR = 30;
-
 /** Only in pictures with `from` to `to` dots, or from `from` on. In all of them without both. */
 export type DotPoint = Point & { from?: number; to?: number };
 
@@ -42,15 +39,15 @@ export function nextPicture(ids: string[], last?: string): string {
   return ids[(ids.indexOf(last ?? '') + 1) % ids.length];
 }
 
-function isNear(a: Point, b: Point, near: number) {
+function distance(a: Point, b: Point) {
   'worklet';
-  return Math.hypot(a.x - b.x, a.y - b.y) <= near;
+  return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-/** Whether a line may start here: at the dot reached last, or at the first one. */
-export function startsRight(dots: Point[], { reached }: Way, point: Point, near: number) {
+/** Whether a line may start here: where it touches the dot reached last, or the first one. */
+export function startsRight(dots: Point[], { reached }: Way, point: Point, touch: number) {
   'worklet';
-  return reached < dots.length && isNear(point, dots[Math.max(reached - 1, 0)], near);
+  return reached < dots.length && distance(point, dots[Math.max(reached - 1, 0)]) <= touch;
 }
 
 /** The point between `from` and `to` that is closest to the dot. */
@@ -70,26 +67,25 @@ function closest(from: Point, to: Point, dot: Point): Point {
  * rest of the line after the last reached dot. Without the centres of the dots the finished picture
  * would have gaps, as a dot is reached before the finger is there.
  *
- * A dot is reached within `touch` of it. Two dots may be so close that one point touches both: then
- * that point reaches only the first, and the line must go on to within `near` of the second, or go
- * on with the next touch event. All points and distances have the same unit.
+ * A dot is reached within `touch` of it. Where two dots are close, a line at the one before may touch
+ * the next one already. So it must also have come closer to it, by `step`, than where it began: a
+ * start belongs to the dot reached last. All points and distances have the same unit.
  */
-export function follow(dots: Point[], way: Way, line: Point[], near: number, touch: number) {
+export function follow(dots: Point[], way: Way, line: Point[], touch: number, step: number) {
   'worklet';
   let { reached, lines } = way;
   if (reached === 0) reached = 1; // the line starts there
   let rest = [line[0]];
-  let enough = touch;
   for (let i = 1; i < line.length; i++) {
     let from = line[i - 1];
     while (reached < dots.length) {
       const at = closest(from, line[i], dots[reached]);
-      if (!isNear(at, dots[reached], enough)) break;
+      const enough = Math.min(touch, distance(rest[0], dots[reached]) - step);
+      if (distance(at, dots[reached]) > enough) break;
       lines = [...lines, [dots[reached - 1], ...rest, at, dots[reached]]];
       rest = [at];
       from = at;
       reached++;
-      enough = reached < dots.length && isNear(at, dots[reached], touch) ? near : touch;
     }
     rest.push(line[i]);
   }

@@ -5,7 +5,6 @@ import {
   follow,
   howManyDots,
   nextPicture,
-  NEAR,
   NO_WAY,
   pickDots,
   startsRight,
@@ -75,14 +74,14 @@ const kept = (dots: Point[], from: number, ...points: [number, number][]) => [
   ...line(...points),
   dots[from],
 ];
-const TOUCH = 40;
+const [TOUCH, STEP] = [40, 13];
 const run = (way: Way, ...points: [number, number][]) =>
-  follow(DOTS, way, line(...points), NEAR, TOUCH);
+  follow(DOTS, way, line(...points), TOUCH, STEP);
 
 test('a line starts at the first dot, and then at the dot reached last', () => {
-  const starts = (way: Way, x: number, y: number) => startsRight(DOTS, way, { x, y }, NEAR);
-  expect(starts(NO_WAY, 30, 0)).toBe(true);
-  expect(starts(NO_WAY, 31, 0)).toBe(false);
+  const starts = (way: Way, x: number, y: number) => startsRight(DOTS, way, { x, y }, TOUCH);
+  expect(starts(NO_WAY, 40, 0)).toBe(true);
+  expect(starts(NO_WAY, 41, 0)).toBe(false);
   expect(starts(NO_WAY, 200, 0)).toBe(false);
   expect(starts(at(2), 200, 25)).toBe(true);
   expect(starts(at(2), 0, 0)).toBe(false); // it has a line already
@@ -91,7 +90,7 @@ test('a line starts at the first dot, and then at the dot reached last', () => {
 });
 
 test('nothing starts any more when all dots are reached', () => {
-  expect(startsRight(DOTS, at(4), DOTS[3], NEAR)).toBe(false);
+  expect(startsRight(DOTS, at(4), DOTS[3], TOUCH)).toBe(false);
 });
 
 test('a line at the first dot reaches it', () => {
@@ -114,10 +113,20 @@ test('a line reaches the next dot when it touches it, and not before', () => {
 test('one point between two close dots reaches only the first of them', () => {
   const close = [0, 200, 275].map((x) => ({ x, y: 0 }));
   const past = (...points: [number, number][]) =>
-    follow(close, at(1), line(...points), NEAR, TOUCH).way.reached;
+    follow(close, at(1), line(...points), TOUCH, STEP).way.reached;
   expect(past([0, 0], [237, 100], [237, 10])).toBe(2);
-  expect(past([0, 0], [237, 100], [237, 10], [245, 0])).toBe(3);
+  expect(past([0, 0], [237, 100], [237, 10], [240, 0])).toBe(2);
+  expect(past([0, 0], [237, 100], [237, 10], [255, 0])).toBe(3);
   expect(past([0, 0], [236, 0])).toBe(3); // drawn on from the one before until it touches
+});
+
+test('a start between two close dots belongs to the one before', () => {
+  const close = [0, 200, 275].map((x) => ({ x, y: 0 }));
+  const from = (...points: [number, number][]) =>
+    follow(close, at(2), line(...points), TOUCH, STEP).way.reached;
+  expect(startsRight(close, at(2), { x: 240, y: 0 }, TOUCH)).toBe(true); // 35 from the next one
+  expect(from([240, 0], [240, 15], [225, 0], [250, 0])).toBe(2);
+  expect(from([240, 0], [253, 0])).toBe(3);
 });
 
 test('a crooked line is right and stays as it was drawn', () => {
@@ -143,7 +152,7 @@ test('one line goes on through several dots, and is cut at each of them', () => 
 
 test('a quick line reaches the dots between two of its points', () => {
   const row = [0, 100, 200, 300].map((x) => ({ x, y: 0 }));
-  const { way } = follow(row, NO_WAY, line([0, 10], [250, 10]), NEAR, TOUCH);
+  const { way } = follow(row, NO_WAY, line([0, 10], [250, 10]), TOUCH, STEP);
   expect(way.reached).toBe(3);
   expect(way.lines).toEqual([kept(row, 1, [0, 10], [100, 10]), kept(row, 2, [100, 10], [200, 10])]);
 });

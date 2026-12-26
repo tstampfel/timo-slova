@@ -118,13 +118,13 @@ test('each dot is told as soon as the line is there, before the finger lifts', (
   expect(lines[0][0].x * INK_UNIT).toBeCloseTo(500);
 });
 
-test('the next dot is reached when the line touches its drawn edge, and starts are as before', () => {
+test('the next dot is reached when the line touches its drawn edge, and a line starts there too', () => {
   expect(TOUCH).toBe(40.5); // the yellow dot is 65 wide, the line 16
-  down(531, 200); // not at dot 1, though the line would touch it
+  down(541, 200); // not at dot 1
   move(700, 200);
   up();
   expect(reached()).toEqual([]);
-  down(500, 200);
+  down(540, 200);
   move(759, 200);
   expect(reached()).toEqual([1]);
   move(760, 200);
@@ -132,9 +132,60 @@ test('the next dot is reached when the line touches its drawn edge, and starts a
   wait(JOIN_MS);
   expect(reached()).toEqual([1, 2]);
   expect(inVain()).toBe(0);
-  down(800, 231);
+  down(800, 241);
   move(800, 500);
   expect(reached()).toEqual([1, 2]);
+});
+
+const LIFTS = [40, 38, 34, 31, 29, 25, 15]; // units before the centre of dot 2
+test.each(
+  [FINGER, PEN].flatMap((type) =>
+    [100, 400].flatMap((pause) => LIFTS.map((before) => [before, pause, type] as const)),
+  ),
+)('lifted %i before a dot, again after %i ms (pointer %i): the line goes on', (...at) => {
+  const [before, pause, type] = at;
+  pointerType = type;
+  down(500, 200);
+  for (let x = 504; x < 800 - before; x += 4) move(x, 200);
+  move(800 - before, 200);
+  up();
+  expect(reached()).toEqual([1, 2]);
+  wait(pause);
+  down(800 - before, 200);
+  for (let step = 1; step <= 75; step++) move(800 - before + (before * step) / 75, 200 + 4 * step);
+  expect(reached()).toEqual([1, 2, 3]);
+  expect(inVain()).toBe(0);
+});
+
+test('within the join time a line goes on from its end, also a little beside the dot', () => {
+  down(500, 200);
+  move(760, 200);
+  up();
+  wait(100);
+  down(752, 206); // 48 from dot 2
+  expect(onLost).not.toHaveBeenCalled();
+  move(800, 500);
+  expect(reached()).toEqual([2, 3]);
+});
+
+test('a short piece that is drawn on to a dot reaches it, a tap there does not', () => {
+  const lineThen = (end: number) => {
+    down(500, 200);
+    move(755, 200);
+    up();
+    wait(100);
+    down(780, 200);
+    move(end, 200);
+    up();
+    wait(JOIN_MS);
+  };
+  lineThen(783); // slipped; this line has reached dot 1
+  lineThen(783);
+  expect(reached()).toEqual([1]);
+  expect(inVain()).toBe(1);
+  lineThen(790);
+  expect(reached()).toEqual([1, 2]);
+  expect(inVain()).toBe(1);
 });
 
 test('a finger that rests on a dot or is lifted there reaches nothing', () => {

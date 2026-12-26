@@ -1,14 +1,16 @@
 import { voiceLines } from '../../content/voice-lines';
-import { follow, NEAR, NO_WAY, pickDots, startsRight } from '../engine/dots';
-import { TOUCH } from './DotsCanvas';
+import { MIN_REACH } from '../canvas/ink';
+import { follow, NO_WAY, pickDots, startsRight } from '../engine/dots';
+import { INK_UNIT, TOUCH } from './DotsCanvas';
 import { PICTURES } from './pictures';
 
-// Only TOUCH is used of the canvas.
+// Only the sizes are used of the canvas.
 jest.mock('@shopify/react-native-skia', () => ({}));
 jest.mock('react-native-reanimated', () => ({}));
 jest.mock('react-native-gesture-handler', () => ({}));
 jest.mock('react-native-worklets', () => ({}));
 
+const STEP = MIN_REACH * INK_UNIT;
 const COUNTS = [5, 6, 7, 8, 9, 10];
 const ALL = PICTURES.flatMap(({ id, points }) =>
   COUNTS.map((count) => ({ id, count, dots: pickDots(points, count) })),
@@ -42,14 +44,14 @@ test.each(ALL)('$id with $count dots: they are on the paper and never touch', ({
     expect(y).toBeGreaterThanOrEqual(130 + 35);
     expect(y).toBeLessThanOrEqual(710 - 35);
     for (const other of dots.slice(i + 1)) {
-      expect(Math.hypot(x - other.x, y - other.y)).toBeGreaterThan(2 * NEAR + 10);
+      expect(Math.hypot(x - other.x, y - other.y)).toBeGreaterThanOrEqual(75);
     }
   }
 });
 
 test.each(ALL)('$id with $count dots: one line through all of them is right', ({ dots }) => {
-  expect(startsRight(dots, NO_WAY, dots[0], NEAR)).toBe(true);
-  const { way } = follow(dots, NO_WAY, dots, NEAR, TOUCH);
+  expect(startsRight(dots, NO_WAY, dots[0], TOUCH)).toBe(true);
+  const { way } = follow(dots, NO_WAY, dots, TOUCH, STEP);
   expect(way.reached).toBe(dots.length);
   expect(way.lines).toHaveLength(dots.length - 1);
 });
@@ -62,17 +64,31 @@ test.each(ALL)('$id with $count dots: at one dot a line never reaches the next',
       x: dot.x + ((next.x - dot.x) * part) / length,
       y: dot.y + ((next.y - dot.y) * part) / length,
     });
-    // Where a line may start, up to the edge of that place.
+    const fromAside = (part: number) => ({
+      x: towards(part).x - ((next.y - dot.y) * 200) / length,
+      y: towards(part).y + ((next.x - dot.x) * 200) / length,
+    });
+    // A line that starts anywhere at this dot, up to the edge, must first be drawn on.
     const way = { reached: i + 1, lines: [] };
-    expect(follow(dots, way, [dot, towards(NEAR)], NEAR, TOUCH).way).toBe(way);
+    for (let part = 0; part < TOUCH; part += 0.5) {
+      const start = towards(part);
+      expect(startsRight(dots, way, start, TOUCH)).toBe(true);
+      expect(startsRight(dots, { ...way, reached: i + 2 }, start, TOUCH)).toBe(
+        i + 2 < dots.length && length - part <= TOUCH, // the next one, once it is reached
+      );
+      const stays = follow(dots, way, [start, towards(part - 20), towards(part + 5)], TOUCH, STEP);
+      expect(stays.way).toBe(way);
+      const goesOn = follow(dots, way, [start, towards(length - 20)], TOUCH, STEP);
+      expect(goesOn.way.reached).toBe(i + 2);
+    }
     // The point that reaches this dot, wherever it is, does not reach the next one too.
     for (let part = 0; part < TOUCH; part += 0.5) {
       const { way: after } = follow(
         dots,
         { reached: i, lines: [] },
-        [towards(part), towards(part)],
-        NEAR,
+        [fromAside(part), towards(part)],
         TOUCH,
+        STEP,
       );
       expect(after.reached).toBe(i + 1);
     }

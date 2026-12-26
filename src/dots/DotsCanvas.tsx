@@ -26,16 +26,18 @@ import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import {
   cancel,
   drag,
+  draws,
   drop,
   EMPTY_INK,
   finish,
   hover,
   JOIN_MS,
   lift,
+  MIN_REACH,
   moved,
   press,
 } from '../canvas/ink';
-import { follow, NEAR, NO_WAY, startsRight, type Way } from '../engine/dots';
+import { follow, NO_WAY, startsRight, type Way } from '../engine/dots';
 import type { Point } from '../types';
 import { NEXT_EDGE } from './Dot';
 
@@ -43,7 +45,10 @@ import { NEXT_EDGE } from './Dot';
 export const INK_UNIT = 4.4;
 export const LINE = { color: '#1F8A6D', width: 16 };
 
-/** How close to the next dot a line reaches it: what looks like touching counts. */
+/**
+ * How close to a dot a line reaches it, and how close to the dot reached last a line may start. What
+ * looks like touching the next dot counts.
+ */
 export const TOUCH = NEXT_EDGE + LINE.width / 2;
 
 const toInk = ({ x, y }: Point): Point => {
@@ -112,7 +117,7 @@ export function DotsCanvas({ dots, reached, takesInk, onReach, onLost, finished 
   }, [dots, isFinished, targets, way]);
 
   const drawConfig = useMemo((): ManualGestureConfig => {
-    const near = NEAR / INK_UNIT;
+    const near = TOUCH / INK_UNIT;
     const waitForJoin = () => {
       'worklet';
       clearTimeout(joinTimer.get());
@@ -135,7 +140,8 @@ export function DotsCanvas({ dots, reached, takesInk, onReach, onLost, finished 
       }
       const point = toInk(touch);
       // Only a line is joined. A tap is not, or the space between two taps could reach a dot.
-      const tapped = before.pointer === null && !moved(before.line);
+      // The short end of a line that has just reached a dot is no tap.
+      const tapped = before.pointer === null && stage.get() !== 'over' && !moved(before.line);
       const open = tapped ? { ...before, line: [] } : before;
       const { ink: next, finished } = press(open, touch.id, pen, point, now);
       if (next === open) return;
@@ -173,8 +179,8 @@ export function DotsCanvas({ dots, reached, takesInk, onReach, onLost, finished 
           if (next === ink.get()) continue;
           ink.set(next);
           // A resting hand or a tap reaches nothing, also when it is joined to a line.
-          if (!moved(next.line.slice(next.joined))) continue;
-          const after = follow(targets.get(), way.get(), next.line, near, TOUCH / INK_UNIT);
+          if (!draws(next)) continue;
+          const after = follow(targets.get(), way.get(), next.line, near, MIN_REACH);
           if (after.way === way.get()) {
             if (stage.get() === 'new') stage.set('drawn');
             continue;
