@@ -24,6 +24,7 @@ import {
 import { Drawn } from '../reward/RewardDrawings';
 import { finishGame } from '../storage/currentProgress';
 import type { Point } from '../types';
+import { AgainButton } from '../ui/AgainButton';
 import { HOUSE, Icon } from '../ui/Icon';
 import { NextButton } from '../ui/NextButton';
 import { StillCanvas } from '../ui/StillCanvas';
@@ -150,14 +151,7 @@ export function MachineScreen({ onLeave }: { onLeave: () => void }) {
       </Pressable>
       {stage === 'landed' && allSaid && (
         <View style={styles.after}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Još jednom"
-            onPress={() => setMachine(emptyMachine())}
-            style={styles.again}
-          >
-            <Icon paths={AGAIN} size={44} color="#12304A" />
-          </Pressable>
+          <AgainButton onPress={() => setMachine(emptyMachine())} />
           <NextButton onPress={leave} />
         </View>
       )}
@@ -200,8 +194,6 @@ function StartButton({ waiting, onPress }: { waiting: boolean; onPress: () => vo
 
 const BUTTON = { x: 244, y: 320, width: 272, height: 100 }; // the viewBox of gumb.svg
 
-const AGAIN = ['M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8', 'M21 3v5h-5'];
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#BFE4F2' },
   home: {
@@ -228,12 +220,4 @@ const styles = StyleSheet.create({
   start: { position: 'absolute', left: MACHINE.x + BUTTON.x, top: MACHINE.y + BUTTON.y },
   startPicture: { width: BUTTON.width, height: BUTTON.height },
   after: { position: 'absolute', right: 32, top: 28, flexDirection: 'row', gap: 20 },
-  again: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-  },
 });
