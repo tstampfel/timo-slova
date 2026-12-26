@@ -176,30 +176,36 @@ describe('two fingers with a picked piece', () => {
   });
 });
 
-describe('a hand that has rested for long, with a picked piece', () => {
+describe('a finger that is down for long, with a picked piece', () => {
   const picked = { ...EMPTY_TABLE, picked: 4 };
-  const RESTED = 701; // ms
 
-  test('is no tap when it is lifted, a slow tap is one', () => {
-    for (const place of [places[4], places[7]]) {
-      const table = press(picked, on, 1, place, 1000);
-      expect(lift(table, on, 1, 1000 + RESTED)).toEqual({ table: picked });
-      expect(lift(table, on, 1, 1700).let).toBeDefined();
-    }
+  test.each([200, 2000, 5000])('alone on the board it is a tap, after %i ms too', (ms) => {
+    const on4 = press(picked, on, 1, places[4], 1000);
+    expect(lift(on4, on, 1, 1000 + ms).let).toEqual({ piece: 4, how: 'in' });
+    const on7 = press(picked, on, 1, places[7], 1000);
+    expect(lift(on7, on, 1, 1000 + ms).let).toEqual({ piece: 4, how: 'miss', to: 7 });
   });
 
-  test('is no tap after another tap either', () => {
+  test.each([4, 7])('it rests on place %i while another one taps a wrong place', (place) => {
+    const resting = press(picked, on, 1, places[place], 0);
+    const tapped = lift(press(resting, on, 2, places[8], 1800), on, 2, 1900);
+    expect(tapped.let).toEqual({ piece: 4, how: 'miss', to: 8 });
+    // Also when the piece was picked again in the meantime.
+    const again = { ...tapped.table, picked: 4 };
+    expect(lift(again, on, 1, 2000)).toEqual({ table: picked });
+  });
+
+  test.each([4, 7])('it rests on place %i while another one taps beside the board', (place) => {
+    const resting = press(picked, on, 1, places[place], 0);
+    const { table } = lift(press(resting, on, 2, { x: 200, y: 700 }, 1800), on, 2, 1900);
+    expect(table.picked).toBe(4);
+    expect(lift(table, on, 1, 2000)).toEqual({ table: picked });
+  });
+
+  test('beside a resting hand a long press is still a tap', () => {
     const resting = press(picked, on, 1, places[7], 0);
-    const beside = press(resting, on, 2, { x: 200, y: 700 }, 2000);
-    const { table } = lift(beside, on, 2, 2100);
-    expect(lift(table, on, 1, 2200)).toEqual({ table: picked });
-  });
-
-  test('on the right place does not answer for a tap on a wrong one', () => {
-    const resting = press(picked, on, 1, places[4], 0);
-    const tapped = lift(press(resting, on, 2, places[7], 2000), on, 2, 2100);
-    expect(tapped.let).toEqual({ piece: 4, how: 'miss', to: 7 });
-    expect(lift(tapped.table, on, 1, 2200).let).toBeUndefined();
+    const pressed = press(resting, on, 2, places[4], 2000);
+    expect(lift(pressed, on, 2, 5000).let).toEqual({ piece: 4, how: 'in' });
   });
 
   test('does not block a tap on the right place', () => {

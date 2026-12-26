@@ -8,7 +8,7 @@ import { LOOSE, PICKED, PICTURE_WIDTH, SCREEN, toPicture } from './layout';
 const DRAG_FROM = 20; // px from where the finger landed; before that it is a tap
 const SNAP = 0.25; // of the width of a piece
 const NEAR = 22; // px beside a loose piece that still take it
-const RESTED_MS = 700; // a finger that is down for longer is a resting hand, and no tap
+const RESTED_MS = 700; // down for longer, and another finger came later: a resting hand, no tap
 const EDGE = 40; // px that the middle of a piece keeps from the edge of the screen
 
 type Finger = {
@@ -17,6 +17,7 @@ type Finger = {
   at: Point;
   dragging: boolean; // stays true
   since: number; // when it landed, in ms
+  last: boolean; // no other finger landed after it
 };
 type Touch = Finger & { piece: number };
 
@@ -83,8 +84,11 @@ export function press(table: Table, on: On, id: number, at: Point, now = 0): Tab
   'worklet';
   if (table.touch) return table;
   const piece = pieceAt(table, on, at);
-  const finger = { id, from: at, at, dragging: false, since: now };
-  if (piece === null) return { ...table, taps: [...table.taps, finger] };
+  const finger = { id, from: at, at, dragging: false, since: now, last: true };
+  if (piece === null) {
+    const earlier = table.taps.map((tap) => ({ ...tap, last: false }));
+    return { ...table, taps: [...earlier, finger] };
+  }
   const straight = table.straight.includes(piece) ? table.straight : [...table.straight, piece];
   return { ...table, touch: { ...finger, piece }, taps: [], picked: null, straight };
 }
@@ -113,10 +117,15 @@ export function heldAt({ piece, from, at }: Touch, homes: Point[]): Point {
   };
 }
 
-/** The place of the board that a finger taps, if it does not slide and has not rested for long. */
-function placeUnder({ at, dragging, since }: Finger, cut: Cut, now: number): number | undefined {
+/**
+ * The place of the board that a finger taps, if it does not slide. Small children press long, so a
+ * long press is a tap too, unless another finger landed after it: then it is a resting hand.
+ */
+function placeUnder(finger: Finger, cut: Cut, now: number): number | undefined {
   'worklet';
-  return dragging || now - since > RESTED_MS ? undefined : placeAt(cut, toPicture(at));
+  const { at, dragging, since, last } = finger;
+  const rests = !last && now - since > RESTED_MS;
+  return dragging || rests ? undefined : placeAt(cut, toPicture(at));
 }
 
 export function lift(table: Table, { cut, homes, places }: On, id: number, now = 0): After {

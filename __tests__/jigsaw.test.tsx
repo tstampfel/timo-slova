@@ -490,6 +490,15 @@ test('a second finger takes no second piece, and lifting it lets nothing go', as
   expect(pieceAt(0)).toEqual(near(placeOf(0)));
 });
 
+test('a long press on the place of a picked piece puts it there', async () => {
+  await openGame(['I', 'T', 'A']);
+  await tap(pieceAt(1));
+  await down(placeOf(1));
+  await wait(2000);
+  await up();
+  expect(pieceAt(1)).toEqual(near(placeOf(1)));
+});
+
 test('a hand that rests on the right place does not take the answer of a tap on a wrong one', async () => {
   await openGame(['I', 'T', 'A']);
   await tap(pieceAt(1));
