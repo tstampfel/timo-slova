@@ -3,6 +3,8 @@ import type { ComponentType } from 'react';
 
 import { letters } from '../../content/letters';
 import { words } from '../../content/words';
+import { HouseOfDots } from '../dots/HouseOfDots';
+import { connectDotsOpen } from '../engine/dots';
 import { gameToOffer, offerDue } from '../engine/gameOffer';
 import { howManyOpen } from '../engine/howMany';
 import { listenWriteOpen } from '../engine/listenWrite';
@@ -56,6 +58,13 @@ export const GAMES: Record<Section, Game[]> = {
       href: '/which-missing',
       Picture: RowWithGap,
       isOpen: whichMissingOpen,
+    },
+    {
+      id: 'connect-dots',
+      name: 'Spoji točke',
+      href: '/connect-dots',
+      Picture: HouseOfDots,
+      isOpen: connectDotsOpen,
     },
   ],
 };
