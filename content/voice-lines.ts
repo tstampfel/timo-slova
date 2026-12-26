@@ -375,6 +375,9 @@ export const voiceLines: Record<string, VoiceLine> = {
   // The game "Slušaj i napiši!". The sound of the letter follows.
   'listen-write': { text: 'Slušaj i napiši!' },
 
+  // The game "Ulovi slovo!". The sound of the letter follows; it is only heard, never shown.
+  'catch-letter': { text: 'Koje slovo čuješ?' },
+
   // Timo's machine
   'machine-start': { text: 'Stavi deset kotačića!' },
   'machine-button': { text: 'Pritisni gumb!' },
