@@ -118,7 +118,7 @@ The child builds one robot friend in each world. Every finished letter of the wo
 - All games are in one list, `src/games/games.ts`: a new game is one entry there, with its name, picture, route and the rule when it opens.
 - A game that was not played to the end yet has a star, and its card pops in. "Moje riječi" is an album: its star goes away once it was opened.
 - 6 cards on a page, with the arrows of "Moje riječi".
-- After the last round of a game there is "Dalje" and the round arrow "Još jednom", white on dark blue, which starts a new game. "Dalje" and the house lead to the page, and the house there to the map.
+- After the last round of a game there is "Dalje" and the round arrow "Još jednom", white on dark blue, which starts a new game (in "Most za Timu" only the arrow). "Dalje" and the house lead to the page, and the house there to the map.
 - "Idemo se igrati!": after 8 seconds on the map without a tap Timo offers one game, once in a visit, and the button bounces. Then he says nothing more in that visit. His speech bubble goes away, and the card of the offer pops in once and stays until the child taps it or leaves the map. It opens the game itself. While another world is shown he makes no offer. It is due when a game is open and at least 2 more letters (or numbers) are finished than at the last offer, saved in `Progress.lastOffer`. It counts as made when it is spoken.
 - He offers the first game that was not played yet; when all were played, they take turns. The same game never comes twice in a row while another one is open. The album is never offered.
 
@@ -152,6 +152,19 @@ The child builds one robot friend in each world. Every finished letter of the wo
 - A right one pops with the small confetti. After the second one: "Bravo!", and the next round comes by itself. The confetti plays to its end over the change of round. After the third round: the round arrow "Još jednom" and the house, also after the background.
 - A wrong one wobbles and says its own sound, then the asked one comes once more. After the 2nd wrong tap in a round the right balloons glow until the round ends.
 - Only that it was played is saved. A wrong tap makes no letter hard. With reduced motion the balloons stand still.
+
+### Most za Timu
+
+- One screen for both sections, `/bridge/letters` and `/bridge/numbers`, each with its own ID for the star and the offer. Open when 5 letters, or 5 numbers without the 10, are finished. 10 is left out: it needs two digits on the card.
+- The list: all finished ones, hard ones first, then the ones seen longest ago. A visit starts with the first five. "Još jednom" goes on with the next five, and the list goes round: at its end the five are filled up from the front, and the next game goes on after those. Never the same one twice in a game. Nothing of this is saved, so a new visit starts from the front.
+- The five are asked in a mixed order. One that is not hard comes first, if there is one. "Još jednom" never starts with the one that ended the game before; then another one that is not hard comes first, else any other. See `nextBridge` in `src/engine/bridge.ts`.
+- Timo stands on one side of a river, a robot friend on the other: the finished robot of the current world, with the numbers that of the first world.
+- Timo says "Napiši slovo, dobit ćeš dasku!" (or "broj") and the sound. The letter is big on the card until he has asked, and at least 2 s, but never in the bubble. So a consonant without a recording can be asked too.
+- The child may write while the letter is there: it goes away at the first touch, and that line counts. A resting hand is not a touch.
+- The speaker says the sound again and shows the letter for 2 s, as often as the child likes. It is no miss. Lines already written stay, and the letter is light behind them. It does nothing while Timo speaks or the child draws.
+- The writing and the help are those of Writing alone. Each letter, also one drawn together, flies from the card as a plank into the bridge. After "Bravo!" the next one comes by itself, without "Dalje".
+- After the fifth plank the card is hidden, but stays mounted. Timo walks over; each plank lights up and sounds when he is on it, in the order of writing. A missing sound is a pause of 0.6 s. Then the high-five, "Bravo!" and only "Još jednom"; the house leads to the page "Igre".
+- After the background he goes on from the plank he was on. With reduced motion he is at each place at once. See `src/bridge/useCrossing.ts`.
 
 ## Letter order
 
@@ -235,12 +248,13 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, machine, listen-write, catch-letter, adding
+app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, machine, listen-write, catch-letter, adding, bridge
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
 src/games/      the list of the games and the page Igre
 src/adding/     Stroj za zbrajanje
+src/bridge/     the game Most za Timu
 src/machine/    Timo's machine, the game after 10
 src/catch/      the game "Ulovi slovo!"
 src/timo/       robot drawing and moods
@@ -321,7 +335,7 @@ export type Progress = {
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
-  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', and 'words' once opened
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'bridge-letters', 'bridge-numbers', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
   robotParts?: string[];              // letters whose part is on its robot; the part of any other finished letter waits
   robotsAwake?: string[];             // names of the worlds whose robot is awake
@@ -352,7 +366,7 @@ Without the dot, in Sam, the magic words and the games, the result should look l
 **Place and size**
 
 - The first line is moved and scaled back to the model, box to box, and then checked by the rules above. It is moved by the middle of the box. The size is the longer side of the drawn box / the longer side of the model box, and must be 0.6 to 1.4.
-- It may be anywhere, if the whole letter is on the card there: the line as the child drew it, and the model for the strokes that are still missing. The letter may stick out by up to 10 units on each side. The limits come from the real card of the screen (`cardBox`): it goes from -42 to 142 in a lesson and a word, from -66 to 166 below one row of cogs or numbers, and from -88 to 188 below two rows of cogs, and from -75 to 175 on the adding machine.
+- It may be anywhere, if the whole letter is on the card there: the line as the child drew it, and the model for the strokes that are still missing. The letter may stick out by up to 10 units on each side. The limits come from the real card of the screen (`cardBox`): it goes from -42 to 142 in a lesson, a word and "Most za Timu", from -66 to 166 below one row of cogs or numbers, from -88 to 188 below two rows of cogs, and from -75 to 175 on the adding machine.
 - A good line where the letter does not fit is not a miss: the line goes away, Timo says "Skoro! Probaj još jednom.", and nothing is counted. From the second one in a row on it counts as a miss, so the dot comes in the end. A good line or another miss ends the row.
 - The 0 of a 10 stands to the right of the finished 1. Its ink may touch the ink of the 1; only its centre line must not reach the centre line of the 1. If it does, it is like a letter that does not fit on the card.
 - A box that is too thin is a miss: at the size of the model, its shorter side is less than half of the model's and more than the tolerance too small. So an L needs about half of its foot.

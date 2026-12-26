@@ -428,6 +428,10 @@ export const voiceLines: Record<string, VoiceLine> = {
   'part-head': { text: 'Dodirni glavu!' },
   'part-antenna': { text: 'Dodirni antenu!' },
 
+  // The game "Most za Timu". The sound of the letter or the number follows.
+  'bridge-letter': { text: 'Napiši slovo, dobit ćeš dasku!' },
+  'bridge-number': { text: 'Napiši broj, dobit ćeš dasku!' },
+
   // Timo's machine
   'machine-start': { text: 'Stavi deset kotačića!' },
   'machine-button': { text: 'Pritisni gumb!' },
