@@ -36,8 +36,12 @@ function parseProgress(text: string): Progress | undefined {
     // Progress saved before there were words has no list of them.
     const full = isRecord(data) ? { words: [], ...data } : data;
     if (!isProgress(full)) return undefined;
-    const { lastOffer, ...rest } = full;
-    return lastOffer === undefined ? rest : { ...rest, lastOffer: goodOffers(lastOffer) };
+    const { lastOffer, addingRight, ...rest } = full;
+    return {
+      ...rest,
+      ...(lastOffer !== undefined && { lastOffer: goodOffers(lastOffer) }),
+      ...(isCount(addingRight) && { addingRight }), // a broken one starts again and costs nothing else
+    };
   } catch {
     return undefined;
   }
@@ -80,6 +84,10 @@ function goodOffers(data: unknown): Progress['lastOffer'] {
 
 function isOffer(data: unknown): data is Offer {
   return isRecord(data) && typeof data.at === 'number' && typeof data.game === 'string';
+}
+
+function isCount(data: unknown): data is number {
+  return typeof data === 'number' && Number.isInteger(data) && data >= 0;
 }
 
 function isRecord(data: unknown): data is Record<string, unknown> {

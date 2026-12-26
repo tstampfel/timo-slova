@@ -143,6 +143,9 @@ const HOW_MANY = 'Koliko ih je?';
 const WHICH_MISSING = 'Koji nedostaje?';
 const CATCH = 'Ulovi slovo!';
 const LISTEN = 'Slušaj i napiši';
+/** The number games that were played: all but these. */
+const allBut = (...ids: string[]) =>
+  GAMES.numbers.map(({ id }) => id).filter((id) => !ids.includes(id));
 const offers = () =>
   jest.mocked(sayAll).mock.calls.filter(([[line]]) => line === 'offer-game').length;
 
@@ -166,7 +169,7 @@ afterEach(async () => {
 
 describe('the page', () => {
   test('a game that was not played yet has a star, until it was played once', async () => {
-    await open('/numbers', { numbers: TO_ZERO, games: ['which-missing'] });
+    await open('/numbers', { numbers: TO_ZERO, games: allBut('how-many') });
     await press('Igre');
     expect(find(HOW_MANY)).toHaveLength(1);
     expect(find(WHICH_MISSING)).toHaveLength(1);
@@ -199,9 +202,9 @@ describe('the page', () => {
   });
 
   test('with more than six games there are arrows', async () => {
-    const [game] = GAMES.numbers;
-    const more = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ ...game, id, name: id }));
-    GAMES.numbers.push(...more); // eight
+    const real = GAMES.numbers.splice(0);
+    const eight = ['1', '2', 'a', 'b', 'c', 'd', 'e', 'f'];
+    GAMES.numbers.push(...eight.map((id) => ({ ...real[0], id, name: id })));
     await open('/numbers', { numbers: TO_ZERO });
     await press('Igre');
     expect(find('Prethodna stranica')).toHaveLength(0);
@@ -213,7 +216,7 @@ describe('the page', () => {
     expect(find('f')).toHaveLength(1);
     await press('Prethodna stranica');
     expect(find('d')).toHaveLength(1);
-    GAMES.numbers.splice(-more.length);
+    GAMES.numbers.splice(0, eight.length, ...real);
   });
 
   test('a double tap opens a game once, and a tap just after the page has opened does nothing', async () => {
@@ -345,7 +348,8 @@ describe('the offer', () => {
   });
 
   test('a game that was offered and not played gives way to another one', async () => {
-    const saved = { numbers: TO_ZERO, games: ['which-missing'] };
+    const played = allBut('how-many', 'which-missing');
+    const saved = { numbers: TO_ZERO, games: played };
     await open('/numbers', { ...saved, lastOffer: { numbers: LAST } });
     await wait(8000);
     expect(find(`${OFFER} ${WHICH_MISSING}`)).toHaveLength(1);

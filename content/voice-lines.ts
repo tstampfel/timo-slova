@@ -413,6 +413,11 @@ export const voiceLines: Record<string, VoiceLine> = {
   // The game "Slušaj i napiši!". The sound of the letter follows.
   'listen-write': { text: 'Slušaj i napiši!' },
 
+  // The game "Stroj za zbrajanje". Its sums are added below.
+  'sum-tap': { text: 'Dodirni brojeve!' },
+  'sum-how-many': { text: 'Koliko je to?' },
+  'sum-next-digit': { text: 'Još jedna brojka!' },
+
   // The game "Ulovi slovo!". The sound of the letter follows; it is only heard, never shown.
   'catch-letter': { text: 'Koje slovo čuješ?' },
 
@@ -429,3 +434,35 @@ export const voiceLines: Record<string, VoiceLine> = {
   'machine-fly': { text: 'Polijećemo!' },
   'machine-landed': { text: 'Juhu! Bravo!' },
 };
+
+/** The ID of a sum. The word keeps 1 + 11 and 11 + 1 apart: Android drops every '-' from the names. */
+export const sumLine = (first: number, second: number) => `sum-${first}-plus-${second}`;
+
+/**
+ * The start and the answer for every sum of the game "Stroj za zbrajanje", with full sentences as
+ * above. `words` are the words of the numbers from 0 on. The same words fit both sentences: "jedan" is
+ * right for one cog and for the number 1.
+ */
+export function sumLines(words: string[]): Record<string, VoiceLine> {
+  const lines: Record<string, VoiceLine> = {};
+  for (let first = 1; first < words.length; first++) {
+    for (let second = 1; first + second < words.length; second++) {
+      const start = words[first][0].toUpperCase() + words[first].slice(1);
+      lines[`${sumLine(first, second)}-ask`] = {
+        text: `${first} i još ${second}. Dodirni brojeve!`,
+        spoken: `${start} i još ${words[second]}. Dodirni brojeve!`,
+      };
+      lines[sumLine(first, second)] = {
+        text: `${start} plus ${words[second]} je ${words[first + second]}!`,
+      };
+    }
+  }
+  return lines;
+}
+
+// From the numbers that have a word, so new numbers bring their sums.
+const numberWords: string[] = [];
+while (voiceLines[`number-${numberWords.length}`]) {
+  numberWords.push(voiceLines[`number-${numberWords.length}`].text);
+}
+Object.assign(voiceLines, sumLines(numberWords));

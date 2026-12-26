@@ -197,6 +197,19 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 - After any miss Timo reads the row up to the gap and stops. Then comes the help of Writing alone.
 - The rest is as in "Koliko ih je?": the time for each number and what is saved. Neither game has confetti.
 
+### Stroj za zbrajanje
+
+- Open when 1-5 are done. Four sums in a game, never the same one twice; 2 + 3 and 3 + 2 never come in one game, but both orders come over time. No 0, and the numbers and the result are always finished ones. The rules are in `src/engine/adding.ts`.
+- "3 i još 2. Dodirni brojeve!" When a funnel is not tapped yet and nothing happens for 8 seconds, Timo says "Dodirni brojeve!" once more, at most once for each sum. The 8 seconds begin when he has finished talking or counting, and again after a tap. A tap anywhere on a funnel or its cogs drops its cogs one by one, and Timo counts. The other funnel counts on. Either may be first, and a tap while cogs fall is remembered. Until the last cog is counted the writing card is closed. Only then he asks "Koliko je to?".
+- The bubble does not show the numbers that Timo counts, so it never shows the result.
+- The child writes the result: see Writing alone. A result with two digits is written digit by digit on the same card, and the first one moves to the left, as in the lesson of 10. Right: "Tri plus dva je pet!", the machine rattles and gives out that many cogs.
+- After any miss the cogs show in a row and Timo counts them. Then comes the help of Writing alone.
+- The steps: results up to 5, up to 10, up to 20. 6 right sums of a step open the next one, over all games together. Above 10 the first 6 are all 10 + something. A step never closes again, and without the finished numbers for it the game goes on with the easier sums.
+- In the first step all four sums count. Later a game begins with an easier one from the step before, and the other three are new. If there are fewer than three new ones, because few numbers are finished, sums from the step before fill up. Only the new ones count for the next step.
+- A sum is right with at most one miss on each line. From the second miss on, the dot shows the answer: then the sum is done, but does not count.
+- Saved are that it was played and `Progress.addingRight`, the right sums: 6 for each step that is over. A broken one starts again from 0.
+- The sentences for all sums are made in `content/voice-lines.ts` from the words of the numbers, so new numbers bring their own.
+
 ### Timo's machine
 
 Ten cogs start Timo's rocket. Its card is on the numbers map as soon as 10 is done, and stays. Only that it was played is saved.
@@ -222,11 +235,12 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, machine, listen-write, catch-letter
+app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, machine, listen-write, catch-letter, adding
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
 src/games/      the list of the games and the page Igre
+src/adding/     Stroj za zbrajanje
 src/machine/    Timo's machine, the game after 10
 src/catch/      the game "Ulovi slovo!"
 src/timo/       robot drawing and moods
@@ -307,10 +321,11 @@ export type Progress = {
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
-  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', and 'words' once opened
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
   robotParts?: string[];              // letters whose part is on its robot; the part of any other finished letter waits
   robotsAwake?: string[];             // names of the worlds whose robot is awake
+  addingRight?: number;               // right sums that counted for the steps of 'adding'
   hand: 'left' | 'right';
 };
 ```
@@ -337,7 +352,7 @@ Without the dot, in Sam, the magic words and the games, the result should look l
 **Place and size**
 
 - The first line is moved and scaled back to the model, box to box, and then checked by the rules above. It is moved by the middle of the box. The size is the longer side of the drawn box / the longer side of the model box, and must be 0.6 to 1.4.
-- It may be anywhere, if the whole letter is on the card there: the line as the child drew it, and the model for the strokes that are still missing. The letter may stick out by up to 10 units on each side. The limits come from the real card of the screen (`cardBox`): it goes from -42 to 142 in a lesson and a word, from -66 to 166 below one row of cogs or numbers, and from -88 to 188 below two rows of cogs.
+- It may be anywhere, if the whole letter is on the card there: the line as the child drew it, and the model for the strokes that are still missing. The letter may stick out by up to 10 units on each side. The limits come from the real card of the screen (`cardBox`): it goes from -42 to 142 in a lesson and a word, from -66 to 166 below one row of cogs or numbers, and from -88 to 188 below two rows of cogs, and from -75 to 175 on the adding machine.
 - A good line where the letter does not fit is not a miss: the line goes away, Timo says "Skoro! Probaj još jednom.", and nothing is counted. From the second one in a row on it counts as a miss, so the dot comes in the end. A good line or another miss ends the row.
 - The 0 of a 10 stands to the right of the finished 1. Its ink may touch the ink of the 1; only its centre line must not reach the centre line of the 1. If it does, it is like a letter that does not fit on the card.
 - A box that is too thin is a miss: at the size of the model, its shorter side is less than half of the model's and more than the tolerance too small. So an L needs about half of its foot.

@@ -26,16 +26,22 @@ export function sideBySide(glyphs: Glyph[]): number[] {
 
 /**
  * Brings a finished digit to its normal height and size, but to the left, to stand beside the next one.
- * A slanted 1 can still be too wide for the card there: then it is made smaller as a whole.
+ * A slanted 1 can still be too wide for the card there: then it is made smaller as a whole. `cardLeft`
+ * is for a card with another width.
  */
-export function leftOf(next: Glyph, { strokes }: Glyph, ink: Point[][]): Point[][] {
+export function leftOf(
+  next: Glyph,
+  { strokes }: Glyph,
+  ink: Point[][],
+  cardLeft = CARD_LEFT,
+): Point[][] {
   const edge = Math.min(
     ...next.strokes.flatMap(({ path }) => pathToPoints(path).map(({ x }) => x)),
   );
   const home = bringHome(ink, strokes);
   const { left, right, top, bottom } = boxOf(home.flat());
   const middle = (top + bottom) / 2;
-  const scale = Math.min(1, (edge - GAP - CARD_LEFT) / (right - left));
+  const scale = Math.min(1, (edge - GAP - cardLeft) / (right - left));
   return home.map((line) =>
     line.map(({ x, y }) => ({
       x: edge - GAP + (x - right) * scale,

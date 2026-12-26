@@ -1,3 +1,4 @@
+import { afterRightSum, type Sum } from '../engine/adding';
 import type { Offer, Progress } from '../types';
 import { freshProgress, loadProgress, saveProgress } from './progress';
 
@@ -46,6 +47,13 @@ export function finishGame(id: string) {
   return change((progress) => {
     progress.games ??= [];
     if (!progress.games.includes(id)) progress.games.push(id);
+  });
+}
+
+/** Remembers a right sum of "Stroj za zbrajanje", also when it cannot be saved. Never rejects. */
+export function finishSum(sum: Sum) {
+  return change((progress) => {
+    progress.addingRight = afterRightSum(progress.addingRight ?? 0, sum);
   });
 }
 
