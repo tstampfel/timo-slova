@@ -6,6 +6,7 @@ import LettersScreen from '../app/letters';
 import NumbersScreen from '../app/numbers';
 import { LETTER_ORDER } from '../src/engine/session';
 import { POP_PEAK, PULSE_PEAK, ROAD_PARTS, TIMO_SPOTS } from '../src/map/layout';
+import { WORLDS } from '../src/map/lettersMap';
 import { useInvitation } from '../src/map/useInvitation';
 import { currentProgress } from '../src/storage/currentProgress';
 import type { Progress } from '../src/types';
@@ -131,7 +132,7 @@ async function tap(label: string) {
 const said = () => jest.mocked(sayAll).mock.calls.map(([[id]]) => id);
 const DARK = '#12304A';
 const world = () =>
-  ['Raketa', 'Garaža', 'Šuma'].filter(
+  WORLDS.map(({ name }) => name).filter(
     (name) => StyleSheet.flatten(labelled(`Svijet ${name}`).props.style).backgroundColor === DARK,
   );
 /** The background of the circle of a letter. */
@@ -426,6 +427,24 @@ test('a visit that is over is not spoken for, also when the progress comes late'
   await wait(60_000);
   expect(said()).toHaveLength(3);
 });
+
+test.each(WORLDS.map(({ name, letters }) => [name, letters] as const))(
+  'in %s the road is filled up to each next letter, and to the last one when it is finished',
+  async (name, letters) => {
+    await openLetters(LETTER_ORDER.indexOf(letters[0]));
+    for (const [i, letter] of letters.entries()) {
+      expect(road()).toBe(ROAD_PARTS[i]);
+      await show(false);
+      finish(letter);
+      await show();
+      if (i === letters.length - 1) break;
+      await wait(2500); // the whole show
+    }
+    await wait(500); // the last letter turns green, and the map is still in this world
+    expect(world()).toEqual([name]);
+    expect(road()).toBe(ROAD_PARTS[letters.length - 1]);
+  },
+);
 
 test('the road of another world is there at once, and only its own step moves it', async () => {
   await openLetters(4);

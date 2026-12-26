@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import { useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { ROAD } from './layout';
+import { ROAD, ROAD_WIDTH } from './layout';
 
 const FILL_MS = 500; // the step 'path' of useShow
 const road = { path: ROAD, style: 'stroke', strokeCap: 'round' } as const;
@@ -20,7 +20,7 @@ export function Scenery({ world, filled }: Props) {
       <Circle cx={1120} cy={170} r={66} color="#FFE08A" />
       <Path path="M0 420 Q200 300 440 390 T900 350 T1280 400 V800 H0 Z" color="#9BD6BC" />
       <Path path="M0 520 Q300 420 640 500 T1280 470 V800 H0 Z" color="#7CC7A6" />
-      <Path {...road} color="#F6E7B8" strokeWidth={54} />
+      <Path {...road} color="#F6E7B8" strokeWidth={ROAD_WIDTH} />
       {/* The key: another world shows its own length at once. */}
       {filled > 0 && <Filled key={world} part={filled} />}
       {world === 'Raketa' && <Rocket />}

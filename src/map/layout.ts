@@ -14,17 +14,18 @@ export const SPOTS: Point[] = [
 ];
 
 const ROAD_START = 'M150 490';
-/** One curve to each spot, and one to the star of the magic word. */
+/** One curve to each spot, and the way down to the star of the magic word, below the robot card. */
 const CURVES = [
   'C230 510 270 466 330 450',
   'C390 434 425 424 475 424',
   'C525 424 570 450 625 450',
   'C680 450 720 424 775 424',
   'C830 424 865 432 915 440',
-  'C965 448 1095 470 1140 440',
+  'C950 446 960 526 1045 526 C1095 526 1130 535 1172 560',
 ];
 const roadTo = (curves: number) => [ROAD_START, ...CURVES.slice(0, curves)].join(' ');
 export const ROAD = roadTo(CURVES.length);
+export const ROAD_WIDTH = 54;
 
 const lengthTo = (curves: number) => lineLength(pathToPoints(roadTo(curves)));
 /** The part of the road, from 0 to 1, up to each spot. */
