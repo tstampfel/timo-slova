@@ -64,6 +64,7 @@ export type Progress = {
   feedingRight?: number; // rounds of "Nahrani Timu" without a miss, up to 3: see src/engine/feedTimo.ts
   robotParts?: string[]; // letters whose part is on its robot; the part of any other finished letter waits
   robotsAwake?: string[]; // names of the worlds whose robot is awake
+  jigsawsDone?: number; // finished puzzles of 'jigsaw'
   lastDots?: string; // the picture finished last in "Spoji točke"
   hand: 'left' | 'right';
 };

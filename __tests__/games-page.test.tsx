@@ -195,13 +195,13 @@ describe('the page', () => {
   });
 
   test('the album is no longer new once it was opened', async () => {
-    await open('/letters', { glyphs: finished('ITA'), words: ['TATA'] });
+    await open('/letters', { glyphs: finished('ITA'), words: ['TATA'], games: ['jigsaw'] });
     await press('Igre');
     expect(find(NEW)).toHaveLength(1);
     await press('Moje riječi');
     await press('Natrag na igre');
     expect(find(NEW)).toHaveLength(0);
-    expect((await loadProgress()).games).toEqual(['words']);
+    expect((await loadProgress()).games).toEqual(['jigsaw', 'words']);
   });
 
   test('the first six number games fit on one page, in their order, each new one with its star', async () => {
@@ -296,7 +296,9 @@ describe('"Ulovi slovo!"', () => {
 
   test('has a card from the 4th letter on, before "Slušaj i napiši"', async () => {
     await open('/letters', { glyphs: finished('ITA') });
-    expect(find('Igre')).toHaveLength(0);
+    await press('Igre');
+    expect(shown()).toContain('Igre sa slovima');
+    expect(find(CATCH)).toHaveLength(0);
     await act(async () => root.unmount());
     await open('/letters', { glyphs: finished('ITAM') });
     await press('Igre');
@@ -320,7 +322,7 @@ describe('"Ulovi slovo!"', () => {
   });
 
   test('has the star until it was played once, and its house leads to the page', async () => {
-    await open('/letters', { glyphs: finished('ITAM') });
+    await open('/letters', { glyphs: finished('ITAM'), games: ['jigsaw'] });
     await press('Igre');
     await press(CATCH);
     await act(async () => mockCatch.onHome());
@@ -367,6 +369,36 @@ test('"Složi riječ" comes after the older games, from the 2nd finished word on
   await press('Igre');
   expect(find(BUILD)).toHaveLength(1);
   expect(GAMES.letters[5].name).toBe(BUILD);
+});
+
+describe('"Slagalica"', () => {
+  const JIGSAW = 'Slagalica';
+
+  test('has a card from the 3rd letter on, also without recordings', async () => {
+    await open('/letters', { glyphs: finished('IT') });
+    expect(find('Igre')).toHaveLength(0); // no game is open yet
+    await act(async () => root.unmount());
+    await open('/letters', { glyphs: finished('ITA') });
+    await press('Igre');
+    expect(find(JIGSAW)).toHaveLength(1);
+  });
+
+  test('is the last card, on the second page when all games are open', async () => {
+    ['sound-t', 'sound-m'].forEach((sound) => mockRecordings.set(sound, [1]));
+    expect(GAMES.letters.at(-1)!.name).toBe(JIGSAW);
+    await open('/letters', { glyphs: finished('ITAMO'), words: ['TATA', 'MAMA'] });
+    await press('Igre');
+    expect(find(JIGSAW)).toHaveLength(0);
+    await press('Sljedeća stranica');
+    expect(find(JIGSAW)).toHaveLength(1);
+  });
+
+  test('is the first game that Timo offers', async () => {
+    await open('/letters', { glyphs: finished('ITA') });
+    await wait(8000);
+    expect(find(`${OFFER} ${JIGSAW}`)).toHaveLength(1);
+    expect((await loadProgress()).lastOffer).toEqual({ letters: { at: 3, game: 'jigsaw' } });
+  });
 });
 
 describe('the offer', () => {
@@ -466,7 +498,7 @@ describe('the offer', () => {
   });
 
   test('the album is never offered, and letters are counted apart from numbers', async () => {
-    await open('/letters', { glyphs: finished('ITA'), words: ['TATA'] });
+    await open('/letters', { glyphs: finished('IT'), words: ['TATA'] }); // only the album is open
     await wait(60_000);
     expect(offers()).toBe(0);
     await act(async () => root.unmount());

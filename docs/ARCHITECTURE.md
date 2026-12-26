@@ -199,6 +199,19 @@ The child builds one robot friend in each world. Every finished letter of the wo
 - Never the same twice in a row, also when the game is left and opened again. This is kept only while the app is open. It counts when it has come out.
 - Only that it was played is saved, when the third letter is written. A miss makes no letter hard. With reduced motion everything is at its place at once. After the background the door stays open: the second before something comes out starts again, or Timo says again what came out, if he was not finished.
 
+### Slagalica
+
+- The picture of a finished letter, with the letter in it, as a jigsaw. Open with 3 finished letters.
+- Two puzzles in a game: a hard letter first, if there is one, then the one not seen for the longest time. "Još jednom" takes other letters, as long as there are enough. See `src/engine/jigsaw.ts`.
+- 4 pieces (2 x 2). After 6 finished puzzles 6 pieces (2 rows of 3), after 12 there are 9 (3 x 3). `Progress.jigsawsDone` counts them, each when its last piece is in.
+- The board shows the picture faintly, with dashed places. Behind every picture is a soft sky with hills (`src/jigsaw/Paper.tsx`), so that no piece is empty and no two look the same. The loose pieces lie on the right, turned by up to 6 degrees. A touched one stands straight; the child never turns a piece.
+- One gesture for both ways. A finger on a piece, also on its knobs or just beside it, picks it up. Moved by more than 20 it is dragged, and snaps in when its middle is within 25 % of a piece's width from its place. Lifted before that it was a tap: the piece stays picked, larger and with a yellow edge, until a place is tapped.
+- At a wrong place it glides back: "Skoro! Probaj još jednom." The bubble says that until the next piece is in its place. After the 2nd miss with a piece its place glows. No miss is saved. Let go beside the board it glides back too, but that is no miss.
+- A piece is never lost: it stays in sight at the edge of the screen, a second finger takes nothing while one moves a piece, and it glides back when Android cancels the touch or the app goes to the background.
+- The pieces take touches half a second after the puzzle has opened, also while Timo speaks. Without a touch for 8 seconds he asks once more. The bubble never names the letter.
+- With the last piece the lines fade, the letter glows, and the picture comes to life as in the reward: "Z kao ZMAJ!" Then "Dalje", and after the second puzzle "Još jednom" in its place.
+- The UI thread moves the pieces (`src/jigsaw/useHand.ts`, with its rules in `hand.ts`); React hears only of a piece that was taken or let go. All pieces are in one canvas, and Skia draws the touched one last. The `zIndex` of a view would make Android take the other views off the screen for a moment, and `elevation` does not lift a view above later ones in React Native. The picture on the pieces is recorded once for a puzzle (`useStillPicture.tsx`), because the canvas is drawn again in every frame of a move; until it is recorded the pieces draw it themselves. With reduced motion nothing glides.
+
 ### Most za Timu
 
 - One screen for both sections, `/bridge/letters` and `/bridge/numbers`, each with its own ID for the star and the offer. Open when 5 letters, or 5 numbers without the 10, are finished. 10 is left out: it needs two digits on the card.
@@ -389,7 +402,7 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write, catch-letter, adding, taking, number-train, bus, feed-timo, who-has-more, bridge, hungry-robot, build-word, magic-door
+app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write, catch-letter, adding, taking, number-train, bus, feed-timo, who-has-more, bridge, hungry-robot, build-word, magic-door, jigsaw
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
@@ -405,6 +418,7 @@ src/dots/       the game "Spoji točke": its canvas and pictures
 src/hungry/     the game Gladni robot
 src/build/      the game Složi riječ
 src/door/       the game Čarobna vrata
+src/jigsaw/     the game Slagalica
 src/machine/    Timo's machine, the game after 10
 src/catch/      the game "Ulovi slovo!"
 src/timo/       robot drawing and moods
@@ -486,13 +500,14 @@ export type Progress = {
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
   numberSeen?: Record<string, string>; // when each was finished last, as lastSeen; from the first writing of 11 to 20 on
-  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'taking', 'number-train', 'bus', 'feed-timo', 'who-has-more', 'bridge-letters', 'bridge-numbers', 'connect-dots', 'hungry-robot', 'build-word', 'magic-door', and 'words' once opened
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'taking', 'number-train', 'bus', 'feed-timo', 'who-has-more', 'bridge-letters', 'bridge-numbers', 'connect-dots', 'hungry-robot', 'build-word', 'magic-door', 'jigsaw', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
   robotParts?: string[];              // letters whose part is on its robot; the part of any other finished letter waits
   robotsAwake?: string[];             // names of the worlds whose robot is awake
   addingRight?: number;               // right sums that counted for the steps of 'adding'
   takingRight?: number;               // the same for 'taking'
   feedingRight?: number;              // rounds of 'feed-timo' without a miss, up to 3
+  jigsawsDone?: number;               // finished puzzles of 'jigsaw'
   lastDots?: string;                  // the picture finished last in "Spoji točke"
   hand: 'left' | 'right';
 };

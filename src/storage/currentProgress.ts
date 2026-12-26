@@ -95,6 +95,14 @@ export function finishFeedRound() {
   });
 }
 
+/** Counts a finished puzzle of "Slagalica", also when it cannot be saved. Never rejects. */
+export function finishJigsaw(last: boolean) {
+  return change((progress) => {
+    progress.jigsawsDone = (progress.jigsawsDone ?? 0) + 1;
+    if (last) addGame(progress, 'jigsaw');
+  });
+}
+
 /** Remembers that the part of this letter is on its robot, also when it cannot be saved. Never rejects. */
 export function addRobotPart(letter: string) {
   return change((progress) => {

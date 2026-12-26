@@ -218,6 +218,20 @@ test('progress from before the robots loads unchanged, and with robots it keeps 
   expect(await loadProgress()).toEqual(withRobots);
 });
 
+test('the finished puzzles are optional, so progress from before them stays valid', async () => {
+  expect(saved).not.toHaveProperty('jigsawsDone');
+  await saveProgress({ ...saved, takingRight: 3, jigsawsDone: 7 });
+  expect(await loadProgress()).toEqual({ ...saved, takingRight: 3, jigsawsDone: 7 });
+});
+
+test.each([['7'], [null], [-1], [1.5], [{}]])(
+  'the broken count of finished puzzles %j counts as none and costs no other progress',
+  async (jigsawsDone) => {
+    await store({ ...saved, takingRight: 3, jigsawsDone });
+    expect(await loadProgress()).toEqual({ ...saved, takingRight: 3 });
+  },
+);
+
 test('all fields together come back as they were saved', async () => {
   const everything = {
     ...saved,
@@ -231,6 +245,7 @@ test('all fields together come back as they were saved', async () => {
     addingRight: 12,
     takingRight: 3,
     feedingRight: 2,
+    jigsawsDone: 13,
   };
   await saveProgress(everything);
   expect(await loadProgress()).toEqual(everything);

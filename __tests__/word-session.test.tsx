@@ -81,6 +81,7 @@ jest.mock('../src/storage/currentProgress', () => ({
   currentProgress: () => mockRun.currentProgress(),
   finishWord: (id: string) => mockRun.finishWord(id),
   finishGame: (id: string) => mockRun.finishGame(id),
+  gameOffered: jest.fn(),
 }));
 
 const routes: Record<string, { default: () => React.ReactNode }> = {
@@ -131,7 +132,7 @@ function find(name: string) {
 }
 
 async function press(name: string, times = 1) {
-  const [button] = find(name);
+  const button = find(name).at(-1)!; // the open screen is the last one
   await act(async () => {
     for (let i = 0; i < times; i++) button.props.onClick();
   });
@@ -516,10 +517,12 @@ const cards = () =>
     .map((node) => String(node.props.accessibilityLabel))
     .filter((label) => allWords.some(({ glyphs }) => glyphs.join('') === label));
 
+let arrowsBelow: number; // the page "Igre" stays below the album, with its own arrow
 async function openAlbum(made: string[]) {
   await openMap(WORLD_1, made);
   await press(GAMES);
   await settle();
+  arrowsBelow = find(NEXT).length;
   await press(ALBUM);
   await settle();
 }
@@ -565,7 +568,7 @@ test.each([
   for (const [i, page] of pages.entries()) {
     expect(cards()).toEqual(page);
     expect(find(BACK)).toHaveLength(i > 0 ? 1 : 0);
-    expect(find(NEXT)).toHaveLength(i < pages.length - 1 ? 1 : 0);
+    expect(find(NEXT)).toHaveLength(arrowsBelow + (i < pages.length - 1 ? 1 : 0));
     if (i < pages.length - 1) await press(NEXT);
     await settle();
   }

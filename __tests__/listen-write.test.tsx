@@ -174,12 +174,14 @@ async function openGame(done = WORLD_1) {
   await wait(500);
 }
 
-test('the game is open only after 5 letters, and brings the button', async () => {
+test('the game has a card only after 5 letters', async () => {
   await openMap(WORLD_1.slice(0, 4));
-  expect(find('Igre')).toHaveLength(0);
+  await press('Igre');
+  expect(find(CARD)).toHaveLength(0);
   await act(async () => root.unmount());
   await openMap(WORLD_1);
-  expect(find('Igre')).toHaveLength(1);
+  await press('Igre');
+  expect(find(CARD)).toHaveLength(1);
 });
 
 test('it has no card while fewer than three finished letters can be said', async () => {

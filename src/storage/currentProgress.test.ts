@@ -143,6 +143,14 @@ test('a robot that woke up is saved once, and changes nothing else', async () =>
   expect(await loadProgress()).toEqual({ ...saved, robotsAwake: ['Raketa'] });
 });
 
+test('every finished puzzle is counted, and the last one of a game also means it was played', async () => {
+  await saveProgress(saved);
+  await startApp().finishJigsaw(false);
+  expect(await loadProgress()).toEqual({ ...saved, jigsawsDone: 1 });
+  await startApp().finishJigsaw(true);
+  expect(await loadProgress()).toEqual({ ...saved, jigsawsDone: 2, games: ['jigsaw'] });
+});
+
 test('what the games and the robots save stays together', async () => {
   await saveProgress(saved);
   const app = startApp();

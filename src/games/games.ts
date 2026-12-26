@@ -20,6 +20,7 @@ import { feedOpen } from '../engine/feedTimo';
 import { gameToOffer, offerDue } from '../engine/gameOffer';
 import { howManyOpen } from '../engine/howMany';
 import { hungryOpen } from '../engine/hungryRobot';
+import { jigsawOpen } from '../engine/jigsaw';
 import { listenWriteOpen } from '../engine/listenWrite';
 import { magicDoorOpen } from '../engine/magicDoor';
 import { isDone, LETTER_ORDER, madeWords } from '../engine/session';
@@ -30,6 +31,7 @@ import { whoHasMoreOpen } from '../engine/whoHasMore';
 import { FeedPicture } from '../feeding/FeedPicture';
 import { FOODS } from '../hungry/foods';
 import { HungryPicture } from '../hungry/HungryPicture';
+import { JigsawPicture } from '../jigsaw/JigsawPicture';
 import { MorePicture } from '../more/MorePicture';
 import { MouseAndCheese } from '../taking/picture';
 import { TrainPicture } from '../train/TrainDrawings';
@@ -100,6 +102,13 @@ export const GAMES: Record<Section, Game[]> = {
       href: '/magic-door',
       Picture: DoorPicture,
       isOpen: (progress) => magicDoorOpen(progress, letters, canSay),
+    },
+    {
+      id: 'jigsaw',
+      name: 'Slagalica',
+      href: '/jigsaw',
+      Picture: JigsawPicture,
+      isOpen: (progress) => jigsawOpen(progress, letters),
     },
   ],
   numbers: [
