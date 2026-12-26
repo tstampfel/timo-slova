@@ -18,6 +18,7 @@ import { connectDotsOpen } from '../engine/dots';
 import { gameToOffer, offerDue } from '../engine/gameOffer';
 import { howManyOpen } from '../engine/howMany';
 import { hungryOpen } from '../engine/hungryRobot';
+import { jigsawOpen } from '../engine/jigsaw';
 import { listenWriteOpen } from '../engine/listenWrite';
 import { isDone, LETTER_ORDER, madeWords } from '../engine/session';
 import { numberTrainOpen } from '../engine/numberTrain';
@@ -25,6 +26,7 @@ import { takingOpen } from '../engine/taking';
 import { whichMissingOpen } from '../engine/whichMissing';
 import { FOODS } from '../hungry/foods';
 import { HungryPicture } from '../hungry/HungryPicture';
+import { JigsawPicture } from '../jigsaw/JigsawPicture';
 import { MouseAndCheese } from '../taking/picture';
 import { TrainPicture } from '../train/TrainDrawings';
 import type { Progress } from '../types';
@@ -87,6 +89,13 @@ export const GAMES: Record<Section, Game[]> = {
       href: '/build-word',
       Picture: BuildPicture,
       isOpen: (progress) => buildWordOpen(progress, words, letters),
+    },
+    {
+      id: 'jigsaw',
+      name: 'Slagalica',
+      href: '/jigsaw',
+      Picture: JigsawPicture,
+      isOpen: (progress) => jigsawOpen(progress, letters),
     },
   ],
   numbers: [
