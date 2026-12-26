@@ -101,6 +101,20 @@ test.each([['7'], [null], [-1], [1.5], [{}]])(
   },
 );
 
+test('the right rounds of "Nahrani Timu" are optional too', async () => {
+  expect(saved).not.toHaveProperty('feedingRight');
+  await saveProgress({ ...saved, feedingRight: 2 });
+  expect(await loadProgress()).toEqual({ ...saved, feedingRight: 2 });
+});
+
+test.each([['2'], [null], [-1], [1.5], [{}]])(
+  'their broken count %j counts as none and costs no other progress',
+  async (feedingRight) => {
+    await store({ ...saved, addingRight: 7, feedingRight });
+    expect(await loadProgress()).toEqual({ ...saved, addingRight: 7 });
+  },
+);
+
 test('the played games are optional, so progress from before them stays valid', async () => {
   expect(saved).not.toHaveProperty('games');
   await saveProgress({ ...saved, games: ['how-many'] });
@@ -216,6 +230,7 @@ test('all fields together come back as they were saved', async () => {
     robotsAwake: ['Raketa'],
     addingRight: 12,
     takingRight: 3,
+    feedingRight: 2,
   };
   await saveProgress(everything);
   expect(await loadProgress()).toEqual(everything);
