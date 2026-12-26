@@ -250,5 +250,5 @@ const styles = StyleSheet.create({
     backgroundColor: '#12304A',
   },
   timo: { position: 'absolute', left: 0, top: TIMO.top, width: TIMO.width },
-  again: { position: 'absolute', right: 76, bottom: 100 },
+  again: { position: 'absolute', right: 68, bottom: 92 },
 });

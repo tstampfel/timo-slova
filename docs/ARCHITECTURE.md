@@ -51,7 +51,7 @@ After a lesson that finished a new letter or number, its map shows what happened
 2. The road fills on to the next letter. The numbers map has no road, so nothing happens there. At the end of a world the card of the next world bounces instead, and the map moves there.
 3. The next one pops up: yellow, bigger than the others, with stars, and it pulses.
 4. Timo hops to it, on the numbers map in his place, and says "Novo slovo! Dodirni ga!" or "Novi broj! Dodirni ga!".
-5. "Kreni!" pops up.
+5. When he has landed, his bubble comes and "Kreni!" pops up. In the bubble each sentence starts on a new line.
 
 - The next letter, Timo and "Kreni!" all start the session, also before the show is over. Only a tap in the first half second does nothing.
 - Without a tap Timo waves and says it again after 8 seconds and once more 12 seconds later, then he is quiet. A tap that stays on the map starts the wait for the next line again.
@@ -118,7 +118,7 @@ The child builds one robot friend in each world. Every finished letter of the wo
 - All games are in one list, `src/games/games.ts`: a new game is one entry there, with its name, picture, route and the rule when it opens.
 - A game that was not played to the end yet has a star, and its card pops in. "Moje riječi" is an album: its star goes away once it was opened.
 - 6 cards on a page, with the arrows of "Moje riječi".
-- After the last round of a game there is "Dalje" and the round arrow "Još jednom", which starts a new game (in "Most za Timu" only the arrow). "Dalje" and the house lead to the page, and the house there to the map.
+- After the last round of a game there is "Dalje" and the round arrow "Još jednom", white on dark blue, which starts a new game (in "Most za Timu" only the arrow). "Dalje" and the house lead to the page, and the house there to the map.
 - "Idemo se igrati!": after 8 seconds on the map without a tap Timo offers one game, once in a visit, and the button bounces. Then he says nothing more in that visit. His speech bubble goes away, and the card of the offer pops in once and stays until the child taps it or leaves the map. It opens the game itself. While another world is shown he makes no offer. It is due when a game is open and at least 2 more letters (or numbers) are finished than at the last offer, saved in `Progress.lastOffer`. It counts as made when it is spoken.
 - He offers the first game that was not played yet; when all were played, they take turns. The same game never comes twice in a row while another one is open. The album is never offered.
 
