@@ -81,8 +81,8 @@ export function DotsCanvas({ dots, reached, takesInk, onReach, onLost, finished 
   const targets = useSharedValue<Point[]>([]);
   const way = useSharedValue(NO_WAY);
   const ink = useSharedValue(EMPTY_INK); // its line begins at the dot reached last
-  // Of the line of this touch. 'drawn' is a line in vain, if it is lifted now: a finger or pen really drew it, so it is not two
-  // joined taps. 'over' when it has reached a dot or was cancelled.
+  // Of the line of this touch. 'drawn' is a line in vain if it is lifted now: a finger or pen really
+  // drew it, so it is not two joined taps. 'over' when it has reached a dot or was cancelled.
   const stage = useSharedValue<'new' | 'drawn' | 'over'>('new');
   const blocked = useSharedValue(!takesInk);
   const firstTouch = useSharedValue<TouchData | null>(null);
