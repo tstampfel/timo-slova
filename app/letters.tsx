@@ -43,6 +43,7 @@ export default function LettersScreen() {
   const map = useMap(toMap);
   const justOpened = useJustOpened(useIsFocused()); // a late tap of the child must not open anything
   const { leaving, leaveFor } = useLeaveFor();
+  const [taps, setTaps] = useState(0);
   // The world the child has picked, also while its letter is played. Without one, the current world.
   const [picked, setPicked] = useState<World>();
   // After a lesson, the map moves to the current world only when the next letter pops up.
@@ -58,6 +59,7 @@ export default function LettersScreen() {
     line,
     ready: !!yellow && begun('hop') && shown?.name === map.world.name,
     repeat: !!map?.finished,
+    taps,
   });
 
   /** Not for a late tap. */
@@ -74,11 +76,12 @@ export default function LettersScreen() {
   }
 
   function showWorld(world: World) {
+    if (world.name === shown?.name) return; // picked, it would stop the move to the next world
     if (!leaving.current && !justOpened()) setPicked(world);
   }
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.screen} onTouchStart={() => setTaps((count) => count + 1)}>
       <Scenery
         rocket={shown?.name === 'Raketa'}
         filled={map && shown ? filledRoad(map, shown, begun('path')) : 0}

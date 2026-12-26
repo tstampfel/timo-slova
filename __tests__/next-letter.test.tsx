@@ -1,10 +1,11 @@
-import { act, useEffect as mockUseEffect, type ReactNode } from 'react';
+import { act, type ReactNode, useEffect as mockUseEffect, useState as mockUseState } from 'react';
 import { AppState, type AppStateStatus, StyleSheet } from 'react-native';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
 import LettersScreen from '../app/letters';
 import NumbersScreen from '../app/numbers';
 import { LETTER_ORDER } from '../src/engine/session';
+import { POP_PEAK, PULSE_PEAK, ROAD_PARTS, TIMO_SPOTS } from '../src/map/layout';
 import { useInvitation } from '../src/map/useInvitation';
 import { currentProgress } from '../src/storage/currentProgress';
 import type { Progress } from '../src/types';
@@ -21,22 +22,27 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ navigate: mockNavigate, dismissTo: jest.fn() }),
 }));
 jest.mock('@shopify/react-native-skia', () => ({
-  Canvas: () => null,
+  Canvas: ({ children }: { children: ReactNode }) => children,
   Circle: () => null,
-  Group: () => null,
-  Path: () => null,
+  Group: ({ children }: { children: ReactNode }) => children,
+  Path: 'Path',
 }));
+// Every animation is at its biggest or farthest point at once: the first step of a sequence.
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
-  default: { View: ({ children }: { children: ReactNode }) => children },
+  default: { View: 'AnimatedView' },
   Easing: { in: jest.fn(), out: jest.fn(), inOut: jest.fn(), quad: jest.fn() },
-  useAnimatedStyle: jest.fn(),
+  useAnimatedStyle: (style: () => object) => ({ now: style }),
   useReducedMotion: () => false,
-  useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),
-  withDelay: jest.fn(),
-  withRepeat: jest.fn(),
-  withSequence: jest.fn(),
-  withTiming: jest.fn(),
+  useSharedValue: (start: number) =>
+    mockUseState(() => {
+      let value = start;
+      return { get: () => value, set: (next: number) => (value = next) };
+    })[0],
+  withDelay: (_: number, to: number) => to,
+  withRepeat: (to: number) => to,
+  withSequence: (first: number) => first,
+  withTiming: (to: number) => to,
 }));
 jest.mock('../src/voice', () => ({ sayAll: jest.fn(async () => {}), stop: jest.fn() }));
 jest.mock('../src/voice/canSay', () => ({ canSay: () => true }));
@@ -100,7 +106,13 @@ const text = (node: TestInstance | string): string =>
 const all = () => text(root.container);
 const labelled = (label: string) =>
   root.container.queryAll((n) => n.props.accessibilityLabel === label)[0];
-const tap = (label: string) => act(async () => labelled(label).props.onClick());
+/** Any touch on the map, also where nothing is. */
+const touch = () =>
+  act(async () => root.container.queryAll((n) => n.props.onTouchStart)[0].props.onTouchStart());
+async function tap(label: string) {
+  await touch();
+  await act(async () => labelled(label).props.onClick());
+}
 const said = () => jest.mocked(sayAll).mock.calls.map(([[id]]) => id);
 const DARK = '#12304A';
 const world = () =>
@@ -113,6 +125,21 @@ const color = (letter: string) =>
     .queryAll((n) => !!StyleSheet.flatten(n.props.style)?.backgroundColor)
     .map((n) => StyleSheet.flatten(n.props.style))
     .map(({ backgroundColor, width }) => [backgroundColor, width])[0];
+type Moving = { transform: { scale?: number; translateY?: number }[] };
+const styleNow = (node: TestInstance) =>
+  (StyleSheet.flatten(node.props.style) as unknown as { now: () => Moving }).now().transform;
+/** How big something gets in its bounce or pop: 1 when it does not move. */
+const biggest = (label: string) =>
+  styleNow(labelled(label).queryAll((n) => n.type === 'AnimatedView')[0])[0].scale;
+const cardSize = (name: string) => styleNow(labelled(`Svijet ${name}`).parent!)[0].scale;
+const timoHeight = () => styleNow(labelled('Timo').parent!)[1].translateY;
+const paths = (node: TestInstance) => node.queryAll((n) => n.type === 'Path');
+const wheel = (value: number) => paths(labelled(`Broj ${value}`)).at(-2)!.props.color;
+/** The yellow part of the road, from 0 to 1. */
+const road = () =>
+  paths(root.container)
+    .find((n) => n.props.strokeWidth === 22)
+    ?.props.end.get();
 const GREEN = '#1F8A6D';
 const YELLOW = '#FFC533';
 const PALE = '#D9ECF5';
@@ -289,7 +316,124 @@ test('with no new letter left there is no "Kreni!", and Timo starts the practice
   expect(mockNavigate.mock.calls[0][0].params).toEqual({ glyph: 'I', rest: 'T' });
 });
 
+test('each step moves only its own part: T bounces, the road fills, A pops, Timo hops', async () => {
+  await openLetters(1);
+  expect(road()).toBe(ROAD_PARTS[1]);
+  await play(() => finish('T'));
+  const parts = () => [biggest('Slovo T'), road(), biggest('Slovo A'), timoHeight()];
+  const [T, A] = [TIMO_SPOTS[1].y, TIMO_SPOTS[2].y];
+  const popped = POP_PEAK * PULSE_PEAK;
+  expect(parts()).toEqual([1, ROAD_PARTS[1], 1, T]);
+  await wait(400);
+  expect(parts()).toEqual([1.2, ROAD_PARTS[1], 1, T]);
+  await wait(300);
+  expect(parts()).toEqual([1.2, ROAD_PARTS[2], 1, T]);
+  await wait(500);
+  expect(parts()).toEqual([1.2, ROAD_PARTS[2], popped, T]);
+  await wait(550);
+  expect(parts()).toEqual([1.2, ROAD_PARTS[2], popped, A - 90]);
+});
+
+test('only the card of the next world bounces, after the letter', async () => {
+  await openLetters(4);
+  await play(() => finish('O'));
+  await wait(650);
+  expect([cardSize('Raketa'), cardSize('Garaža')]).toEqual([1, 1]);
+  await wait(50);
+  expect([cardSize('Raketa'), cardSize('Garaža')]).toEqual([1, 1.2]);
+});
+
+test('a tap on the card of the finished world does not stop the move to the next one', async () => {
+  await openLetters(4);
+  await play(() => finish('O'));
+  await wait(700);
+  await tap('Svijet Raketa');
+  await wait(3000);
+  expect(world()).toEqual(['Garaža']);
+  expect(labelled('Kreni!')).toBeDefined();
+  expect(said()).toEqual(['next-letter']);
+});
+
+test('the later letters of the finished world stay until the map moves to a hard letter', async () => {
+  await openLetters(5);
+  finish('E');
+  await play(() => {
+    finish('U');
+    finish('I', 4);
+  });
+  const letters = () => text(root.container).split('Blizanci')[1];
+  expect(letters()).toContain('EUSL');
+  await wait(1050);
+  expect(letters()).toContain('EUSL');
+  await wait(50);
+  expect(world()).toEqual(['Raketa']);
+  expect(letters()).toContain('ITAMO');
+});
+
+test('a touch that stays on the map starts the wait again, and it stays at three lines', async () => {
+  await openLetters(1);
+  await play(() => finish('T'));
+  await wait(1800);
+  expect(said()).toHaveLength(1);
+  await wait(7000);
+  await touch();
+  await wait(7900);
+  expect(said()).toHaveLength(1);
+  await wait(150);
+  expect(said()).toHaveLength(2);
+  await wait(11_000);
+  await touch();
+  await wait(11_900);
+  expect(said()).toHaveLength(2);
+  await wait(150);
+  expect(said()).toHaveLength(3);
+  await touch();
+  await wait(60_000);
+  expect(said()).toHaveLength(3);
+});
+
+test('a visit that is over is not spoken for, also when the progress comes late', async () => {
+  await openLetters(1);
+  await play(() => finish('T'));
+  await wait(600);
+  await tap('Slovo A'); // before the hop, so nothing was said yet
+  jest
+    .mocked(currentProgress)
+    .mockImplementation(() => new Promise((done) => setTimeout(() => done(progress), 300)));
+  await play(() => finish('A'));
+  await wait(300 + 1700);
+  expect(said()).toEqual([]);
+  await wait(60_000);
+  expect(said()).toHaveLength(3);
+});
+
 describe('the numbers map', () => {
+  test('each step changes only its own number', async () => {
+    await openNumbers(1);
+    await play(() => finishNumber(2));
+    const parts = () => [wheel(2), biggest('Broj 2'), wheel(3), biggest('Broj 3'), timoHeight()];
+    const popped = 1.15 * POP_PEAK * PULSE_PEAK;
+    const PALE_WHEEL = '#D3DEE4';
+    expect(parts()).toEqual([YELLOW, 1, PALE_WHEEL, 1, 264]);
+    await wait(400);
+    expect(parts()).toEqual([GREEN, 1.2, PALE_WHEEL, 1, 264]);
+    await wait(300);
+    expect(parts()).toEqual([GREEN, 1.2, YELLOW, popped, 264]);
+    await wait(550);
+    expect(parts()).toEqual([GREEN, 1.2, YELLOW, popped, 264 - 90]);
+  });
+
+  test('a touch starts the wait again here too', async () => {
+    await openNumbers(1);
+    await play(() => finishNumber(2));
+    await wait(8300);
+    await touch();
+    await wait(7900);
+    expect(said()).toHaveLength(1);
+    await wait(150);
+    expect(said()).toHaveLength(2);
+  });
+
   test('pops up the next number, and all three start the session', async () => {
     await openNumbers(5);
     await play(() => finishNumber(6));

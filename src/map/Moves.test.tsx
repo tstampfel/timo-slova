@@ -1,4 +1,4 @@
-import { act, type ReactElement } from 'react';
+import { act, type ReactElement, useState as mockUseState } from 'react';
 import { withRepeat, withSequence } from 'react-native-reanimated';
 import { createRoot, type Root } from 'test-renderer'; // comes with jest-expo
 
@@ -13,10 +13,11 @@ jest.mock('react-native-reanimated', () => ({
   Easing: { inOut: jest.fn(), quad: jest.fn() },
   useAnimatedStyle: jest.fn(),
   useReducedMotion: () => mockStill,
-  useSharedValue: (start: number) => {
-    mockStarts.push(start);
-    return { get: jest.fn(), set: jest.fn() };
-  },
+  useSharedValue: (start: number) =>
+    mockUseState(() => {
+      mockStarts.push(start);
+      return { get: jest.fn(), set: jest.fn() };
+    })[0],
   withDelay: jest.fn(),
   withRepeat: jest.fn(),
   withSequence: jest.fn(),
@@ -56,4 +57,11 @@ test('with reduced motion it is there at once, in full size, and nothing moves',
   await render(<Bounce on>{null}</Bounce>);
   expect(withSequence).not.toHaveBeenCalled();
   expect(withRepeat).not.toHaveBeenCalled();
+});
+
+test('the pulse is not started again when the next visit is a normal one', async () => {
+  await render(<Pop fresh>{null}</Pop>);
+  await render(<Pop fresh={false}>{null}</Pop>);
+  expect(withRepeat).toHaveBeenCalledTimes(1);
+  expect(withSequence).toHaveBeenCalledTimes(1);
 });

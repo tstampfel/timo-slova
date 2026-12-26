@@ -36,6 +36,8 @@ export function LetterPath(props: LetterPathProps) {
   const place = shown.letters.indexOf(fresh && !begun('hop') ? finished : map.session[0]);
   const timo = TIMO_SPOTS[place];
   const fromLeft = fresh && !shown.letters.includes(finished);
+  // The world of the finished letter stays as it was until the map moves.
+  const isWhole = isCurrent || (fresh && !begun('pop') && shown.letters.includes(finished));
   const invites = yellow && begun('hop') && isCurrent;
 
   return (
@@ -79,7 +81,7 @@ export function LetterPath(props: LetterPathProps) {
           );
         }
         return (
-          isCurrent && (
+          isWhole && (
             <View key={letter} style={[styles.place, around(at, CIRCLE_SIZE)]}>
               <Circle letter={letter} look="later" />
             </View>

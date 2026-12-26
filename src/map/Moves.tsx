@@ -1,5 +1,5 @@
 import { Path } from '@shopify/react-native-skia';
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, {
   Easing,
@@ -40,7 +40,9 @@ type PopProps = {
 /** Pops up in 550 ms and then pulses gently: the next letter or number, and "Kreni!". */
 export function Pop({ fresh, size = 1, peak = POP_PEAK, stars, children }: PopProps) {
   const still = useReducedMotion();
-  const pops = fresh && !still;
+  // Only when it appears. `fresh` can end later, on the next visit, and the pulse must go on then:
+  // started again, it would swing from the size of that moment.
+  const [pops] = useState(fresh && !still);
   const pop = useSharedValue(pops ? 0 : 1);
   const pulse = useSharedValue(1);
   useEffect(() => {

@@ -54,7 +54,7 @@ After a lesson that finished a new letter or number, its map shows what happened
 5. "Kreni!" pops up.
 
 - The next letter, Timo and "Kreni!" all start the session, also before the show is over. Only a tap in the first half second does nothing.
-- Without a tap Timo waves and says it again after 8 and after 20 seconds, then he is quiet.
+- Without a tap Timo waves and says it again after 8 seconds and once more 12 seconds later, then he is quiet. A tap that stays on the map starts the wait for the next line again.
 - Opened normally, the map has everything at once and Timo says it once. It is the same after a lesson that finished nothing new, and when the app was closed in between: the map compares with its last visit, and nothing is saved for this.
 - A hard letter that comes back is not new, so Timo says "Vježbajmo ovo slovo! Dodirni ga!".
 - With no new one left there is no "Kreni!" and no invitation.

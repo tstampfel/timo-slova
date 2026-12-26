@@ -1,6 +1,7 @@
-import { Canvas, Group, Path } from '@shopify/react-native-skia';
+import { Group, Path } from '@shopify/react-native-skia';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { StillCanvas } from '../ui/StillCanvas';
 import { starsOfNumber } from './layout';
 import { Bounce, Pop } from './Moves';
 import type { NumberStatus } from './numbersMap';
@@ -35,12 +36,12 @@ export function NumberWheel(props: Props) {
   const { wheel, number } = COLORS[look];
   const drawing = (
     <View style={styles.wheel}>
-      <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+      <StillCanvas style={StyleSheet.absoluteFill} pointerEvents="none">
         <Group transform={[{ translateX: WHEEL_SIZE / 2 }, { translateY: WHEEL_SIZE / 2 }]}>
           <Path path={WHEEL} color={wheel} />
           <Path path={WHEEL} color="#34495A" style="stroke" strokeWidth={5} strokeJoin="round" />
         </Group>
-      </Canvas>
+      </StillCanvas>
       <Text style={[styles.number, { color: number }]}>{value}</Text>
     </View>
   );

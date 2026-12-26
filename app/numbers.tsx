@@ -1,5 +1,5 @@
 import { type Href, useIsFocused } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { voiceLines } from '../content/voice-lines';
@@ -38,7 +38,8 @@ export default function NumbersScreen() {
   const hasNext = map?.yellow !== undefined;
   const line = hasNext && map.done.includes(map.yellow!) ? 'again-number' : 'next-number';
   const ready = hasNext && begun('hop');
-  const waving = useInvitation({ visit: map, line, ready, repeat: fresh });
+  const [taps, setTaps] = useState(0);
+  const waving = useInvitation({ visit: map, line, ready, repeat: fresh, taps });
 
   function open(href: Href) {
     if (!justOpened()) leaveFor(href);
@@ -48,7 +49,7 @@ export default function NumbersScreen() {
     open({ pathname: '/number/[value]', params: { value, rest: rest.join() } });
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.screen} onTouchStart={() => setTaps((count) => count + 1)}>
       <View style={styles.floor} />
       <Text accessibilityRole="header" style={styles.title}>
         Timova radionica brojeva
