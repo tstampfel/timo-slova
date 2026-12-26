@@ -1,5 +1,5 @@
-// The answer that the child writes in "Stroj za zbrajanje" and "Miš i sir", digit by digit on one
-// card. The writing and the counting are a round, as in the other games with numbers. Pure functions.
+// The answer that the child writes in "Stroj za zbrajanje", "Miš i sir" and "Autobus", digit by digit
+// on one card. The writing and the counting are a round, as in the other games with numbers. Pure functions.
 import { digits } from '../../content/numbers';
 import { cardBox } from '../canvas/ink';
 import { rightOf } from '../strokes/free';

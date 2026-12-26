@@ -47,7 +47,7 @@ export function pickTasks<Task>(
   return picked.reverse();
 }
 
-function shuffled<T>(list: T[], random: () => number): T[] {
+export function shuffled<T>(list: T[], random: () => number): T[] {
   const left = [...list];
   return list.map(() => left.splice(Math.floor(random() * left.length), 1)[0]);
 }

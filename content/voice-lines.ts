@@ -502,6 +502,9 @@ export const voiceLines: Record<string, VoiceLine> = {
   // The game "Miš i sir". What the mouse takes is added below.
   'cheese-tap': { text: 'Dodirni sir i broji sa mnom!' },
 
+  // The game "Autobus". Who gets in and out is added below.
+  'bus-how-many': { text: 'Koliko ih je sad?' },
+
   // The game "Ulovi slovo!". The sound of the letter follows; it is only heard, never shown.
   'catch-letter': { text: 'Koje slovo čuješ?' },
 
@@ -600,12 +603,26 @@ export function takingLines(words: string[]): Record<string, VoiceLine> {
   return lines;
 }
 
+/** What Timo says at a stop of "Autobus": below 0 they get out. */
+export const busLine = (change: number) => `bus-${change > 0 ? 'in' : 'out'}-${Math.abs(change)}`;
+
+/** Getting in and out, with the right form after each number: 1 ulazi, 2 ulaze, 5 ulazi. */
+export function busLines(words: string[]): Record<string, VoiceLine> {
+  const lines: Record<string, VoiceLine> = {};
+  for (let count = 1; count < words.length; count++) {
+    const few = count >= 2 && count <= 4;
+    lines[busLine(count)] = { text: `${capital(words[count])} ${few ? 'ulaze' : 'ulazi'}!` };
+    lines[busLine(-count)] = { text: `${capital(words[count])} ${few ? 'izlaze' : 'izlazi'}!` };
+  }
+  return lines;
+}
+
 // From the numbers that have a word, so new numbers bring their sums and what the mouse takes.
 const numberWords: string[] = [];
 while (voiceLines[`number-${numberWords.length}`]) {
   numberWords.push(voiceLines[`number-${numberWords.length}`].text);
 }
-Object.assign(voiceLines, sumLines(numberWords), takingLines(numberWords));
+Object.assign(voiceLines, sumLines(numberWords), takingLines(numberWords), busLines(numberWords));
 
 // Only the word of each letter, "Torta!", for the game "Gladni robot": "T kao TORTA!" would tell the
 // sound. A magic word has such a line already.

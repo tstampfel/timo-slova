@@ -1,6 +1,6 @@
 import type { Progress } from '../types';
 import { addingOpen, firstStepOver } from './adding';
-import { afterRight, pickTasks, type Steps } from './steps';
+import { afterRight, pickTasks, stepOf, type Steps } from './steps';
 
 // The rules of the game "Miš i sir" are described under "Numbers" in docs/ARCHITECTURE.md.
 
@@ -18,6 +18,11 @@ export const leftOver = ({ all, eaten }: Taking) => all - eaten;
 
 export function takingOpen(progress: Progress): boolean {
   return addingOpen(progress) && firstStepOver(progress);
+}
+
+/** Whether the first step is over: six right answers. */
+export function firstTakingStepOver({ takingRight = 0 }: Progress): boolean {
+  return stepOf(STEPS, takingRight) > 0;
 }
 
 /** Progress.takingRight after one more right answer. */

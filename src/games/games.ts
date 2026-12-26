@@ -5,10 +5,12 @@ import { letters } from '../../content/letters';
 import { words } from '../../content/words';
 import { TwoAndOne } from '../adding/picture';
 import { BridgePicture } from '../bridge/BridgePicture';
+import { BusPicture } from '../bus/BusDrawings';
 import { CatchPicture } from '../catch/CatchPicture';
 import { HouseOfDots } from '../dots/HouseOfDots';
 import { addingOpen } from '../engine/adding';
 import { bridgeOpen } from '../engine/bridge';
+import { busOpen } from '../engine/bus';
 import { catchLetterOpen } from '../engine/catchLetter';
 import { connectDotsOpen } from '../engine/dots';
 import { gameToOffer, offerDue } from '../engine/gameOffer';
@@ -127,6 +129,13 @@ export const GAMES: Record<Section, Game[]> = {
       href: '/number-train',
       Picture: TrainPicture,
       isOpen: numberTrainOpen,
+    },
+    {
+      id: 'bus',
+      name: 'Autobus',
+      href: '/bus',
+      Picture: BusPicture,
+      isOpen: busOpen,
     },
   ],
 };
