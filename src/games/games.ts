@@ -8,6 +8,7 @@ import { BridgePicture } from '../bridge/BridgePicture';
 import { BuildPicture } from '../build/BuildPicture';
 import { BusPicture } from '../bus/BusDrawings';
 import { CatchPicture } from '../catch/CatchPicture';
+import { DoorPicture } from '../door/DoorDrawings';
 import { HouseOfDots } from '../dots/HouseOfDots';
 import { addingOpen } from '../engine/adding';
 import { bridgeOpen } from '../engine/bridge';
@@ -19,6 +20,7 @@ import { gameToOffer, offerDue } from '../engine/gameOffer';
 import { howManyOpen } from '../engine/howMany';
 import { hungryOpen } from '../engine/hungryRobot';
 import { listenWriteOpen } from '../engine/listenWrite';
+import { magicDoorOpen } from '../engine/magicDoor';
 import { isDone, LETTER_ORDER, madeWords } from '../engine/session';
 import { numberTrainOpen } from '../engine/numberTrain';
 import { takingOpen } from '../engine/taking';
@@ -87,6 +89,13 @@ export const GAMES: Record<Section, Game[]> = {
       href: '/build-word',
       Picture: BuildPicture,
       isOpen: (progress) => buildWordOpen(progress, words, letters),
+    },
+    {
+      id: 'magic-door',
+      name: 'Čarobna vrata',
+      href: '/magic-door',
+      Picture: DoorPicture,
+      isOpen: (progress) => magicDoorOpen(progress, letters, canSay),
     },
   ],
   numbers: [
