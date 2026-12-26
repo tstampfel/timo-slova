@@ -11,7 +11,7 @@ const JOIN_DISTANCE = 10;
 const PEN_HOLD_MS = 10_000;
 
 // A line that never gets this far (in units) from its start is an accidental tap.
-const MIN_REACH = 3;
+export const MIN_REACH = 3;
 
 export type Ink = {
   line: Point[]; // with no pointer down, a non-empty line waits to be joined
@@ -62,6 +62,14 @@ function distance(a: Point, b: Point) {
 export function moved(points: Point[]) {
   'worklet';
   return points.some((point) => distance(point, points[0]) >= MIN_REACH);
+}
+
+// Whether the pointer that is down really draws. A line that it joined was drawn already, so a short
+// piece at its end is enough, but not the slip of a tap.
+export function draws({ line, joined }: Ink) {
+  'worklet';
+  const least = joined > 0 ? MIN_REACH / 2 : MIN_REACH;
+  return line.slice(joined).some((point) => distance(point, line[joined]) >= least);
 }
 
 // Ends the line. finished is null when there is nothing to hand over.

@@ -44,10 +44,20 @@ export function finishWord(id: string) {
 
 /** Remembers that a game was played, also when it cannot be saved. Never rejects. */
 export function finishGame(id: string) {
+  return change((progress) => addGame(progress, id));
+}
+
+/** The same for "Spoji točke", with the finished picture, so that the next one follows. */
+export function finishDots(picture: string) {
   return change((progress) => {
-    progress.games ??= [];
-    if (!progress.games.includes(id)) progress.games.push(id);
+    addGame(progress, 'connect-dots');
+    progress.lastDots = picture;
   });
+}
+
+function addGame(progress: Progress, id: string) {
+  progress.games ??= [];
+  if (!progress.games.includes(id)) progress.games.push(id);
 }
 
 /** Remembers a right sum of "Stroj za zbrajanje", also when it cannot be saved. Never rejects. */

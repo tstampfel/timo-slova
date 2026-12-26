@@ -61,5 +61,6 @@ export type Progress = {
   addingRight?: number; // right sums that counted for the steps of 'adding': see src/engine/adding.ts
   robotParts?: string[]; // letters whose part is on its robot; the part of any other finished letter waits
   robotsAwake?: string[]; // names of the worlds whose robot is awake
+  lastDots?: string; // the picture finished last in "Spoji točke"
   hand: 'left' | 'right';
 };

@@ -108,6 +108,14 @@ test('a played game is saved once, and changes nothing else', async () => {
   expect(await loadProgress()).toEqual({ ...saved, games: ['how-many'] });
 });
 
+test('a finished picture of dots is the last one, and its game counts as played', async () => {
+  await saveProgress(saved);
+  await startApp().finishDots('house');
+  await startApp().finishDots('fish');
+  const games = ['connect-dots'];
+  expect(await loadProgress()).toEqual({ ...saved, games, lastDots: 'fish' });
+});
+
 test('a robot part is saved once, and changes nothing else', async () => {
   await saveProgress(saved);
   await startApp().addRobotPart('I');
@@ -120,4 +128,26 @@ test('a robot that woke up is saved once, and changes nothing else', async () =>
   await startApp().wakeRobot('Raketa');
   await startApp().wakeRobot('Raketa');
   expect(await loadProgress()).toEqual({ ...saved, robotsAwake: ['Raketa'] });
+});
+
+test('what the games and the robots save stays together', async () => {
+  await saveProgress(saved);
+  const app = startApp();
+  await app.finishDots('star');
+  await app.finishSum({ first: 2, second: 3 });
+  await app.addRobotPart('I');
+  await app.wakeRobot('Raketa');
+  await app.gameOffered('numbers', { at: 5, game: 'adding' });
+  await app.finishGame('adding');
+  const all = {
+    ...saved,
+    games: ['connect-dots', 'adding'],
+    lastDots: 'star',
+    addingRight: 1,
+    robotParts: ['I'],
+    robotsAwake: ['Raketa'],
+    lastOffer: { numbers: { at: 5, game: 'adding' } },
+  };
+  expect(await loadProgress()).toEqual(all);
+  expect(await startApp().currentProgress()).toEqual(all);
 });

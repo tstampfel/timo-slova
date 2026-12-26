@@ -432,6 +432,27 @@ export const voiceLines: Record<string, VoiceLine> = {
   'bridge-letter': { text: 'Napiši slovo, dobit ćeš dasku!' },
   'bridge-number': { text: 'Napiši broj, dobit ćeš dasku!' },
 
+  // The game "Spoji točke". At each dot Timo says its number, and at the end what the picture is.
+  'connect-dots': {
+    text: 'Spoji točke! Kreni od broja 1!',
+    spoken: 'Spoji točke! Kreni od broja jedan!',
+  },
+  // After three lines that reached nothing
+  'dots-from-1': { text: 'Kreni od broja 1!', spoken: 'Kreni od broja jedan!' },
+  'dots-from-2': { text: 'Kreni od broja 2!', spoken: 'Kreni od broja dva!' },
+  'dots-from-3': { text: 'Kreni od broja 3!', spoken: 'Kreni od broja tri!' },
+  'dots-from-4': { text: 'Kreni od broja 4!', spoken: 'Kreni od broja četiri!' },
+  'dots-from-5': { text: 'Kreni od broja 5!', spoken: 'Kreni od broja pet!' },
+  'dots-from-6': { text: 'Kreni od broja 6!', spoken: 'Kreni od broja šest!' },
+  'dots-from-7': { text: 'Kreni od broja 7!', spoken: 'Kreni od broja sedam!' },
+  'dots-from-8': { text: 'Kreni od broja 8!', spoken: 'Kreni od broja osam!' },
+  'dots-from-9': { text: 'Kreni od broja 9!', spoken: 'Kreni od broja devet!' },
+  'dots-house': { text: 'Bravo! To je kuća!' },
+  'dots-fish': { text: 'Bravo! To je riba!' },
+  'dots-star': { text: 'Bravo! To je zvijezda!' },
+  'dots-boat': { text: 'Bravo! To je brod!' },
+  'dots-rocket': { text: 'Bravo! To je raketa!' },
+
   // Timo's machine
   'machine-start': { text: 'Stavi deset kotačića!' },
   'machine-button': { text: 'Pritisni gumb!' },
