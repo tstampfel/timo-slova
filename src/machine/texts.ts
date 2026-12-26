@@ -41,7 +41,7 @@ export function machineBubble(machine: Machine): string {
 /** The last words so far: "Tri, dva, jedan, nula…" */
 function countdown(number: number): string {
   const said = numbers
-    .filter(({ value }) => value >= number && value < number + WORDS_SHOWN)
+    .filter(({ value }) => value >= number && value < number + WORDS_SHOWN && value <= MACHINE_COGS)
     .sort((a, b) => b.value - a.value)
     .map(({ sound }) => voiceLines[sound].text)
     .join(', ');

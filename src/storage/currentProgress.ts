@@ -1,4 +1,5 @@
 import { afterRightSum, type Sum } from '../engine/adding';
+import { hasFullBox } from '../engine/tens';
 import type { Offer, Progress } from '../types';
 import { freshProgress, loadProgress, saveProgress } from './progress';
 
@@ -29,9 +30,11 @@ export function finishGlyph(id: string, missesPerStroke: number[], now: Date) {
 }
 
 /** Remembers a counted number, also when it cannot be saved. Never rejects. */
-export function finishNumber(value: number) {
-  return change(({ numbers }) => {
-    if (!numbers.includes(value)) numbers.push(value);
+export function finishNumber(value: number, now = new Date()) {
+  return change((progress) => {
+    if (!progress.numbers.includes(value)) progress.numbers.push(value);
+    if (!hasFullBox(value)) return; // up to 10 the dates of the digits count
+    progress.numberSeen = { ...progress.numberSeen, [value]: now.toISOString() };
   });
 }
 

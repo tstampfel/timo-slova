@@ -12,7 +12,13 @@ export const LETTER_WORLDS = [
   ['LJ', 'NJ', 'DŽ'],
 ];
 export const LETTER_ORDER = LETTER_WORLDS.flat();
-export const NUMBER_STAGES = [[1, 2, 3, 4, 5], [6, 7, 8, 9, 0], [10]];
+export const NUMBER_STAGES = [
+  [1, 2, 3, 4, 5],
+  [6, 7, 8, 9, 0],
+  [10],
+  [11, 12, 13, 14, 15],
+  [16, 17, 18, 19, 20],
+];
 const NUMBER_ORDER = NUMBER_STAGES.flat();
 const HARD_MISSES = 4;
 
@@ -61,6 +67,7 @@ export function pickNumbers(progress: Progress, available: NumberLesson[]): numb
         id,
         done: progress.numbers.includes(id),
         ...history(progress, glyphs),
+        ...ownDate(progress, id),
       })),
   );
   return pick(items);
@@ -91,6 +98,12 @@ function pick<Id>(items: Item<Id>[]): Id[] {
 
   const order = hard.length >= 2 ? hard : [...hard, ...fresh, ...easy];
   return order.slice(0, 2).map(({ id }) => id);
+}
+
+/** 11 to 20 have one, because their digits are seen so often that 11 and 20 would never come back. */
+function ownDate({ numberSeen }: Progress, value: number) {
+  const seen = numberSeen?.[value];
+  return seen !== undefined && { lastSeen: Date.parse(seen) };
 }
 
 export function isDone(progress: Progress, glyph: string): boolean {

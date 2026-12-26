@@ -24,15 +24,26 @@ test('has the digits 0-9 once each, with their number line and no words', () => 
 });
 
 test('has the numbers 0-10 in order, and writes 10 as 1 and 0', () => {
-  expect(numbers).toEqual([
+  expect(numbers.slice(0, 11)).toEqual([
     ...IDS.map((id) => ({ value: Number(id), glyphs: [id], sound: `number-${id}` })),
     { value: 10, glyphs: ['1', '0'], sound: 'number-10' },
   ]);
 });
 
+test('11 to 20 follow, each written with its two digits', () => {
+  expect(numbers.slice(11).map(({ value }) => value)).toEqual([
+    11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+  ]);
+  for (const { value, glyphs, sound } of numbers.slice(11)) {
+    expect(glyphs.join('')).toBe(String(value));
+    expect(glyphs).toHaveLength(2);
+    expect(sound).toBe(`number-${value}`);
+  }
+});
+
 test('every sound is a voice line', () => {
   const sounds = [...digits, ...numbers].map(({ sound }) => sound);
-  expect(sounds).toHaveLength(21);
+  expect(sounds).toHaveLength(31);
   expect(sounds.filter((sound) => !(sound in voiceLines))).toEqual([]);
 });
 

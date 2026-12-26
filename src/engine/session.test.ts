@@ -138,6 +138,68 @@ describe('numbers', () => {
   });
 });
 
+describe('the numbers 11 to 20', () => {
+  const values = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+  const teens = values.slice(11);
+  const lessons: NumberLesson[] = values.map((value) => ({
+    value,
+    glyphs: String(value).split(''),
+    sound: '',
+  }));
+  let minute: number;
+  const now = () => new Date(Date.UTC(2030, 0, 1, 0, minute++)).toISOString();
+  beforeEach(() => (minute = 0));
+
+  /** One lesson, saved as the app does it. */
+  function play(saved: Progress, value: number, hardDigit?: string) {
+    for (const id of String(value)) {
+      saved.glyphs[id] = id === hardDigit ? hard(now()) : easy(now());
+    }
+    if (!saved.numbers.includes(value)) saved.numbers.push(value);
+    if (value > 10) saved.numberSeen = { ...saved.numberSeen, [value]: now() };
+  }
+
+  test('they come after 10, one after the other', () => {
+    const saved = progress({});
+    const fresh: number[] = [];
+    for (let i = 0; i < lessons.length; i++) {
+      const next = pickNumbers(saved, lessons)[0];
+      fresh.push(next);
+      play(saved, next);
+    }
+    expect(fresh).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 10, ...teens]);
+  });
+
+  test('when all are done, every one of them keeps coming back', () => {
+    const saved = progress({});
+    [...values.slice(1, 10), 0, ...values.slice(10)].forEach((value) => play(saved, value));
+    const last = new Map<number, number>();
+    for (let session = 1; session <= 200; session++) {
+      for (const value of pickNumbers(saved, lessons)) {
+        play(saved, value);
+        last.set(value, session);
+      }
+    }
+    for (const value of teens) expect([value, last.get(value)! > 180]).toEqual([value, true]);
+  });
+
+  test('one with a hard digit comes back, with that digit', () => {
+    const saved = progress({});
+    [...values.slice(1, 10), 0, 10, 11, 12].forEach((value) => play(saved, value));
+    play(saved, 13, '3');
+    expect(pickNumbers(saved, lessons)).toEqual([3, 13]);
+  });
+
+  test('without a date of its own the date of its digits counts', () => {
+    const glyphs = { '1': easy(at(5)), '2': easy(at(6)), '3': easy(at(4)) };
+    const saved = progress(glyphs, { numbers: [1, 2, 12, 13] });
+    const some = lessons.filter(({ value }) => saved.numbers.includes(value));
+    expect(pickNumbers(saved, some)).toEqual([13, 1]);
+    saved.numberSeen = { '12': at(1) };
+    expect(pickNumbers(saved, some)).toEqual([12, 13]);
+  });
+});
+
 describe('only checked ones are offered as new', () => {
   const done = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, easy(at(1))]));
   const offeredIds = (saved: Progress, lessons: NumberLesson[], checked: string[]) =>
