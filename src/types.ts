@@ -62,5 +62,6 @@ export type Progress = {
   takingRight?: number; // the same for 'taking': see src/engine/taking.ts
   robotParts?: string[]; // letters whose part is on its robot; the part of any other finished letter waits
   robotsAwake?: string[]; // names of the worlds whose robot is awake
+  lastDots?: string; // the picture finished last in "Spoji točke"
   hand: 'left' | 'right';
 };

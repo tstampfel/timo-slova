@@ -6,9 +6,11 @@ import { words } from '../../content/words';
 import { TwoAndOne } from '../adding/picture';
 import { BridgePicture } from '../bridge/BridgePicture';
 import { CatchPicture } from '../catch/CatchPicture';
+import { HouseOfDots } from '../dots/HouseOfDots';
 import { addingOpen } from '../engine/adding';
 import { bridgeOpen } from '../engine/bridge';
 import { catchLetterOpen } from '../engine/catchLetter';
+import { connectDotsOpen } from '../engine/dots';
 import { gameToOffer, offerDue } from '../engine/gameOffer';
 import { howManyOpen } from '../engine/howMany';
 import { listenWriteOpen } from '../engine/listenWrite';
@@ -87,18 +89,25 @@ export const GAMES: Record<Section, Game[]> = {
       isOpen: addingOpen,
     },
     {
-      id: 'taking',
-      name: 'Miš i sir',
-      href: '/taking',
-      Picture: MouseAndCheese,
-      isOpen: takingOpen,
-    },
-    {
       id: 'bridge-numbers',
       name: 'Most za Timu',
       href: '/bridge/numbers',
       Picture: BridgePicture,
       isOpen: (progress) => bridgeOpen('numbers', progress),
+    },
+    {
+      id: 'connect-dots',
+      name: 'Spoji točke',
+      href: '/connect-dots',
+      Picture: HouseOfDots,
+      isOpen: connectDotsOpen,
+    },
+    {
+      id: 'taking',
+      name: 'Miš i sir',
+      href: '/taking',
+      Picture: MouseAndCheese,
+      isOpen: takingOpen,
     },
   ],
 };
