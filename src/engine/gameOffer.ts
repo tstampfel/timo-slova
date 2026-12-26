@@ -7,12 +7,11 @@ export function offerDue(finished: number, atLastOffer = 0): boolean {
   return finished - atLastOffer >= EVERY;
 }
 
-/** One of the open games: the first one that was not played yet, otherwise they take turns. */
-export function gameToOffer(
-  open: string[],
-  played: string[],
-  finished: number,
-): string | undefined {
-  const fresh = open.find((id) => !played.includes(id));
-  return fresh ?? open[Math.floor(finished / EVERY) % open.length];
+/**
+ * One of the `open` games, but not the `last` offered one while there is another: the first one
+ * that was not played yet, otherwise the one after the last.
+ */
+export function gameToOffer(open: string[], played: string[], last?: string): string | undefined {
+  const fresh = open.find((id) => id !== last && !played.includes(id));
+  return fresh ?? open[(open.indexOf(last ?? '') + 1) % open.length];
 }

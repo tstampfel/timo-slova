@@ -28,9 +28,26 @@ test('saved progress is loaded again', async () => {
 });
 
 test('the offers are optional, so progress from before them stays valid', async () => {
-  expect(saved).not.toHaveProperty('offeredAt');
-  await saveProgress({ ...saved, offeredAt: { letters: 5 } });
-  expect(await loadProgress()).toEqual({ ...saved, offeredAt: { letters: 5 } });
+  expect(saved).not.toHaveProperty('lastOffer');
+  const lastOffer = { letters: { at: 5, game: 'listen-write' } };
+  await saveProgress({ ...saved, lastOffer });
+  expect(await loadProgress()).toEqual({ ...saved, lastOffer });
+});
+
+test.each([[7], [null], ['x'], [{ letters: 5 }], [{ letters: { at: '5', game: 'a' } }]])(
+  'the broken offer %j counts as none and costs no other progress',
+  async (lastOffer) => {
+    await store({ ...saved, lastOffer });
+    const { lastOffer: loaded, ...rest } = await loadProgress();
+    expect(rest).toEqual(saved);
+    expect(loaded?.letters).toBeUndefined();
+  },
+);
+
+test('a broken offer on one map leaves the one on the other', async () => {
+  const numbers = { at: 5, game: 'how-many' };
+  await store({ ...saved, lastOffer: { letters: 5, numbers } });
+  expect((await loadProgress()).lastOffer).toEqual({ numbers });
 });
 
 test('the played games are optional, so progress from before them stays valid', async () => {
@@ -77,7 +94,6 @@ test.each<[string, unknown]>([
   ['damaged words', { ...saved, words: [1] }],
   ['damaged numbers', { ...saved, numbers: ['1'] }],
   ['damaged games', { ...saved, games: [1] }],
-  ['damaged offers', { ...saved, offeredAt: { letters: '5' } }],
   ['an unknown hand', { ...saved, hand: 'both' }],
 ])('starts fresh with %s', async (_name, value) => {
   await store(value);

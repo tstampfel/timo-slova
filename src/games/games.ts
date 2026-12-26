@@ -72,10 +72,11 @@ export function openGames(section: Section, progress: Progress): OpenGame[] {
 /** The game Timo offers on the map in this visit, if one is due. */
 export function dueGame(section: Section, progress: Progress): Game | undefined {
   const finished = finishedIn(section, progress);
-  if (!offerDue(finished, progress.offeredAt?.[section])) return undefined;
+  const last = progress.lastOffer?.[section];
+  if (!offerDue(finished, last?.at)) return undefined;
   const games = openGames(section, progress).filter(({ neverOffered }) => !neverOffered);
   const ids = games.map(({ id }) => id);
-  const offered = gameToOffer(ids, progress.games ?? [], finished);
+  const offered = gameToOffer(ids, progress.games ?? [], last?.game);
   return games.find(({ id }) => id === offered);
 }
 

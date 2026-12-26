@@ -16,7 +16,7 @@ import { GAMES } from '../src/games/games';
 import type * as CurrentProgress from '../src/storage/currentProgress';
 import { freshProgress, loadProgress, saveProgress } from '../src/storage/progress';
 import type { Progress } from '../src/types';
-import { sayAll } from '../src/voice';
+import { sayAll, stop } from '../src/voice';
 
 // The real maps, pages, router and storage. Only the games, the drawings and the voice are
 // replaced. The games are played in number-games.test.tsx and listen-write.test.tsx.
@@ -115,6 +115,7 @@ const finished = (letters: string) =>
   );
 const FIVE = [1, 2, 3, 4, 5];
 const TO_ZERO = [...FIVE, 6, 7, 8, 9, 0];
+const LAST = { at: 5, game: 'how-many' };
 const NEW = 'Nova igra';
 const OFFER = 'Idemo se igrati!';
 const HOW_MANY = 'Koliko ih je?';
@@ -205,15 +206,15 @@ describe('the page', () => {
     expect(mockOpened).toHaveBeenCalledTimes(1);
   });
 
-  test('"Još jednom" starts a new game', async () => {
-    jest.spyOn(Math, 'random').mockReturnValue(0); // the same rounds, but still a new game
+  test('"Još jednom" gives the open game new rounds', async () => {
     await open('/numbers', { numbers: FIVE });
     await press('Igre');
     await press(HOW_MANY);
+    const { tasks } = mockGame!;
     await act(async () => mockGame!.onAgain());
-    expect(mockOpened).toHaveBeenCalledTimes(2);
-    expect(shown()).toContain('game:how-many');
-    jest.mocked(Math.random).mockRestore();
+    expect(mockGame!.tasks).toHaveLength(3);
+    expect(mockGame!.tasks).not.toBe(tasks);
+    expect(mockOpened).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -223,11 +224,11 @@ describe('the offer', () => {
     await wait(7400);
     expect(offers()).toBe(0);
     expect(shown()).not.toContain(OFFER);
-    expect((await loadProgress()).offeredAt).toBeUndefined();
+    expect((await loadProgress()).lastOffer).toBeUndefined();
     await wait(200);
     expect(offers()).toBe(1);
     expect(shown()).toContain(OFFER);
-    expect((await loadProgress()).offeredAt).toEqual({ numbers: 5 });
+    expect((await loadProgress()).lastOffer).toEqual({ numbers: { at: 5, game: 'how-many' } });
     await wait(60_000);
     expect(offers()).toBe(1);
   });
@@ -258,9 +259,16 @@ describe('the offer', () => {
     [6, 0],
     [7, 1],
   ])('after an offer at 5, with %i numbers there are %i', async (count, expected) => {
-    await open('/numbers', { numbers: TO_ZERO.slice(0, count), offeredAt: { numbers: 5 } });
+    await open('/numbers', { numbers: TO_ZERO.slice(0, count), lastOffer: { numbers: LAST } });
     await wait(60_000);
     expect(offers()).toBe(expected);
+  });
+
+  test('a game that was offered and not played gives way to another one', async () => {
+    const saved = { numbers: TO_ZERO, games: ['which-missing'] };
+    await open('/numbers', { ...saved, lastOffer: { numbers: LAST } });
+    await wait(8000);
+    expect(find(`${OFFER} ${WHICH_MISSING}`)).toHaveLength(1);
   });
 
   test('a child who leaves the map in time gets it in the next visit', async () => {
@@ -284,7 +292,9 @@ describe('the offer', () => {
     await app('active');
     await wait(8000);
     expect(offers()).toBe(1);
+    jest.mocked(stop).mockClear();
     await app('background');
+    expect(stop).toHaveBeenCalled(); // he may still be speaking
     await app('active');
     await wait(60_000);
     expect(offers()).toBe(1);
@@ -295,9 +305,12 @@ describe('the offer', () => {
     await wait(60_000);
     expect(offers()).toBe(0);
     await act(async () => root.unmount());
-    await open('/letters', { glyphs: finished('ITAMO'), offeredAt: { numbers: 5 } });
+    await open('/letters', { glyphs: finished('ITAMO'), lastOffer: { numbers: LAST } });
     await wait(8000);
     expect(find(`${OFFER} Slušaj i napiši`)).toHaveLength(1);
-    expect((await loadProgress()).offeredAt).toEqual({ numbers: 5, letters: 5 });
+    expect((await loadProgress()).lastOffer).toEqual({
+      numbers: LAST,
+      letters: { at: 5, game: 'listen-write' },
+    });
   });
 });

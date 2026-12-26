@@ -23,6 +23,9 @@ const CONTROLLER = [
   'M15 11.8h.01M17.5 10.2h.01',
 ];
 
+// Left of Timo at the first letter, and above Timo on the numbers map.
+const OFFER_PLACES = { letters: { left: 20, top: 150 }, numbers: { left: 51, top: 100 } };
+
 const PAGES = { letters: '/letter-games', numbers: '/number-games' } as const;
 
 /** The button "Igre" of a map, with the first open game, and the game that Timo offers. */
@@ -33,7 +36,7 @@ export function MapGames({ section, onOpen }: { section: Section; onOpen: (href:
     <>
       <GamesButton bounces={!!offer} onOpen={() => onOpen(PAGES[section])} />
       {offer && (
-        <Pop style={styles.offerPlace}>
+        <Pop style={[styles.offerPlace, OFFER_PLACES[section]]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${voiceLines['offer-game'].text} ${offer.name}`}
@@ -87,8 +90,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   name: { ...text, fontSize: 40, lineHeight: 52 },
-  // Left of Timo at the first letter, and above Timo on the numbers map.
-  offerPlace: { position: 'absolute', left: 32, top: 150 },
+  offerPlace: { position: 'absolute' },
   offer: {
     width: 208,
     height: 154,

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { dueGame, finishedIn, type Game, openGames, type Section } from '../games/games';
 import { gameOffered } from '../storage/currentProgress';
 import type { Progress } from '../types';
-import { sayAll } from '../voice';
+import { sayAll, stop } from '../voice';
 import { useAway } from '../voice/useAway';
 import { useMap } from './useMap';
 
@@ -39,16 +39,21 @@ export function useGameOffer(section: Section) {
     if (focused) return () => setOffer(undefined); // the visit is over
   }, [focused]);
 
-  const waits = focused && !away && !offer && map?.due !== undefined;
+  const due = focused && !away && !offer ? map?.due : undefined;
+  const finished = map?.finished ?? 0;
   useEffect(() => {
-    if (!waits) return;
+    if (!due) return;
     const quiet = setTimeout(() => {
-      setOffer(map!.due);
+      setOffer(due);
       sayAll(['offer-game']);
-      gameOffered(section, map!.finished);
+      gameOffered(section, { at: finished, game: due.id });
     }, QUIET_MS);
     return () => clearTimeout(quiet);
-  }, [waits, map, section]);
+  }, [due, finished, section]);
+
+  useEffect(() => {
+    if (offer && away) stop(); // he may still be speaking
+  }, [offer, away]);
 
   return { anyOpen: map?.anyOpen ?? false, offer };
 }

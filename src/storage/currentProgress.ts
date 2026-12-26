@@ -1,4 +1,4 @@
-import type { Progress } from '../types';
+import type { Offer, Progress } from '../types';
 import { freshProgress, loadProgress, saveProgress } from './progress';
 
 // The progress of this run of the app. It is read once; after that, memory is the truth.
@@ -49,13 +49,10 @@ export function finishGame(id: string) {
   });
 }
 
-/**
- * Remembers that Timo offered a game when `finished` letters or numbers were done, also when it
- * cannot be saved. Never rejects.
- */
-export function gameOffered(section: 'letters' | 'numbers', finished: number) {
+/** Remembers the game Timo offered on a map, also when it cannot be saved. Never rejects. */
+export function gameOffered(section: 'letters' | 'numbers', offer: Offer) {
   return change((progress) => {
-    progress.offeredAt = { ...progress.offeredAt, [section]: finished };
+    progress.lastOffer = { ...progress.lastOffer, [section]: offer };
   });
 }
 

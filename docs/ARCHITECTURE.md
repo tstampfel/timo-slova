@@ -74,8 +74,8 @@ Numbers follow the same rules, separately from letters and without a word. A num
 - A game that was not played to the end yet has a star, and its card pops in. "Moje riječi" is an album: its star goes away once it was opened.
 - 6 cards on a page, with the arrows of "Moje riječi".
 - After the last round of a game there is "Dalje" and the round arrow "Još jednom", which starts a new game. "Dalje" and the house lead to the page, and the house there to the map.
-- "Idemo se igrati!": after 8 seconds on the map without a tap Timo offers one game, once in a visit, and the button bounces. The card of the offer opens the game itself. It is due when a game is open and at least 2 more letters (or numbers) are finished than at the last offer, saved in `Progress.offeredAt`. It counts as made when it is spoken.
-- He offers the first game that was not played yet; when all were played, they take turns. The album is never offered. Only `src/map/useGameOffer.ts` says the offer.
+- "Idemo se igrati!": after 8 seconds on the map without a tap Timo offers one game, once in a visit, and the button bounces. The card of the offer opens the game itself. It is due when a game is open and at least 2 more letters (or numbers) are finished than at the last offer, saved in `Progress.lastOffer`. It counts as made when it is spoken.
+- He offers the first game that was not played yet; when all were played, they take turns. The same game never comes twice in a row while another one is open. The album is never offered. Only `src/map/useGameOffer.ts` says the offer.
 
 ### Moje riječi
 
@@ -238,6 +238,9 @@ export type Reaction = {
 // next(state, event) => { state, reaction }
 // checkStroke(pen, stroke, tolerance) => StrokeResult
 
+// `at` is how many letters or numbers were finished then, `game` an ID as in Progress.games
+export type Offer = { at: number; game: string };
+
 export type Progress = {
   version: 1;
   // lastSeen: full ISO timestamp, UTC
@@ -245,7 +248,7 @@ export type Progress = {
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
   games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', and 'words' once opened
-  offeredAt?: { letters?: number; numbers?: number }; // finished ones when Timo last offered a game
+  lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
   hand: 'left' | 'right';
 };
 ```

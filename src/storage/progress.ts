@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Progress } from '../types';
+import type { Offer, Progress } from '../types';
 
 const KEY = 'progress';
 const DAMAGED_KEY = 'progress-damaged';
@@ -35,7 +35,9 @@ function parseProgress(text: string): Progress | undefined {
     const data: unknown = JSON.parse(text);
     // Progress saved before there were words has no list of them.
     const full = isRecord(data) ? { words: [], ...data } : data;
-    return isProgress(full) ? full : undefined;
+    if (!isProgress(full)) return undefined;
+    const { lastOffer, ...rest } = full;
+    return lastOffer === undefined ? rest : { ...rest, lastOffer: goodOffers(lastOffer) };
   } catch {
     return undefined;
   }
@@ -50,7 +52,6 @@ function isProgress(data: unknown): data is Progress {
     isListOf('string', data.words) &&
     isListOf('number', data.numbers) &&
     (data.games === undefined || isListOf('string', data.games)) &&
-    (data.offeredAt === undefined || isOffers(data.offeredAt)) &&
     (data.hand === 'left' || data.hand === 'right')
   );
 }
@@ -65,11 +66,18 @@ function isGlyphProgress(data: unknown): boolean {
   );
 }
 
-function isOffers(data: unknown): boolean {
-  return (
-    isRecord(data) &&
-    [data.letters, data.numbers].every((n) => n === undefined || typeof n === 'number')
-  );
+/** Only the good offers. A broken one counts as none and costs no other progress. */
+function goodOffers(data: unknown): Progress['lastOffer'] {
+  if (!isRecord(data)) return undefined;
+  const { letters, numbers } = data;
+  return {
+    ...(isOffer(letters) && { letters }),
+    ...(isOffer(numbers) && { numbers }),
+  };
+}
+
+function isOffer(data: unknown): data is Offer {
+  return isRecord(data) && typeof data.at === 'number' && typeof data.game === 'string';
 }
 
 function isRecord(data: unknown): data is Record<string, unknown> {
