@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ExpoRoot, Stack } from 'expo-router';
 import { act, type ComponentProps } from 'react';
-import { AppState, type AppStateStatus } from 'react-native';
+import { AppState, type AppStateStatus, StyleSheet } from 'react-native';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
 import CatchLetterRoute from '../app/catch-letter';
@@ -201,6 +201,45 @@ describe('the page', () => {
     expect((await loadProgress()).games).toEqual(['words']);
   });
 
+  test('all six number games fit on one page, in their order, each new one with its star', async () => {
+    const names = [HOW_MANY, WHICH_MISSING, 'Stroj za zbrajanje', 'Most za Timu'];
+    names.push('Spoji točke', 'Miš i sir');
+    expect(GAMES.numbers.map(({ name }) => name)).toEqual(names);
+    await open('/numbers', { numbers: TO_ZERO, addingRight: 6 });
+    await press('Igre');
+    const isCard = ({ props }: TestInstance) => names.includes(props.accessibilityLabel);
+    const cards = root.container.queryAll(isCard);
+    expect(cards.map(({ props }) => props.accessibilityLabel)).toEqual(names);
+    for (const card of cards) {
+      const stars = card.queryAll(({ props }) => props.accessibilityLabel === NEW);
+      expect(stars).toHaveLength(1);
+    }
+    expect(find('Sljedeća stranica')).toHaveLength(0);
+
+    // Where the cards and their stars are, by the styles they really have.
+    const styleOf = (node: TestInstance) => StyleSheet.flatten(node.props.style);
+    const page = styleOf(root.container.queryAll((n) => styleOf(n)?.flexWrap === 'wrap')[0]);
+    const { width, height } = styleOf(cards[0]);
+    const star = styleOf(find(NEW)[0]);
+    const inRow = Math.floor((page.width + page.columnGap) / (width + page.columnGap));
+    expect(inRow).toBe(3);
+    const rows = Math.ceil(cards.length / inRow);
+    expect(page.left + page.width - star.right).toBeLessThanOrEqual(1280);
+    expect(page.top + rows * height + (rows - 1) * page.rowGap).toBeLessThanOrEqual(732);
+    expect(page.top + star.top).toBeGreaterThanOrEqual(26 + 66); // below the title
+  });
+
+  test.each(GAMES.numbers.map(({ id }) => id))(
+    'only %s is new when the others were played',
+    async (id) => {
+      await open('/numbers', { numbers: TO_ZERO, addingRight: 6, games: allBut(id) });
+      await press('Igre');
+      const { name } = GAMES.numbers.find((game) => game.id === id)!;
+      expect(find(NEW)).toHaveLength(1);
+      expect(find(name)[0].queryAll((n) => n.props.accessibilityLabel === NEW)).toHaveLength(1);
+    },
+  );
+
   test('with more than six games there are arrows', async () => {
     const real = GAMES.numbers.splice(0);
     const eight = ['1', '2', 'a', 'b', 'c', 'd', 'e', 'f'];
@@ -309,6 +348,7 @@ test('"Gladni robot" has a card from the 5th letter on, also without recordings'
   await open('/letters', { glyphs: finished('ITAMO') });
   await press('Igre');
   expect(find('Gladni robot')).toHaveLength(1);
+  expect(GAMES.letters.at(-1)!.name).toBe('Gladni robot'); // the last card
 });
 
 describe('the offer', () => {

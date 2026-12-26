@@ -50,6 +50,9 @@ export function leftOf(
   );
 }
 
+/** The card for a result of up to two digits: see result.ts. */
+export const RESULT_CARD = { width: 620, height: 364 };
+
 /** Where the board of a game is on the 1280 x 800 screen. The card has the same sides. */
 export const BOARD = { left: 440, top: 40, width: 792 };
 
