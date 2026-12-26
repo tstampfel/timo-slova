@@ -128,8 +128,9 @@ async function openGame(made = ['KONJ', 'MAČAK'], ready = true) {
   if (ready) await wait(1000);
 }
 
+// The line breaks of the bubble are read as spaces: see BubbleText.
 const text = (node: TestInstance | string): string =>
-  typeof node === 'string' ? node : node.children.map(text).join('');
+  typeof node === 'string' ? node.replace(/\s/g, ' ') : node.children.map(text).join('');
 const shown = () => text(root.container);
 /** In small steps, because React shows a change only at the end of each. */
 async function wait(ms: number) {

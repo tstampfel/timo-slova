@@ -90,8 +90,9 @@ const move = (at: Point) => send('onTouchesMove', at);
 const up = (at: Point) => send('onTouchesUp', at);
 const middle = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
+// The line breaks of the bubble are read as spaces: see BubbleText.
 const text = (node: TestInstance | string): string =>
-  typeof node === 'string' ? node : node.children.map(text).join('');
+  typeof node === 'string' ? node.replace(/\s/g, ' ') : node.children.map(text).join('');
 const seen = () => text(root.container);
 const said = () => jest.mocked(sayAll).mock.calls.map(([ids]) => ids);
 const paths = () => root.container.queryAll((node) => node.type === 'skia-path');

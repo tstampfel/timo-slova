@@ -78,8 +78,9 @@ const UP_TO_10 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 10];
 let root: Root;
 let onBack: (() => boolean | null | undefined)[];
 
+// A space that does not break is read as a space: see BubbleText.
 const text = (node: TestInstance | string): string =>
-  typeof node === 'string' ? node : node.children.map(text).join('');
+  typeof node === 'string' ? node.replaceAll('\u00A0', ' ') : node.children.map(text).join('');
 const labelled = (label: string) =>
   root.container.queryAll((node) => node.props.accessibilityLabel === label);
 const numberButtons = () =>

@@ -7,6 +7,7 @@ import type { World } from '../map/lettersMap';
 import { Timo } from '../timo/Timo';
 import type { Mood } from '../types';
 import { AgainButton } from '../ui/AgainButton';
+import { BubbleText } from '../ui/BubbleText';
 import { HOUSE, Icon } from '../ui/Icon';
 import { LOUDSPEAKER } from '../ui/ListenButton';
 import { FoodCard } from './FoodCard';
@@ -48,7 +49,7 @@ export function HungryRobotScreen({ world, newGame, onDone, onHome }: Props) {
         Gladni robot
       </Text>
       <View style={styles.bubble}>
-        <Text style={styles.bubbleText}>{bubble}</Text>
+        <BubbleText style={styles.bubbleText} text={bubble} />
       </View>
       <View style={styles.timo} pointerEvents="none">
         {/* Not a letter on his chest: the robot holds the one that counts. */}

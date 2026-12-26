@@ -6,6 +6,7 @@ import { voiceLines } from '../../content/voice-lines';
 import { buildQuestion, glowsNow, isBuilt, isLastBuilt, isPlaced } from '../engine/buildWord';
 import { Timo } from '../timo/Timo';
 import type { Mood } from '../types';
+import { BubbleText } from '../ui/BubbleText';
 import { Hills } from '../ui/Hills';
 import { HOUSE, Icon } from '../ui/Icon';
 import { LOUDSPEAKER } from '../ui/ListenButton';
@@ -60,9 +61,10 @@ export function BuildWordScreen({ newGame, onDone, onHome }: Props) {
       </Text>
       {!built && (
         <View style={styles.bubble}>
-          <Text style={styles.bubbleText}>
-            {voiceLines[missed ? 'help-shape' : buildQuestion(game)].text}
-          </Text>
+          <BubbleText
+            style={styles.bubbleText}
+            text={voiceLines[missed ? 'help-shape' : buildQuestion(game)].text}
+          />
         </View>
       )}
       <View style={styles.timo} pointerEvents="none">

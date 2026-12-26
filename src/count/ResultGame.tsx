@@ -8,6 +8,7 @@ import { placeOfHelp } from '../lesson/scene';
 import { Timo } from '../timo/Timo';
 import type { Mood, Point } from '../types';
 import { AgainButton } from '../ui/AgainButton';
+import { BubbleText } from '../ui/BubbleText';
 import { HOUSE, Icon } from '../ui/Icon';
 import { NextButton } from '../ui/NextButton';
 import { useAway } from '../voice/useAway';
@@ -136,7 +137,7 @@ export function ResultFrame({
       </Text>
       {bubble && (
         <View style={styles.bubble}>
-          <Text style={styles.bubbleText}>{voiceLines[bubble].text}</Text>
+          <BubbleText style={styles.bubbleText} text={voiceLines[bubble].text} />
         </View>
       )}
       <View style={styles.timo}>

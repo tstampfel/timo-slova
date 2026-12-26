@@ -121,8 +121,9 @@ async function play(change: () => void) {
   await show();
 }
 
+// A space that does not break is read as a space: see BubbleText.
 const text = (node: TestInstance | string): string =>
-  typeof node === 'string' ? node : node.children.map(text).join('');
+  typeof node === 'string' ? node.replaceAll('\u00A0', ' ') : node.children.map(text).join('');
 const all = () => text(root.container);
 const labelled = (label: string) =>
   root.container.queryAll((n) => n.props.accessibilityLabel === label)[0];

@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     fontSize: 88,
     lineHeight: 140,
     textAlign: 'center',
-    color: '#FFFFFF',
+    color: '#12304A',
   },
   longMinus: { fontSize: 56 },
   card: { position: 'absolute', ...WRITING },

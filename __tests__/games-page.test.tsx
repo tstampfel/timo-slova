@@ -115,8 +115,9 @@ async function open(location: string, saved: Partial<Progress>) {
 }
 
 const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
+// A space that does not break is read as a space: see BubbleText.
 const text = (node: TestInstance | string): string =>
-  typeof node === 'string' ? node : node.children.map(text).join('');
+  typeof node === 'string' ? node.replaceAll('\u00A0', ' ') : node.children.map(text).join('');
 const shown = () => text(root.container);
 const find = (label: string) =>
   root.container.queryAll((node) => node.props.accessibilityLabel === label);

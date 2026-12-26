@@ -12,6 +12,7 @@ import Animated, {
 
 import { BobbingTimo } from '../timo/BobbingTimo';
 import type { Point } from '../types';
+import { BubbleText } from '../ui/BubbleText';
 import { START, START_PEAK } from './layout';
 import { Pop } from './Moves';
 
@@ -78,13 +79,10 @@ export function MapTimo({ at: { x, y }, from, width, letter, hops, waving, onPre
   );
 }
 
-/** Each sentence starts on a new line, and a long one is broken evenly, so no word stands alone. */
 export function Bubble({ text, style }: { text: string; style: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.bubble, style]} pointerEvents="none">
-      <Text style={styles.bubbleText} textBreakStrategy="balanced">
-        {text.replaceAll('! ', '!\n')}
-      </Text>
+      <BubbleText style={styles.bubbleText} text={text} />
     </View>
   );
 }
