@@ -1,0 +1,65 @@
+import { lineLength, pathToPoints } from '../strokes/path';
+import type { Point } from '../types';
+
+// Where things stand on the letters map, on the 1280 x 800 screen of docs/design/Put.dc.html. The
+// world cards start at 656, so the path is higher and flatter than in the design.
+
+/** Middle points of the letters. A world with fewer letters uses the first ones. */
+export const SPOTS: Point[] = [
+  { x: 330, y: 450 },
+  { x: 475, y: 424 },
+  { x: 625, y: 450 },
+  { x: 775, y: 424 },
+  { x: 915, y: 440 },
+];
+
+const ROAD_START = 'M150 490';
+/** One curve to each spot, and one to the star of the magic word. */
+const CURVES = [
+  'C230 510 270 466 330 450',
+  'C390 434 425 424 475 424',
+  'C525 424 570 450 625 450',
+  'C680 450 720 424 775 424',
+  'C830 424 865 432 915 440',
+  'C965 448 1095 470 1140 440',
+];
+const roadTo = (curves: number) => [ROAD_START, ...CURVES.slice(0, curves)].join(' ');
+export const ROAD = roadTo(CURVES.length);
+
+const lengthTo = (curves: number) => lineLength(pathToPoints(roadTo(curves)));
+/** The part of the road, from 0 to 1, up to each spot. */
+export const ROAD_PARTS = SPOTS.map((_, i) => lengthTo(i + 1) / lengthTo(CURVES.length));
+
+/** The yellow letter, "Kreni!" and Timo. */
+export const YELLOW_SIZE = 152;
+export const TIMO_WIDTH = 156;
+export const START = { width: 272, height: 84, top: 552 };
+/** The top left corner of Timo above a letter. At the last one he makes room for the robot card. */
+export const TIMO_SPOTS = SPOTS.map(({ x, y }, i) => ({
+  x: x - TIMO_WIDTH / 2 - (i === 4 ? 30 : 0),
+  y: y - 282, // clear of the letter, also in a pulse
+}));
+
+/** The biggest sizes in a pop and in the pulse, as a part of the normal size. */
+export const POP_PEAK = 1.25;
+export const START_PEAK = 1.1; // there is not much room around "Kreni!"
+export const PULSE_PEAK = 1.07;
+
+/** The stars beside the next letter or number: middle point, from its middle, and reach. */
+export type Star = { x: number; y: number; reach: number };
+export const STARS: Star[] = [
+  { x: -80, y: -74, reach: 28 },
+  { x: 74, y: -78, reach: 22 },
+];
+
+/**
+ * On the numbers map Timo stands to the left of 1 and 6, and 5 and 10 are at the edge of the
+ * screen. The star on that side goes to the opposite corner.
+ */
+export function starsOfNumber(value: number): Star[] {
+  const column = value % 5;
+  const full = column === 1 ? -1 : column === 0 ? 1 : 0;
+  return STARS.map((star) =>
+    Math.sign(star.x) === full ? { ...star, x: -star.x, y: -star.y } : star,
+  );
+}
