@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'test-renderer'; // comes with jest-expo
 import { JOIN_MS } from '../canvas/ink';
 import type { Way } from '../engine/dots';
 import type { Point } from '../types';
-import { DotsCanvas, INK_UNIT } from './DotsCanvas';
+import { DotsCanvas, INK_UNIT, TOUCH } from './DotsCanvas';
 
 // The real canvas with worklets run in place. Only the drawing and the native side are replaced.
 type Callbacks = Record<string, ((event: object) => void) | undefined>;
@@ -13,7 +13,9 @@ let mockCallbacks: Callbacks;
 let mockHover: (event: object) => void;
 let mockLines: () => string[];
 
-jest.mock('react-native', () => ({ StyleSheet: { absoluteFill: {} } }));
+jest.mock('react-native', () => ({
+  StyleSheet: { absoluteFill: {}, create: (styles: object) => styles },
+}));
 jest.mock('react-native-worklets', () => ({
   scheduleOnRN: (run: (...args: unknown[]) => void, ...args: unknown[]) => run(...args),
   scheduleOnUI: (run: () => void) => run(),
@@ -114,6 +116,25 @@ test('each dot is told as soon as the line is there, before the finger lifts', (
   const { lines } = onReach.mock.lastCall![0];
   expect(lines).toHaveLength(2);
   expect(lines[0][0].x * INK_UNIT).toBeCloseTo(500);
+});
+
+test('the next dot is reached when the line touches its drawn edge, and starts are as before', () => {
+  expect(TOUCH).toBe(40.5); // the yellow dot is 65 wide, the line 16
+  down(531, 200); // not at dot 1, though the line would touch it
+  move(700, 200);
+  up();
+  expect(reached()).toEqual([]);
+  down(500, 200);
+  move(759, 200);
+  expect(reached()).toEqual([1]);
+  move(760, 200);
+  up();
+  wait(JOIN_MS);
+  expect(reached()).toEqual([1, 2]);
+  expect(inVain()).toBe(0);
+  down(800, 231);
+  move(800, 500);
+  expect(reached()).toEqual([1, 2]);
 });
 
 test('a finger that rests on a dot or is lifted there reaches nothing', () => {
@@ -238,7 +259,7 @@ test('joined taps never reach a dot by the distance between them', () => {
   up();
   wait(JOIN_MS);
   down(500, 200);
-  move(535, 200);
+  move(534, 200);
   up();
   tap(560, 200); // a line, and then a tap on dot 2
   wait(JOIN_MS);

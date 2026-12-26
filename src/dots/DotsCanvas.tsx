@@ -37,10 +37,14 @@ import {
 } from '../canvas/ink';
 import { follow, NEAR, NO_WAY, startsRight, type Way } from '../engine/dots';
 import type { Point } from '../types';
+import { NEXT_EDGE } from './Dot';
 
 /** One unit of src/canvas/ink.ts on the screen, as on the writing card: 100 units are 440 wide. */
 export const INK_UNIT = 4.4;
 export const LINE = { color: '#1F8A6D', width: 16 };
+
+/** How close to the next dot a line reaches it: what looks like touching counts. */
+export const TOUCH = NEXT_EDGE + LINE.width / 2;
 
 const toInk = ({ x, y }: Point): Point => {
   'worklet';
@@ -170,7 +174,7 @@ export function DotsCanvas({ dots, reached, takesInk, onReach, onLost, finished 
           ink.set(next);
           // A resting hand or a tap reaches nothing, also when it is joined to a line.
           if (!moved(next.line.slice(next.joined))) continue;
-          const after = follow(targets.get(), way.get(), next.line, near);
+          const after = follow(targets.get(), way.get(), next.line, near, TOUCH / INK_UNIT);
           if (after.way === way.get()) {
             if (stage.get() === 'new') stage.set('drawn');
             continue;

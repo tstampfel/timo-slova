@@ -46,6 +46,9 @@ const RADIUS = 24;
 const NEXT = 30;
 const BORDER = 5;
 
+/** From the centre of the next dot to its drawn edge. */
+export const NEXT_EDGE = NEXT + BORDER / 2;
+
 const styles = StyleSheet.create({
   dot: {
     position: 'absolute',

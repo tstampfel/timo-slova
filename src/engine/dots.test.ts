@@ -75,7 +75,9 @@ const kept = (dots: Point[], from: number, ...points: [number, number][]) => [
   ...line(...points),
   dots[from],
 ];
-const run = (way: Way, ...points: [number, number][]) => follow(DOTS, way, line(...points), NEAR);
+const TOUCH = 40;
+const run = (way: Way, ...points: [number, number][]) =>
+  follow(DOTS, way, line(...points), NEAR, TOUCH);
 
 test('a line starts at the first dot, and then at the dot reached last', () => {
   const starts = (way: Way, x: number, y: number) => startsRight(DOTS, way, { x, y }, NEAR);
@@ -98,15 +100,24 @@ test('a line at the first dot reaches it', () => {
   expect(rest).toEqual(line([5, 5], [40, 0]));
 });
 
-test('a line reaches the next dot at 30 units, and not before', () => {
+test('a line reaches the next dot when it touches it, and not before', () => {
   const before = at(1);
-  const short = run(before, [0, 0], [169, 0]);
+  const short = run(before, [0, 0], [159, 0]);
   expect(short.way).toBe(before);
-  expect(short.rest).toEqual(line([0, 0], [169, 0]));
-  expect(run(before, [0, 0], [170, 0])).toEqual({
-    way: { reached: 2, lines: [kept(DOTS, 1, [0, 0], [170, 0])] },
-    rest: line([170, 0], [170, 0]),
+  expect(short.rest).toEqual(line([0, 0], [159, 0]));
+  expect(run(before, [0, 0], [160, 0])).toEqual({
+    way: { reached: 2, lines: [kept(DOTS, 1, [0, 0], [160, 0])] },
+    rest: line([160, 0], [160, 0]),
   });
+});
+
+test('one point between two close dots reaches only the first of them', () => {
+  const close = [0, 200, 275].map((x) => ({ x, y: 0 }));
+  const past = (...points: [number, number][]) =>
+    follow(close, at(1), line(...points), NEAR, TOUCH).way.reached;
+  expect(past([0, 0], [237, 100], [237, 10])).toBe(2);
+  expect(past([0, 0], [237, 100], [237, 10], [245, 0])).toBe(3);
+  expect(past([0, 0], [236, 0])).toBe(3); // drawn on from the one before until it touches
 });
 
 test('a crooked line is right and stays as it was drawn', () => {
@@ -132,7 +143,7 @@ test('one line goes on through several dots, and is cut at each of them', () => 
 
 test('a quick line reaches the dots between two of its points', () => {
   const row = [0, 100, 200, 300].map((x) => ({ x, y: 0 }));
-  const { way } = follow(row, NO_WAY, line([0, 10], [250, 10]), NEAR);
+  const { way } = follow(row, NO_WAY, line([0, 10], [250, 10]), NEAR, TOUCH);
   expect(way.reached).toBe(3);
   expect(way.lines).toEqual([kept(row, 1, [0, 10], [100, 10]), kept(row, 2, [100, 10], [200, 10])]);
 });

@@ -6,7 +6,7 @@ import type { Point, Progress } from '../types';
 const FEWEST = 5;
 const MOST = 10;
 
-/** How close to a dot counts as on it, on the 1280 x 800 screen. */
+/** How close to a dot a line may start, on the 1280 x 800 screen. */
 export const NEAR = 30;
 
 /** Only in pictures with `from` to `to` dots, or from `from` on. In all of them without both. */
@@ -68,23 +68,28 @@ function closest(from: Point, to: Point, dot: Point): Point {
  * Follows a line that started right. It may reach several dots, but only in their order, and it may
  * be as crooked as the child likes. Returns the way, the same one if no dot was reached, and the
  * rest of the line after the last reached dot. Without the centres of the dots the finished picture
- * would have gaps, as a dot is reached before the finger is there. All points and `near` have the
- * same unit.
+ * would have gaps, as a dot is reached before the finger is there.
+ *
+ * A dot is reached within `touch` of it. Two dots may be so close that one point touches both: then
+ * that point reaches only the first, and the line must go on to within `near` of the second, or go
+ * on with the next touch event. All points and distances have the same unit.
  */
-export function follow(dots: Point[], way: Way, line: Point[], near: number) {
+export function follow(dots: Point[], way: Way, line: Point[], near: number, touch: number) {
   'worklet';
   let { reached, lines } = way;
   if (reached === 0) reached = 1; // the line starts there
   let rest = [line[0]];
+  let enough = touch;
   for (let i = 1; i < line.length; i++) {
     let from = line[i - 1];
     while (reached < dots.length) {
       const at = closest(from, line[i], dots[reached]);
-      if (!isNear(at, dots[reached], near)) break;
+      if (!isNear(at, dots[reached], enough)) break;
       lines = [...lines, [dots[reached - 1], ...rest, at, dots[reached]]];
       rest = [at];
       from = at;
       reached++;
+      enough = reached < dots.length && isNear(at, dots[reached], touch) ? near : touch;
     }
     rest.push(line[i]);
   }

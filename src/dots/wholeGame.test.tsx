@@ -8,6 +8,7 @@ import { finishDots } from '../storage/currentProgress';
 import type { Point } from '../types';
 import { sayAll } from '../voice';
 import { ConnectDotsScreen } from './ConnectDotsScreen';
+import { TOUCH } from './DotsCanvas';
 import { outline, PICTURES } from './pictures';
 
 // The real screen, canvas and finished picture together, played with touches. Every Skia path is
@@ -259,7 +260,7 @@ test.each(
   expect(drawn()).toContain(`M${at(dots[count - 1])} L${at(dots[0])}`);
   // Outside the dots every point is still where the child drew it.
   const far = touched.filter((point) =>
-    dots.every((dot) => Math.hypot(point.x - dot.x, point.y - dot.y) > 35),
+    dots.every((dot) => Math.hypot(point.x - dot.x, point.y - dot.y) > TOUCH),
   );
   const all = lines.join(' ');
   expect(far.filter((point) => !all.includes(place(point)))).toEqual([]);
