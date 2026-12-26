@@ -13,6 +13,7 @@ import {
   PULSE_PEAK,
   ROAD,
   ROAD_PARTS,
+  ROAD_WIDTH,
   ROBOT_CARD,
   ROBOT_COUNT,
   ROBOT_PEAK,
@@ -70,6 +71,31 @@ test('the road goes through every letter, in order', () => {
   expect(ROAD_PARTS).toEqual([...ROAD_PARTS].sort((a, b) => a - b));
   expect(ROAD_PARTS[0]).toBeGreaterThan(0);
   expect(ROAD_PARTS[4]).toBeLessThan(1);
+});
+
+test('the yellow filling ends right at each letter, as Skia measures the road', async () => {
+  const init = jest.requireActual('canvaskit-wasm/bin/full/canvaskit');
+  const canvasKit = await init({});
+  const path = canvasKit.Path.MakeFromSVGString(ROAD);
+  const measure = new canvasKit.ContourMeasureIter(path, false, 1).next();
+  SPOTS.forEach((spot, i) => {
+    const [x, y] = measure.getPosTan(ROAD_PARTS[i] * measure.length());
+    expect(Math.hypot(x - spot.x, y - spot.y)).toBeLessThan(1);
+  });
+});
+
+test('the road ends under the star, and stays clear of the robot card and its count', () => {
+  const points = pathToPoints(ROAD);
+  const end = points[points.length - 1];
+  expect(end).toEqual({
+    x: WORD_STAR.left + WORD_STAR.width / 2,
+    y: WORD_STAR.top + WORD_STAR.height / 2,
+  });
+  for (const { x, y } of points) {
+    const beside = Math.max(ROBOT.left - x, 0);
+    const below = Math.max(y - ROBOT.bottom, 0);
+    expect(Math.hypot(beside, below)).toBeGreaterThan(ROAD_WIDTH / 2);
+  }
 });
 
 /** The middle of a wheel: rows of five, in the middle of the space right of Timo. */
