@@ -2,6 +2,8 @@ import { type Href, useIsFocused, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { BackHandler } from 'react-native';
 
+import { stop } from '../voice';
+
 /** `leaveFor` opens one screen: after that the map takes no tap until it is shown again. */
 export function useLeaveFor() {
   const router = useRouter();
@@ -22,6 +24,7 @@ export function useLeaveFor() {
   function leaveFor(href: Href): boolean {
     if (leaving.current) return false;
     leaving.current = true;
+    stop(); // before the next screen talks
     router.navigate(href);
     return true;
   }
