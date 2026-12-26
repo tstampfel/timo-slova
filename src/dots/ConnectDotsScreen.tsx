@@ -5,6 +5,7 @@ import { nextPicture, NO_WAY, pickDots, type Way } from '../engine/dots';
 import { finishDots } from '../storage/currentProgress';
 import { Timo } from '../timo/Timo';
 import { AgainButton } from '../ui/AgainButton';
+import { BubbleText } from '../ui/BubbleText';
 import { Hills } from '../ui/Hills';
 import { HOUSE, Icon } from '../ui/Icon';
 import { NextButton } from '../ui/NextButton';
@@ -94,7 +95,7 @@ export function ConnectDotsScreen({ first, count, onLeave }: Props) {
         Spoji točke
       </Text>
       <View style={styles.bubble}>
-        <Text style={styles.bubbleText}>{dotsBubble(at)}</Text>
+        <BubbleText style={styles.bubbleText} text={dotsBubble(at)} />
       </View>
       <View style={styles.timo}>
         <Timo mood={done ? 'cheer' : 'show'} letter="T" />

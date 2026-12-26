@@ -49,8 +49,9 @@ let appState: (state: 'active' | 'background') => void;
 const onLeave = jest.fn();
 const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
 const said = () => jest.mocked(sayAll).mock.calls.map(([ids]) => ids);
+// The line breaks of the bubble are read as spaces: see BubbleText.
 const text = (node: TestInstance | string): string =>
-  typeof node === 'string' ? node : node.children.map(text).join('');
+  typeof node === 'string' ? node.replace(/\s/g, ' ') : node.children.map(text).join('');
 const seen = () => text(root.container);
 const button = (label: string) =>
   root.container.queryAll((node) => node.props.accessibilityLabel === label)[0];

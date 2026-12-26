@@ -20,6 +20,7 @@ import { SparkBurst } from '../reward/SparkBurst';
 import { Timo } from '../timo/Timo';
 import type { Mood, Point } from '../types';
 import { AgainButton } from '../ui/AgainButton';
+import { BubbleText } from '../ui/BubbleText';
 import { HOUSE, Icon } from '../ui/Icon';
 import { LOUDSPEAKER } from '../ui/ListenButton';
 import { StillCanvas } from '../ui/StillCanvas';
@@ -122,7 +123,10 @@ export function BridgeScreen({ tasks, world, onDone, onAgain, onLeave }: Props) 
       </Text>
       {(!crossing || met) && (
         <View style={[styles.bubble, met && styles.bubbleAcross]}>
-          <Text style={styles.bubbleText}>{met ? voiceLines.bravo.text : bubbleText(round)}</Text>
+          <BubbleText
+            style={styles.bubbleText}
+            text={met ? voiceLines.bravo.text : bubbleText(round)}
+          />
         </View>
       )}
 

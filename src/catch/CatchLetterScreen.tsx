@@ -7,6 +7,7 @@ import { allPopped, type CatchRound, glows, isOver, isRoundDone } from '../engin
 import { Timo } from '../timo/Timo';
 import type { Mood } from '../types';
 import { AgainButton } from '../ui/AgainButton';
+import { BubbleText } from '../ui/BubbleText';
 import { Hills } from '../ui/Hills';
 import { HOUSE, Icon } from '../ui/Icon';
 import { LOUDSPEAKER } from '../ui/ListenButton';
@@ -51,7 +52,10 @@ export function CatchLetterScreen({ newGame, onDone, onHome }: Props) {
         ))}
       </View>
       <View style={styles.bubble}>
-        <Text style={styles.bubbleText}>{voiceLines[done ? 'bravo' : 'catch-letter'].text}</Text>
+        <BubbleText
+          style={styles.bubbleText}
+          text={voiceLines[done ? 'bravo' : 'catch-letter'].text}
+        />
       </View>
       <View style={styles.timo} pointerEvents="none">
         {/* Not the letter on his chest: that is the answer. */}

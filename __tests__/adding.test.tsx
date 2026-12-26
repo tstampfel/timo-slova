@@ -144,8 +144,9 @@ async function openMap(done: number[], saved: Partial<Progress> = {}) {
   await settle();
 }
 
+// The line breaks of the bubble are read as spaces: see BubbleText.
 const text = (node: TestInstance | string): string =>
-  typeof node === 'string' ? node : node.children.map(text).join('');
+  typeof node === 'string' ? node.replace(/\s/g, ' ') : node.children.map(text).join('');
 // The page "Igre" stays mounted below a game, so what counts is that no game is open above it.
 const isPage = () => !find('Natrag na igre').length;
 

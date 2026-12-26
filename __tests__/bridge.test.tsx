@@ -145,8 +145,9 @@ async function until(happened: () => boolean) {
   for (let i = 0; i < 600 && !happened(); i++) await wait(50);
   expect(happened()).toBe(true);
 }
+// The line breaks of the bubble are read as spaces: see BubbleText.
 const text = (node: TestInstance | string): string =>
-  typeof node === 'string' ? node : node.children.map(text).join('');
+  typeof node === 'string' ? node.replace(/\s/g, ' ') : node.children.map(text).join('');
 const shown = () => text(root.container);
 const find = (name: string) =>
   root.container.queryAll(

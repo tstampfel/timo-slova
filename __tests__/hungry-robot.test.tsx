@@ -99,8 +99,9 @@ async function openGame(done = ['I', 'T', 'A', 'M', 'O'], ready = true) {
   if (ready) await finishAll();
 }
 
+// The line breaks of the bubble are read as spaces: see BubbleText.
 const text = (node: TestInstance | string): string =>
-  typeof node === 'string' ? node : node.children.map(text).join('');
+  typeof node === 'string' ? node.replace(/\s/g, ' ') : node.children.map(text).join('');
 const shown = () => text(root.container);
 const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
 const said = () => jest.mocked(sayAll).mock.calls.map(([ids]) => ids);
