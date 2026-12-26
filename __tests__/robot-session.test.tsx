@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ExpoRoot, Stack } from 'expo-router';
-import { act, type ComponentProps } from 'react';
+import { act, type ComponentProps, useEffect } from 'react';
 import { AppState } from 'react-native';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
@@ -11,7 +11,7 @@ import type { RobotFriend } from '../src/robot/RobotFriend';
 import type * as CurrentProgress from '../src/storage/currentProgress';
 import { freshProgress, loadProgress, saveProgress } from '../src/storage/progress';
 import { pathToPoints } from '../src/strokes/path';
-import { say, sayAll } from '../src/voice';
+import { say, sayAll, stop } from '../src/voice';
 
 // The real screens, router and storage. Only the drawings, the voice and the writing hand are
 // replaced.
@@ -71,10 +71,16 @@ jest.mock('../src/storage/currentProgress', () => ({
   wakeRobot: (world: string) => mockRun.wakeRobot(world),
 }));
 
+/** Says a line as soon as it opens, as the screens after the start screen may do. */
+function SpeakingMap() {
+  useEffect(() => void sayAll(['step-watch']), []);
+  return 'the map';
+}
+
 const routes: Record<string, { default: () => React.ReactNode }> = {
   './_layout.tsx': { default: () => <Stack screenOptions={{ headerShown: false }} /> },
   './index.tsx': { default: StartScreen },
-  './letters.tsx': { default: () => 'the map' },
+  './letters.tsx': { default: SpeakingMap },
   './robot/[world].tsx': { default: RobotRoute },
 };
 const context = Object.assign((id: string) => routes[id], {
@@ -256,5 +262,26 @@ describe('on the start screen', () => {
     await wait(499);
     await tap('MIMI');
     expect(said()).toEqual([]);
+  });
+
+  test('a name is stopped when the child leaves, before the next screen speaks', async () => {
+    await open('/', ['Raketa']);
+    await wait(500);
+    await tap('MIMI');
+    expect(stop).not.toHaveBeenCalled();
+    await tap('SLOVA');
+    expect(seen()).toContain('the map');
+    expect(stop).toHaveBeenCalledTimes(1);
+    const [stopped] = jest.mocked(stop).mock.invocationCallOrder;
+    const [spoken] = jest.mocked(sayAll).mock.invocationCallOrder;
+    expect(stopped).toBeLessThan(spoken);
+  });
+
+  test('a name is stopped when the app goes to the background', async () => {
+    await open('/', ['Raketa']);
+    await wait(500);
+    await tap('MIMI');
+    await act(async () => setAppState('background'));
+    expect(stop).toHaveBeenCalledTimes(1);
   });
 });

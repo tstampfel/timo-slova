@@ -1,5 +1,6 @@
 import { Group } from '@shopify/react-native-skia';
 import { useIsFocused } from 'expo-router';
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -17,7 +18,8 @@ import { RobotFriend } from '../robot/RobotFriend';
 import type { Progress } from '../types';
 import { StillCanvas } from '../ui/StillCanvas';
 import { useJustOpened } from '../ui/useJustOpened';
-import { say } from '../voice';
+import { say, stop } from '../voice';
+import { useAway } from '../voice/useAway';
 
 const LEFT_OF_TIMO = 4; // so many have room there, the others stand on his right
 const SIZE = { width: 96, height: 112 };
@@ -29,7 +31,12 @@ const awakeRobots = ({ robotsAwake = [] }: Progress) =>
 /** The robots that are awake, on the start screen on both sides of Timo. */
 export function RobotRow() {
   const awake = useMap(awakeRobots) ?? [];
-  const justOpened = useJustOpened(useIsFocused());
+  const focused = useIsFocused();
+  const justOpened = useJustOpened(focused);
+  const away = useAway();
+  useEffect(() => {
+    if (focused && !away) return stop; // no name goes on over the next screen or outside the app
+  }, [focused, away]);
   const row = (some: NamedRobot[]) =>
     some.map((robot) => <SmallRobot key={robot.world} robot={robot} justOpened={justOpened} />);
   return (
