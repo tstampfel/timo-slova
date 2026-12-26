@@ -228,6 +228,10 @@ test('it has no card before 10 is finished', async () => {
   await settle();
   expect(find('Koji nedostaje?')).toHaveLength(1);
   expect(find(NAME)).toHaveLength(0);
+  await press('Sljedeća stranica'); // the other games fill more than one page
+  await settle();
+  expect(find('Tko ima više?')).toHaveLength(1); // the last game
+  expect(find(NAME)).toHaveLength(0);
   expect(find('Sljedeća stranica')).toHaveLength(0);
 });
 

@@ -516,6 +516,14 @@ export const voiceLines: Record<string, VoiceLine> = {
   },
   'feed-tap-done': { text: 'Kad završiš, dodirni Gotovo!' },
 
+  // The game "Tko ima više?". The last line follows the question while the button "Isto" is there.
+  'who-more': { text: 'Dodirni gdje ima VIŠE!', spoken: 'Dodirni gdje ima više!' },
+  'who-less': { text: 'Dodirni gdje ima MANJE!', spoken: 'Dodirni gdje ima manje!' },
+  'who-same': {
+    text: 'Ako ih je isto, dodirni ISTO!',
+    spoken: 'Ako ih je isto, dodirni isto!',
+  },
+
   // The game "Ulovi slovo!". The sound of the letter follows; it is only heard, never shown.
   'catch-letter': { text: 'Koje slovo čuješ?' },
 
