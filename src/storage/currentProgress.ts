@@ -57,6 +57,14 @@ export function addRobotPart(letter: string) {
   });
 }
 
+/** Remembers that the robot of this world is awake, also when it cannot be saved. Never rejects. */
+export function wakeRobot(world: string) {
+  return change((progress) => {
+    progress.robotsAwake ??= [];
+    if (!progress.robotsAwake.includes(world)) progress.robotsAwake.push(world);
+  });
+}
+
 async function change(edit: (progress: Progress) => void) {
   const { progress, readable } = await currentRun();
   edit(progress);

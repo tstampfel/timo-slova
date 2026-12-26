@@ -32,7 +32,7 @@ test('NJ in NJONJO is one card', () => {
   expect(robots[6].name.glyphs).toEqual(['NJ', 'O', 'NJ', 'O']);
 });
 
-// Both are saved in Progress.words.
+// The word screen knows a name by its ID.
 test('no robot has the name of a magic word', () => {
   const names = robots.map(({ name }) => name.id);
   expect(words.filter(({ id }) => names.includes(id))).toEqual([]);
