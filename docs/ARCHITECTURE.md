@@ -143,7 +143,7 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 ### Stroj za zbrajanje
 
 - Open when 1-5 are done. Four sums in a game, never the same one twice; 2 + 3 and 3 + 2 never come in one game, but both orders come over time. No 0, and the numbers and the result are always finished ones. The rules are in `src/engine/adding.ts`.
-- "3 i još 2. Dodirni brojeve!" Without a tap Timo says "Dodirni brojeve!" once more, 8 seconds after he has finished talking. A tap anywhere on a funnel or its cogs drops its cogs one by one, and Timo counts. The other funnel counts on. Either may be first, and a tap while cogs fall is remembered. Until the last cog is counted the writing card is closed. Only then he asks "Koliko je to?".
+- "3 i još 2. Dodirni brojeve!" When a funnel is not tapped yet and nothing happens for 8 seconds, Timo says "Dodirni brojeve!" once more, at most once for each sum. The 8 seconds begin when he has finished talking or counting, and again after a tap. A tap anywhere on a funnel or its cogs drops its cogs one by one, and Timo counts. The other funnel counts on. Either may be first, and a tap while cogs fall is remembered. Until the last cog is counted the writing card is closed. Only then he asks "Koliko je to?".
 - The bubble does not show the numbers that Timo counts, so it never shows the result.
 - The child writes the result: see Writing alone. A result with two digits is written digit by digit on the same card, and the first one moves to the left, as in the lesson of 10. Right: "Tri plus dva je pet!", the machine rattles and gives out that many cogs.
 - After any miss the cogs show in a row and Timo counts them. Then comes the help of Writing alone.

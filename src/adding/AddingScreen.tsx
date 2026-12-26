@@ -20,6 +20,7 @@ import type { Mood, Point } from '../types';
 import { AgainButton } from '../ui/AgainButton';
 import { HOUSE, Icon } from '../ui/Icon';
 import { NextButton } from '../ui/NextButton';
+import { useAway } from '../voice/useAway';
 import { CogRow, Funnel, Machine, Pile, Shutter } from './AddingDrawings';
 import { BODY, COG_ROW, FUNNEL, PILE, WRITING } from './layout';
 import { bubbleLine, cogsIn, mayRemind, nextPlay, type Play, type Side, startPlay } from './play';
@@ -31,7 +32,7 @@ const CARD_MIDDLE = {
   x: WRITING.left + WRITING.width / 2,
   y: WRITING.top + WRITING.height / 2,
 };
-const REMIND_MS = 8000; // without a tap, after Timo has finished talking
+const REMIND_MS = 8000; // without a tap, after Timo has finished talking or counting
 const RATTLE = { by: 7, ms: 60, times: 10 };
 
 type Props = {
@@ -67,8 +68,9 @@ export function AddingScreen({ sums, onRight, onDone, onAgain, onLeave }: Props)
   }, [right, sum, onRight]);
   const goOn = () => (next === undefined ? onLeave() : dispatch({ type: 'start', sum: next }));
 
-  // Not in the background: there nothing is over, because it is said again afterwards.
-  const waits = allSaid && mayRemind(play);
+  // After the cogs of one funnel he says nothing, so there is nothing to wait for.
+  const away = useAway();
+  const waits = !away && (allSaid || round.say.length === 0) && mayRemind(play);
   useEffect(() => {
     if (!waits) return;
     const quiet = setTimeout(() => dispatch({ type: 'remind' }), REMIND_MS);

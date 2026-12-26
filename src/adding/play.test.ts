@@ -176,14 +176,21 @@ test('the next sum starts fresh, but only when this one is done', () => {
   expect(play(now, next)).toBe(now);
 });
 
-test('he reminds once, and only before the first tap', () => {
+test('he reminds once for each sum, while a funnel waits and no cog falls', () => {
   const remind: PlayEvent = { type: 'remind' };
-  const reminded = play(startPlay(sum(3, 2)), remind);
-  expect(reminded).toMatchObject({ canWrite: false, round: { say: ['sum-tap'] } });
-  expect(play(reminded, remind)).toBe(reminded);
-  expect(bubbleLine(reminded)).toBe('sum-3-plus-2-ask');
-  const one = count(play(reminded, tap('first')));
-  for (const now of [one, filled(sum(3, 2)), write(filled(sum(3, 2)), '5')]) {
+  const start = startPlay(sum(3, 2));
+  const falling = play(start, tap('first'));
+  for (const now of [start, count(falling)]) {
+    const reminded = play(now, remind);
+    expect(reminded).toMatchObject({ canWrite: false, round: { say: ['sum-tap'] } });
+    expect(cogsIn(reminded)).toEqual(cogsIn(now));
+    expect(bubbleLine(reminded)).toBe('sum-3-plus-2-ask');
+    expect(play(reminded, remind)).toBe(reminded);
+  }
+  const later = count(play(start, remind, tap('first')));
+  const both = play(count(falling), remind, tap('second'));
+  expect(both.round.counted[both.round.lit - 1]).toBe(4); // it counts on
+  for (const now of [later, falling, both, filled(sum(3, 2)), write(filled(sum(3, 2)), '5')]) {
     expect(play(now, remind)).toBe(now);
   }
 });

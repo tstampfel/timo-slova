@@ -17,6 +17,7 @@ export type Side = 'first' | 'second'; // the left and the right funnel
 export type Play = {
   sum: Sum;
   tapped: Side[]; // in the order of the taps; their cogs fall in this order
+  reminded: boolean; // Timo has said once more to tap
   canWrite: boolean; // all cogs are in the machine
   round: Round; // of the digit that is next. Until the child can write, it counts the falling cogs
   before: Point[][]; // the ink of the first digit of two, beside the second one
@@ -53,7 +54,8 @@ function taskOf(sum: Sum, place: number): Task {
 
 export function startPlay(sum: Sum): Play {
   const round = { ...startRound(taskOf(sum, 0)), say: [`${lineOf(sum)}-ask`] };
-  return { sum, tapped: [], canWrite: false, round, before: [], missed: false, helped: false };
+  const nothingYet = { tapped: [], reminded: false, canWrite: false, before: [] };
+  return { sum, round, ...nothingYet, missed: false, helped: false };
 }
 
 export function nextPlay(play: Play, event: PlayEvent): Play {
@@ -67,15 +69,16 @@ export function nextPlay(play: Play, event: PlayEvent): Play {
       return round.phase === 'count' ? now : fall(now);
     }
     case 'remind':
-      return mayRemind(play) ? { ...play, round: { ...round, say: [TAP] } } : play;
+      return mayRemind(play) ? { ...play, reminded: true, round: { ...round, say: [TAP] } } : play;
     default:
       if (canWrite) return afterWriting(play, event);
       return event.type === 'counted' && round.phase === 'count' ? afterCog(play) : play;
   }
 }
 
-/** Once for each sum, and only before the first tap. */
-export const mayRemind = ({ tapped, round }: Play) => tapped.length === 0 && round.say[0] !== TAP;
+/** Once for each sum, while a funnel waits for its tap and no cog falls. */
+export const mayRemind = ({ tapped, reminded, round }: Play) =>
+  !reminded && tapped.length < 2 && round.phase !== 'count';
 
 /** The next cog falls. */
 function fall(play: Play): Play {

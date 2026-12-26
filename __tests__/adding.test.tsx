@@ -265,7 +265,7 @@ test('the cogs of the tapped funnel fall one by one while Timo counts, and the o
     await wait(700);
   }
   const soFar = said().length;
-  await wait(10_000); // he waits for the other funnel
+  await wait(7000); // he waits for the other funnel
   expect(said()).toHaveLength(soFar);
   expect(said().at(-1)).toEqual([]);
   expect(mockCanvas.takesInk).toBe(false);
@@ -319,16 +319,57 @@ describe('"Dodirni brojeve!"', () => {
     expect(reminders()).toBe(1);
   });
 
-  test('is not said after a tap, also when only one funnel was tapped', async () => {
+  test('comes too when only one funnel was tapped, 8 seconds after its last cog', async () => {
     await openGame();
     await wait(7000);
     await tap('first');
+    await count(sum().first);
+    await wait(7900); // the 8 seconds before the tap no longer count
+    expect(reminders()).toBe(0);
+    await wait(100);
+    expect(reminders()).toBe(1);
+    expect(text(root.container)).toContain('closed');
+    await wait(60_000);
+    expect(reminders()).toBe(1);
+    await tap('second');
+    expect(said().at(-1)).toEqual([`number-${sum().first + 1}`]);
+    await count(sum().second);
+    expect(mockCanvas.takesInk).toBe(true);
+  });
+
+  test('comes only once for a sum, also when it came before the first tap', async () => {
+    await openGame();
+    await wait(9000);
+    expect(reminders()).toBe(1);
+    await tap('first');
+    await count(sum().first);
+    await wait(60_000);
+    expect(reminders()).toBe(1);
+  });
+
+  test('is not said after both taps', async () => {
+    await openGame();
+    await tap('first');
+    await count(sum().first);
+    await wait(7000);
+    await tap('second');
+    await count(sum().second);
     await wait(60_000);
     expect(reminders()).toBe(0);
-    expect(mockFunnels.first.inside).toBe(sum().first);
-    expect(mockFunnels.second.inside).toBe(0);
-    expect(text(root.container)).toContain('closed');
-    expect(said().flat()).not.toContain('sum-how-many');
+  });
+
+  test('with one funnel tapped it is not said in the background, only 8 seconds later', async () => {
+    await openGame();
+    await tap('first');
+    await count(sum().first);
+    await wait(7000);
+    await app('background');
+    await wait(60_000);
+    await app('active');
+    await wait(7900);
+    expect(reminders()).toBe(0);
+    await wait(100);
+    expect(reminders()).toBe(1);
   });
 
   test('is not said in the background, and the 8 seconds begin again afterwards', async () => {
