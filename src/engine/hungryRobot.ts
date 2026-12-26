@@ -2,6 +2,7 @@ import type { Glyph, Progress } from '../types';
 import { pickLettersToWrite } from './listenWrite';
 import { soundNear } from './nearSounds';
 import { isDone } from './session';
+import { shuffled } from './steps';
 
 // The rules of the game "Gladni robot" are described under "Learning loop" in docs/ARCHITECTURE.md.
 
@@ -50,11 +51,6 @@ export function hungryRounds(
 }
 
 const soundsApart = (a: Food, b: Food) => a.letter !== b.letter && !soundNear(a.letter, b.letter);
-
-function shuffled<Item>(items: Item[], random: () => number): Item[] {
-  const left = [...items];
-  return items.map(() => left.splice(Math.floor(random() * left.length), 1)[0]);
-}
 
 export type HungryGame = {
   rounds: HungryRound[];
