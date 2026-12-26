@@ -108,6 +108,8 @@ test.each<[string, unknown]>([
   ['damaged words', { ...saved, words: [1] }],
   ['damaged numbers', { ...saved, numbers: ['1'] }],
   ['damaged games', { ...saved, games: [1] }],
+  ['damaged robot parts', { ...saved, robotParts: [1] }],
+  ['damaged awake robots', { ...saved, robotsAwake: 'Raketa' }],
   ['an unknown hand', { ...saved, hand: 'both' }],
 ])('starts fresh with %s', async (_name, value) => {
   await store(value);
@@ -141,4 +143,12 @@ test('a failed read is an error, not fresh progress, and the saved data stays', 
   jest.mocked(AsyncStorage.getItem).mockRejectedValueOnce(new Error('unreadable'));
   await expect(loadProgress()).rejects.toThrow('unreadable');
   expect(await loadProgress()).toEqual(saved);
+});
+
+test('progress from before the robots loads unchanged, and with robots it keeps them', async () => {
+  await store(saved);
+  expect(await loadProgress()).toEqual(saved);
+  const withRobots = { ...saved, robotParts: ['I'], robotsAwake: ['Raketa'] };
+  await saveProgress(withRobots);
+  expect(await loadProgress()).toEqual(withRobots);
 });

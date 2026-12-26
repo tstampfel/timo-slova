@@ -50,6 +50,7 @@ jest.mock('react-native-worklets', () => ({ scheduleOnRN: jest.fn() }));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: ({ children }: { children: React.ReactNode }) => children },
+  cancelAnimation: jest.fn(),
   Easing: { in: jest.fn(), out: jest.fn(), inOut: jest.fn(), quad: jest.fn() },
   useAnimatedReaction: jest.fn(),
   useAnimatedStyle: jest.fn(),

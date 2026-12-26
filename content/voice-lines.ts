@@ -291,6 +291,44 @@ export const voiceLines: Record<string, VoiceLine> = {
   'magic-dzip': { text: 'Džip!' },
   ...(privateGlyphs && privateLines(privateGlyphs.join(''))),
 
+  // The robot friends: when one wakes up, before the child writes its name, and the name
+  'robot-alive': { text: 'Robot je živ!' },
+  'name-mimi-start': {
+    text: 'Bok, ja sam MIMI! Napiši mi ime!',
+    spoken: 'Bok, ja sam Mimi! Napiši mi ime!',
+  },
+  'name-mimi': { text: 'Mimi!' },
+  'name-lulu-start': {
+    text: 'Bok, ja sam LULU! Napiši mi ime!',
+    spoken: 'Bok, ja sam Lulu! Napiši mi ime!',
+  },
+  'name-lulu': { text: 'Lulu!' },
+  'name-kiko-start': {
+    text: 'Bok, ja sam KIKO! Napiši mi ime!',
+    spoken: 'Bok, ja sam Kiko! Napiši mi ime!',
+  },
+  'name-kiko': { text: 'Kiko!' },
+  'name-robi-start': {
+    text: 'Bok, ja sam ROBI! Napiši mi ime!',
+    spoken: 'Bok, ja sam Robi! Napiši mi ime!',
+  },
+  'name-robi': { text: 'Robi!' },
+  'name-zigi-start': {
+    text: 'Bok, ja sam ZIGI! Napiši mi ime!',
+    spoken: 'Bok, ja sam Zigi! Napiši mi ime!',
+  },
+  'name-zigi': { text: 'Zigi!' },
+  'name-zuco-start': {
+    text: 'Bok, ja sam ŽUĆO! Napiši mi ime!',
+    spoken: 'Bok, ja sam Žućo! Napiši mi ime!',
+  },
+  'name-zuco': { text: 'Žućo!' },
+  'name-njonjo-start': {
+    text: 'Bok, ja sam NJONJO! Napiši mi ime!',
+    spoken: 'Bok, ja sam Njonjo! Napiši mi ime!',
+  },
+  'name-njonjo': { text: 'Njonjo!' },
+
   // Numbers
   'number-0': { text: 'nula' },
   'number-1': { text: 'jedan' },
@@ -379,6 +417,16 @@ export const voiceLines: Record<string, VoiceLine> = {
   'sum-tap': { text: 'Dodirni brojeve!' },
   'sum-how-many': { text: 'Koliko je to?' },
   'sum-next-digit': { text: 'Još jedna brojka!' },
+
+  // The game "Ulovi slovo!". The sound of the letter follows; it is only heard, never shown.
+  'catch-letter': { text: 'Koje slovo čuješ?' },
+
+  // The workshop: the part of the robot that hangs on the rope
+  'part-legs': { text: 'Dodirni noge!' },
+  'part-body': { text: 'Dodirni tijelo!' },
+  'part-arms': { text: 'Dodirni ruke!' },
+  'part-head': { text: 'Dodirni glavu!' },
+  'part-antenna': { text: 'Dodirni antenu!' },
 
   // Timo's machine
   'machine-start': { text: 'Stavi deset kotačića!' },

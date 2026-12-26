@@ -57,6 +57,22 @@ export function finishSum(sum: Sum) {
   });
 }
 
+/** Remembers that the part of this letter is on its robot, also when it cannot be saved. Never rejects. */
+export function addRobotPart(letter: string) {
+  return change((progress) => {
+    progress.robotParts ??= [];
+    if (!progress.robotParts.includes(letter)) progress.robotParts.push(letter);
+  });
+}
+
+/** Remembers that the robot of this world is awake, also when it cannot be saved. Never rejects. */
+export function wakeRobot(world: string) {
+  return change((progress) => {
+    progress.robotsAwake ??= [];
+    if (!progress.robotsAwake.includes(world)) progress.robotsAwake.push(world);
+  });
+}
+
 /** Remembers the game Timo offered on a map, also when it cannot be saved. Never rejects. */
 export function gameOffered(section: 'letters' | 'numbers', offer: Offer) {
   return change((progress) => {

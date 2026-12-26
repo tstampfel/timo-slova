@@ -107,3 +107,17 @@ test('a played game is saved once, and changes nothing else', async () => {
   await startApp().finishGame('how-many');
   expect(await loadProgress()).toEqual({ ...saved, games: ['how-many'] });
 });
+
+test('a robot part is saved once, and changes nothing else', async () => {
+  await saveProgress(saved);
+  await startApp().addRobotPart('I');
+  await startApp().addRobotPart('I');
+  expect(await loadProgress()).toEqual({ ...saved, robotParts: ['I'] });
+});
+
+test('a robot that woke up is saved once, and changes nothing else', async () => {
+  await saveProgress(saved);
+  await startApp().wakeRobot('Raketa');
+  await startApp().wakeRobot('Raketa');
+  expect(await loadProgress()).toEqual({ ...saved, robotsAwake: ['Raketa'] });
+});
