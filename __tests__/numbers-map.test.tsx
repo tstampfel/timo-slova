@@ -113,7 +113,7 @@ test('all numbers are shown, but only done ones and the next one are buttons', (
 
 test('nothing else is written on the map, so nothing looks like a button that does nothing', () => {
   expect(text(root.container)).toBe(
-    'Timova radionica brojeva' + 'Novi broj! Dodirni ga!' + 'Kreni!' + '12345' + '678910' + '0',
+    'Timova radionica brojeva' + 'Novi broj!\nDodirni ga!' + 'Kreni!' + '12345' + '678910' + '0',
   );
 });
 

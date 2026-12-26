@@ -56,6 +56,12 @@ export const RESULT_CARD = { width: 620, height: 364 };
 /** Where the board of a game is on the 1280 x 800 screen. The card has the same sides. */
 export const BOARD = { left: 440, top: 40, width: 792 };
 
+/**
+ * "Dalje" in the corner of the card, and the round arrow above it. Beside the card there is no room
+ * for the arrow, and to the left of "Dalje" it would lie on a writing line.
+ */
+export const END_BUTTONS = { right: 76, bottom: 100, gap: 16 };
+
 const PEGS_PER_ROW = 5;
 
 type Size = { width: number; height: number };

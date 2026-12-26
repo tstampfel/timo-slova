@@ -1,9 +1,11 @@
+import { letters } from '../../content/letters';
 import { digits, numbers } from '../../content/numbers';
+import { writingSquare } from '../canvas/ink';
 import { TOLERANCE } from '../lesson/scene';
 import { checkFree, HOME } from '../strokes/free';
 import { inkAtLimits } from '../strokes/limits';
 import { pathToPoints } from '../strokes/path';
-import { leftOf, pegAt, pegCentres, sideBySide } from './layout';
+import { BOARD, END_BUTTONS, leftOf, pegAt, pegCentres, sideBySide } from './layout';
 
 /** Left and right edge of each digit after it has been moved to its place. */
 function edges(value: number) {
@@ -86,4 +88,38 @@ test('a touch on the very edge still finds a peg of the board', () => {
   const board = { width: 500, height: 200 };
   expect(pegAt({ x: 500, y: 200 }, 10, board)).toBe(9);
   expect(pegAt({ x: -1, y: -1 }, 10, board)).toBe(0);
+});
+
+// The card of a game, from the top below its board to 72 above the bottom of the 800 screen.
+test.each([
+  ['Slušaj i napiši', 108, letters],
+  ['Koji nedostaje? and up to 5 cogs', 224, digits],
+  ['more than 5 cogs', 304, digits],
+])('%s: the round arrow lies on the card, but on no line and no glyph', (_, top, glyphs) => {
+  const NEXT_HEIGHT = 80;
+  const radius = 96 / 2;
+  const right = 1280 - END_BUTTONS.right;
+  const bottom = 800 - END_BUTTONS.bottom - NEXT_HEIGHT - END_BUTTONS.gap;
+  const middle = { x: right - radius, y: bottom - radius };
+  expect(right).toBeLessThan(BOARD.left + BOARD.width);
+  expect(bottom - 2 * radius).toBeGreaterThan(top);
+
+  const square = writingSquare({ width: BOARD.width, height: 728 - top });
+  const onScreen = ({ x, y }: { x: number; y: number }) => ({
+    x: BOARD.left + square.left + (x / 100) * square.side,
+    y: top + square.top + (y / 100) * square.side,
+  });
+  const lineEnd = BOARD.left + BOARD.width / 2 + (356 / 440) * square.side; // see WritingLines
+  for (const line of [0, 50, 100]) {
+    const { y } = onScreen({ x: 0, y: line });
+    const away = Math.hypot(Math.max(middle.x - lineEnd, 0), middle.y - y);
+    expect(away).toBeGreaterThan(radius + 10);
+  }
+  // As they are drawn at their normal place, with half of the line's width.
+  const ink = (15 / 440) * square.side;
+  for (const { strokes } of glyphs) {
+    for (const point of strokes.flatMap(({ path }) => pathToPoints(path)).map(onScreen)) {
+      expect(Math.hypot(middle.x - point.x, middle.y - point.y)).toBeGreaterThan(radius + ink);
+    }
+  }
 });

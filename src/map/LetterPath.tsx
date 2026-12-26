@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { voiceLines } from '../../content/voice-lines';
 import { Bubble, MapTimo, StartButton } from './Invitation';
@@ -29,6 +30,7 @@ type LetterPathProps = {
 export function LetterPath(props: LetterPathProps) {
   const { map, shown, begun, line, waving, onStart, onPick } = props;
   const { yellow, finished } = map;
+  const still = useReducedMotion();
   const isCurrent = shown.name === map.world.name;
   const fresh = finished !== undefined;
 
@@ -99,7 +101,8 @@ export function LetterPath(props: LetterPathProps) {
           onPress={onStart}
         />
       )}
-      {invites && line && (
+      {/* Not before he has landed: he would hop through it. Without motion he is there at once. */}
+      {invites && line && begun(still ? 'hop' : 'start') && (
         <Bubble
           text={voiceLines[line].text}
           style={{
