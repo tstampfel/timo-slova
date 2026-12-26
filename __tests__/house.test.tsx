@@ -6,6 +6,7 @@ import StartScreen from '../app/index';
 import HowManyRoute from '../app/how-many';
 import LessonRoute from '../app/lesson/[glyph]';
 import LettersScreen from '../app/letters';
+import NumberGamesRoute from '../app/number-games';
 import NumberRoute from '../app/number/[value]';
 import NumbersScreen from '../app/numbers';
 import WordRoute from '../app/word/[id]';
@@ -34,7 +35,7 @@ jest.mock('@shopify/react-native-skia', () => ({
 jest.mock('react-native-worklets', () => ({ scheduleOnRN: jest.fn() }));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
-  default: { View: () => null },
+  default: { View: ({ children }: { children?: React.ReactNode }) => children },
   Easing: { inOut: jest.fn(), quad: jest.fn() },
   useAnimatedReaction: jest.fn(),
   useAnimatedStyle: jest.fn(),
@@ -60,6 +61,7 @@ const routes: Record<string, { default: () => React.ReactNode }> = {
   './word/[id].tsx': { default: WordRoute },
   './numbers.tsx': { default: NumbersScreen },
   './number/[value].tsx': { default: NumberRoute },
+  './number-games.tsx': { default: NumberGamesRoute },
   './how-many.tsx': { default: HowManyRoute },
 };
 const context = Object.assign((id: string) => routes[id], {
@@ -104,45 +106,48 @@ afterEach(async () => {
 
 const MAP_HOUSE = 'Natrag na početak';
 
+// The buttons that open the screen, its house, the house of the screen below, and what is there
+// after a tap on that one.
 describe.each([
-  ['a lesson', 'SLOVA', 'Slovo M', 'Natrag'],
-  ['a word', 'SLOVA', 'Čarobna riječ', 'Natrag'],
-  ['a number lesson', 'BROJEVI', 'Broj 6', 'Natrag'],
-  ['a game', 'BROJEVI', 'Koliko ih je?', 'Natrag na brojeve'],
-])('the house of %s', (_, door, opener, house) => {
+  ['a lesson', ['SLOVA', 'Slovo M'], 'Natrag', MAP_HOUSE, 'SLOVA'],
+  ['a word', ['SLOVA', 'Čarobna riječ'], 'Natrag', MAP_HOUSE, 'SLOVA'],
+  ['a number lesson', ['BROJEVI', 'Broj 6'], 'Natrag', MAP_HOUSE, 'BROJEVI'],
+  ['the page "Igre"', ['BROJEVI', 'Igre'], 'Natrag na brojeve', MAP_HOUSE, 'BROJEVI'],
+  ['a game', ['BROJEVI', 'Igre', 'Koliko ih je?'], 'Natrag na igre', 'Natrag na brojeve', 'Igre'],
+])('the house of %s', (_, openers, house, houseBelow, opener) => {
   beforeEach(async () => {
-    await tap(button(door));
-    await wait(SETTLE_MS);
-    await tap(button(opener));
-    await wait(SETTLE_MS);
+    for (const name of openers) {
+      await tap(button(name));
+      await wait(SETTLE_MS);
+    }
     expect(button(house)).toBeDefined();
   });
 
-  /** The map is on top: nothing is open above it, and it was not closed. */
-  const expectMap = () => {
+  /** The screen below is on top: nothing is open above it, and it was not closed. */
+  const expectBelow = () => {
     expect(button(house)).toBeUndefined();
-    expect(button(MAP_HOUSE)).toBeDefined();
+    expect(button(houseBelow)).toBeDefined();
   };
 
-  test('a second tap on it, while the screen closes, ends on the map', async () => {
+  test('a second tap on it, while the screen closes, ends on the screen below', async () => {
     const closing = button(house);
     await tap(closing);
     await tap(closing);
-    expectMap();
+    expectBelow();
   });
 
-  test('a late second tap, on the house of the map, ends on the map too', async () => {
+  test('a late second tap, on the house of the screen below, ends there too', async () => {
     await tap(button(house));
     await wait(SETTLE_MS - 1);
-    await tap(button(MAP_HOUSE));
-    expectMap();
+    await tap(button(houseBelow));
+    expectBelow();
   });
 
-  test('after that moment one tap on the house of the map goes to the start screen', async () => {
+  test('after that moment one tap on the house of the screen below goes one step on', async () => {
     await tap(button(house));
     await wait(SETTLE_MS);
-    await tap(button(MAP_HOUSE));
-    expect(button(MAP_HOUSE)).toBeUndefined();
-    expect(button(door)).toBeDefined();
+    await tap(button(houseBelow));
+    expect(button(houseBelow)).toBeUndefined();
+    expect(button(opener)).toBeDefined();
   });
 });

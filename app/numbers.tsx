@@ -1,8 +1,8 @@
 import { type Href, useIsFocused } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { GameCard } from '../src/map/GameCard';
 import { MachineCard } from '../src/map/MachineCard';
+import { MapGames } from '../src/map/MapGames';
 import { numbersMap, ROWS } from '../src/map/numbersMap';
 import { NumberWheel } from '../src/map/NumberWheel';
 import { useLeaveFor } from '../src/map/useLeaveFor';
@@ -55,19 +55,13 @@ export default function NumbersScreen() {
                     onOpen={() => openNumbers(map.status(value) === 'next' ? map.session : [value])}
                   />
                 ))}
-                {/* The cards of the games stand beside 0, each only when its game is open. */}
-                {row.includes(0) && map.howMany && (
-                  <GameCard name="Koliko ih je?" onOpen={() => open('/how-many')} />
-                )}
-                {row.includes(0) && map.whichMissing && (
-                  <GameCard name="Koji nedostaje?" onOpen={() => open('/which-missing')} />
-                )}
                 {row.includes(0) && map.machine && <MachineCard onOpen={() => open('/machine')} />}
               </View>
             ))}
           </View>
         </>
       )}
+      <MapGames section="numbers" onOpen={open} />
       <HomeButton />
     </View>
   );

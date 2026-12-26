@@ -13,7 +13,7 @@ import type { Round } from './round';
 import { valueOf, whichMissingTask } from './tasks';
 import { MOVE_MS } from './useRound';
 
-type Props = Pick<ComponentProps<typeof GameScreen>, 'onDone' | 'onNext' | 'onHome'> & {
+type Props = Pick<ComponentProps<typeof GameScreen>, 'onDone' | 'onAgain' | 'onLeave'> & {
   rows: MissingRow[]; // each with another number missing
 };
 

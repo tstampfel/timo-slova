@@ -1,21 +1,28 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
 
 import { HowManyScreen } from '../src/count/HowManyScreen';
 import { pickRounds } from '../src/engine/howMany';
-import { currentProgress, finishGame } from '../src/storage/currentProgress';
+import { useRounds } from '../src/games/useRounds';
+import { finishGame } from '../src/storage/currentProgress';
+import type { Progress } from '../src/types';
 
-/** The game "Koliko ih je?": a few rounds, then back to the map. */
+/** The game "Koliko ih je?": a few rounds, then again or back to the page "Igre". */
 export default function HowManyRoute() {
   const router = useRouter();
-  const [rounds, setRounds] = useState<number[]>([]);
-  useEffect(() => {
-    currentProgress().then(({ numbers }) => setRounds(pickRounds(numbers)));
-  }, []);
+  const { game, rounds, again } = useRounds(pick);
   if (rounds.length === 0) return null; // only until the progress is there
 
-  const toMap = () => router.dismissTo('/numbers');
-  return <HowManyScreen rounds={rounds} onDone={finishHowMany} onNext={toMap} onHome={toMap} />;
+  const leave = () => router.dismissTo('/number-games');
+  return (
+    <HowManyScreen
+      key={game}
+      rounds={rounds}
+      onDone={finishHowMany}
+      onAgain={again}
+      onLeave={leave}
+    />
+  );
 }
 
+const pick = ({ numbers }: Progress) => pickRounds(numbers);
 const finishHowMany = () => finishGame('how-many');

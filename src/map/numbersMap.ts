@@ -1,8 +1,6 @@
 import { numbers } from '../../content/numbers';
 import { checkedGlyphs } from '../../content/stroke-order';
-import { howManyOpen } from '../engine/howMany';
 import { offeredNumbers, pickNumbers } from '../engine/session';
-import { whichMissingOpen } from '../engine/whichMissing';
 import type { Progress } from '../types';
 
 /** The places on the map, from docs/design/BrojeviKarta.dc.html. */
@@ -14,8 +12,6 @@ export type NumberStatus = 'done' | 'next' | 'later';
 export type NumbersMap = {
   session: number[]; // the numbers of the next session; Timo shows the first one
   status: (value: number) => NumberStatus;
-  howMany: boolean; // the game "Koliko ih je?" has its card
-  whichMissing: boolean; // and so has "Koji nedostaje?"
   machine: boolean; // Timo's machine is open
 };
 
@@ -27,8 +23,6 @@ export function numbersMap(progress: Progress): NumbersMap {
   const allDone = offered.every(({ value }) => done.includes(value));
   return {
     session,
-    howMany: howManyOpen(progress),
-    whichMissing: whichMissingOpen(progress),
     machine: done.includes(10), // it stays, also when 10 is hard again
     status: (value) => {
       if (value === session[0] && !allDone) return 'next';

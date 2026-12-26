@@ -5,6 +5,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
 import HowManyRoute from '../app/how-many';
+import NumberGamesRoute from '../app/number-games';
 import NumbersScreen from '../app/numbers';
 import WhichMissingRoute from '../app/which-missing';
 import { cardBox } from '../src/canvas/ink';
@@ -55,6 +56,8 @@ jest.mock('../src/count/MovingDigit', () => ({
   },
 }));
 jest.mock('../src/reward/SparkBurst', () => ({ SparkBurst: () => 'sparks' }));
+jest.mock('../src/voice/recordings', () => ({ recordings: new Map() }));
+jest.mock('../src/word/WordScene', () => ({ WordScene: () => null }));
 jest.mock('../src/timo/Timo', () => ({
   Timo: ({ letter }: { letter: string }) => `chest:${letter}`,
 }));
@@ -72,7 +75,7 @@ jest.mock('@shopify/react-native-skia', () => ({
 jest.mock('react-native-worklets', () => ({ scheduleOnRN: jest.fn() }));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
-  default: { View: () => null },
+  default: { View: ({ children }: { children?: React.ReactNode }) => children },
   Easing: { inOut: jest.fn(), quad: jest.fn() },
   useAnimatedReaction: jest.fn(),
   useAnimatedStyle: jest.fn(),
@@ -81,6 +84,7 @@ jest.mock('react-native-reanimated', () => ({
   useReducedMotion: () => false,
   useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),
   withRepeat: jest.fn(),
+  withSequence: jest.fn(),
   withTiming: jest.fn(),
 }));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -99,6 +103,7 @@ jest.mock('../src/storage/currentProgress', () => ({
 const routes: Record<string, { default: () => React.ReactNode }> = {
   './_layout.tsx': { default: () => <Stack screenOptions={{ headerShown: false }} /> },
   './numbers.tsx': { default: NumbersScreen },
+  './number-games.tsx': { default: NumberGamesRoute },
   './how-many.tsx': { default: HowManyRoute },
   './which-missing.tsx': { default: WhichMissingRoute },
 };
@@ -131,8 +136,8 @@ async function openMap(done: number[]) {
 
 const text = (node: TestInstance | string): string =>
   typeof node === 'string' ? node : node.children.map(text).join('');
-// The map stays mounted below a lesson, so what counts is that nothing is open above it.
-const isMap = () => !find('Natrag na brojeve').length;
+// The page "Igre" stays mounted below a game, so what counts is that no game is open above it.
+const isPage = () => !find('Natrag na igre').length;
 
 /** Buttons by their label or text. */
 function find(name: string) {
@@ -198,22 +203,28 @@ afterEach(async () => {
 const CARD = 'Koliko ih je?';
 const FIVE = [1, 2, 3, 4, 5];
 
-async function openGame(done = FIVE) {
+/** The page "Igre", able to take taps. */
+async function openPage(done: number[]) {
   await openMap(done);
+  await press('Igre');
+  await settle();
+}
+
+async function openGame(done = FIVE) {
+  await openPage(done);
   await press(CARD);
   await settle();
 }
 
-test('the card is on the map only after 5, and before that nothing else is', async () => {
+test('the page with the card is there only after 5, and before that there is no button', async () => {
   await openMap([1, 2, 3, 4]);
-  expect(find(CARD)).toHaveLength(0);
-  expect(text(root.container)).not.toContain(CARD);
+  expect(find('Igre')).toHaveLength(0);
   await act(async () => root.unmount());
-  await openMap(FIVE);
+  await openPage(FIVE);
   expect(find(CARD)).toHaveLength(1);
 });
 
-test('three rounds with three different numbers, then the map, and only the game is saved', async () => {
+test('three rounds with three different numbers, then the page, and only the game is saved', async () => {
   await openGame();
   const before = await loadProgress();
   const played = [];
@@ -234,9 +245,30 @@ test('three rounds with three different numbers, then the map, and only the game
     await settle();
   }
   expect(new Set(played).size).toBe(3);
-  expect(isMap()).toBe(true);
+  expect(isPage()).toBe(true);
   expect(await loadProgress()).toEqual({ ...before, games: ['how-many'] });
   expect(find(CARD)).toHaveLength(1);
+});
+
+test('"Još jednom" is there only after the last round, and starts three new ones', async () => {
+  await openGame();
+  for (let round = 1; round <= 3; round++) {
+    expect(find('Još jednom')).toHaveLength(0);
+    await write();
+    expect(find('Još jednom')).toHaveLength(round === 3 ? 1 : 0);
+    if (round < 3) await press('Dalje');
+    await settle();
+  }
+  await press('Još jednom', 2);
+  expect(isPage()).toBe(false);
+  expect(mockCanvas.takesInk).toBe(false); // as at the start of every round
+  await settle();
+  for (let round = 1; round <= 3; round++) {
+    await write();
+    await press('Dalje');
+    await settle();
+  }
+  expect(isPage()).toBe(true);
 });
 
 test('the game is saved when the third number is written, before the last "Dalje"', async () => {
@@ -299,7 +331,7 @@ test('a number whose end is never reported takes 2 seconds', async () => {
 // "Dalje" lies on the card. A touch that begins while the card takes no ink never draws, also when
 // it slides on until the card takes ink: see WritingCanvas.
 test('the card takes no ink in the first half second of each round', async () => {
-  await openMap(FIVE);
+  await openPage(FIVE);
   await press(CARD);
   for (let round = 1; round <= 3; round++) {
     expect(said().at(-1)).toEqual(['how-many']);
@@ -380,7 +412,7 @@ test('the background stops the counting, and coming back goes on with the same n
   expect(said().at(-1)).toEqual(['number-1']);
 });
 
-test('leaving halfway stops Timo, goes to the map and saves nothing', async () => {
+test('leaving halfway stops Timo, goes to the page and saves nothing', async () => {
   await openGame();
   const before = await loadProgress();
   await write();
@@ -388,8 +420,8 @@ test('leaving halfway stops Timo, goes to the map and saves nothing', async () =
   await settle();
   await miss();
   jest.mocked(stop).mockClear();
-  await press('Natrag na brojeve');
-  expect(isMap()).toBe(true);
+  await press('Natrag na igre');
+  expect(isPage()).toBe(true);
   expect(stop).toHaveBeenCalled();
   const soFar = said().length;
   await wait(5000);
@@ -405,10 +437,10 @@ test('a second tap where the last "Dalje" was does not open the game again', asy
     if (round < 3) await settle();
   }
   await press(CARD);
-  expect(isMap()).toBe(true);
+  expect(isPage()).toBe(true);
   await settle();
   await press(CARD);
-  expect(isMap()).toBe(false);
+  expect(isPage()).toBe(false);
 });
 
 describe('Koji nedostaje?', () => {
@@ -416,7 +448,7 @@ describe('Koji nedostaje?', () => {
   const TO_ZERO = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
 
   async function openRow() {
-    await openMap(TO_ZERO);
+    await openPage(TO_ZERO);
     await press(NAME);
     await settle();
   }
@@ -435,16 +467,16 @@ describe('Koji nedostaje?', () => {
   }
 
   test('its card comes only after 0, beside the first one', async () => {
-    await openMap(TO_ZERO.slice(0, 9));
+    await openPage(TO_ZERO.slice(0, 9));
     expect(find(CARD)).toHaveLength(1);
     expect(text(root.container)).not.toContain(NAME);
     await act(async () => root.unmount());
-    await openMap(TO_ZERO);
+    await openPage(TO_ZERO);
     expect(find(CARD)).toHaveLength(1);
     expect(find(NAME)).toHaveLength(1);
   });
 
-  test('three rounds with three different gaps, then the map, and only the game is saved', async () => {
+  test('three rounds with three different gaps, then the page, and only the game is saved', async () => {
     await openRow();
     const before = await loadProgress();
     const missing = [];
@@ -464,7 +496,7 @@ describe('Koji nedostaje?', () => {
       await settle();
     }
     expect(new Set(missing).size).toBe(3);
-    expect(isMap()).toBe(true);
+    expect(isPage()).toBe(true);
     expect(await loadProgress()).toEqual({ ...before, games: ['which-missing'] });
   });
 
@@ -538,8 +570,8 @@ describe('Koji nedostaje?', () => {
     await openRow();
     const before = await loadProgress();
     await writeDigit();
-    await press('Natrag na brojeve');
-    expect(isMap()).toBe(true);
+    await press('Natrag na igre');
+    expect(isPage()).toBe(true);
     const soFar = said().length;
     await wait(5000);
     expect(said()).toHaveLength(soFar);

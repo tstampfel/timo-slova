@@ -4,12 +4,10 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { letters } from '../content/letters';
 import { words } from '../content/words';
-import { listenWriteOpen } from '../src/engine/listenWrite';
-import { LETTER_ORDER, madeWords } from '../src/engine/session';
-import { AlbumButton } from '../src/map/AlbumButton';
-import { GameCard } from '../src/map/GameCard';
+import { LETTER_ORDER } from '../src/engine/session';
 import { LetterPath } from '../src/map/LetterPath';
 import { lettersMap, type LettersMap, type World } from '../src/map/lettersMap';
+import { MapGames } from '../src/map/MapGames';
 import { Scenery } from '../src/map/Scenery';
 import { useLeaveFor } from '../src/map/useLeaveFor';
 import { useMap } from '../src/map/useMap';
@@ -17,18 +15,12 @@ import { WordStar } from '../src/map/WordStar';
 import { WorldCards } from '../src/map/WorldCards';
 import type { Progress } from '../src/types';
 import { HomeButton } from '../src/ui/HomeButton';
-import { LOUDSPEAKER } from '../src/ui/ListenButton';
 import { useJustOpened } from '../src/ui/useJustOpened';
-import { canSay } from '../src/voice/canSay';
 
 // Sizes and colours from docs/design/Home.dc.html, on its 1280 x 800 screen.
 
 const available = letters.map(({ id }) => id);
-const toMap = (progress: Progress) => ({
-  ...lettersMap(progress, available, words),
-  album: madeWords(progress, words).length > 0,
-  listenWrite: listenWriteOpen(progress, letters, canSay), // the game has its card
-});
+const toMap = (progress: Progress) => lettersMap(progress, available, words);
 
 export default function LettersScreen() {
   const map = useMap(toMap);
@@ -70,16 +62,6 @@ export default function LettersScreen() {
               onPress={() => open({ pathname: '/word/[id]', params: { id: map.word!.id } })}
             />
           )}
-          {map.album && <AlbumButton onOpen={() => open('/words')} />}
-          {map.listenWrite && (
-            <View style={[styles.game, map.album && styles.besideAlbum]}>
-              <GameCard
-                name="Slušaj i napiši"
-                icon={LOUDSPEAKER}
-                onOpen={() => open('/listen-write')}
-              />
-            </View>
-          )}
           <LetterPath
             map={map}
             shown={shown}
@@ -88,6 +70,7 @@ export default function LettersScreen() {
           />
         </>
       )}
+      <MapGames section="letters" onOpen={open} />
       <HomeButton />
     </View>
   );
@@ -128,8 +111,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 14,
   },
-  game: { position: 'absolute', right: 32, top: 24 }, // beside the title, above the path
-  besideAlbum: { right: 144 },
   dots: { flexDirection: 'row', gap: 8 },
   dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 3, borderColor: '#12304A' },
   doneDot: { borderColor: '#F0563F', backgroundColor: '#F0563F' },

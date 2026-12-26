@@ -8,6 +8,7 @@ import { placeOfHelp } from '../lesson/scene';
 import { SparkBurst } from '../reward/SparkBurst';
 import { Timo } from '../timo/Timo';
 import type { Mood, Point } from '../types';
+import { AgainButton } from '../ui/AgainButton';
 import { HOUSE, Icon } from '../ui/Icon';
 import { NextButton } from '../ui/NextButton';
 import { BOARD } from './layout';
@@ -28,10 +29,9 @@ type Props = {
   tasks: Task[]; // one for each round, each with another glyph
   board?: { height: (task: Task) => number; draw: (round: Round) => ReactNode };
   over?: (round: Round, cardTop: number) => ReactNode; // above the board and the card
-  homeLabel?: string;
   onDone: () => void; // the last glyph is written; keep it stable
-  onNext: () => void; // after the last round
-  onHome: () => void;
+  onAgain: () => void; // after the last round: a new game
+  onLeave: () => void;
 };
 
 /**
@@ -39,15 +39,7 @@ type Props = {
  * letter. The writing card stays mounted for all of them, because it remembers that a pen is in
  * use: a hand that rests on it after "Dalje" must not draw.
  */
-export function GameScreen({
-  tasks,
-  board,
-  over,
-  homeLabel = 'Natrag na brojeve',
-  onDone,
-  onNext,
-  onHome,
-}: Props) {
+export function GameScreen({ tasks, board, over, onDone, onAgain, onLeave }: Props) {
   const { round, dispatch, onShown, allSaid, mayRepeat, takesInk } = useRound(tasks[0]);
   const { task, phase, glyph, shown, lines, inRow } = round;
   const drawing = useSharedValue(false);
@@ -58,7 +50,7 @@ export function GameScreen({
   useEffect(() => {
     if (played) onDone();
   }, [played, onDone]);
-  const goOn = () => (next === undefined ? onNext() : dispatch({ type: 'start', task: next }));
+  const goOn = () => (next === undefined ? onLeave() : dispatch({ type: 'start', task: next }));
 
   const bubble = bubbleText(round);
   const cardTop = board ? BOARD.top + board.height(task) + GAP : CARD_ALONE.top;
@@ -67,8 +59,8 @@ export function GameScreen({
       <View style={styles.floor} />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={homeLabel}
-        onPress={onHome}
+        accessibilityLabel="Natrag na igre"
+        onPress={onLeave}
         style={styles.home}
       >
         <Icon paths={[HOUSE]} size={38} color="#12304A" />
@@ -107,7 +99,12 @@ export function GameScreen({
       />
       {over?.(round, cardTop)}
       {done && <SparkBurst from={board ? CARD_MIDDLE : CARD_ALONE.middle} />}
-      {done && allSaid && <NextButton onPress={goOn} style={styles.next} />}
+      {done && allSaid && (
+        <View style={styles.next}>
+          {played && <AgainButton onPress={onAgain} />}
+          <NextButton onPress={goOn} />
+        </View>
+      )}
     </View>
   );
 }
@@ -175,5 +172,5 @@ const styles = StyleSheet.create({
     borderRadius: 44,
     backgroundColor: '#FFFFFF',
   },
-  next: { position: 'absolute', right: 76, bottom: 100 },
+  next: { position: 'absolute', right: 76, bottom: 100, flexDirection: 'row', gap: 20 },
 });

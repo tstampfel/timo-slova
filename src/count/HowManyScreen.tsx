@@ -6,7 +6,7 @@ import { Pegboard } from './Pegboard';
 import type { Round } from './round';
 import { howManyTask, type Task, valueOf } from './tasks';
 
-type Props = Pick<ComponentProps<typeof GameScreen>, 'onDone' | 'onNext' | 'onHome'> & {
+type Props = Pick<ComponentProps<typeof GameScreen>, 'onDone' | 'onAgain' | 'onLeave'> & {
   rounds: number[]; // all different
 };
 
