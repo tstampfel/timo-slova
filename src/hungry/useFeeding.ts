@@ -44,21 +44,25 @@ export function useFeeding(newGame: () => HungryRound[]) {
   useEffect(() => {
     if (away || ready) return;
     let lines = 0;
-    let eatenAt = 0;
+    let eatenAt: number | undefined;
     let rest: ReturnType<typeof setTimeout> | undefined;
-    const said = sayAll(say, () => {
-      if (lines++ !== 1) return;
-      eatenAt = performance.now() + EAT_MS;
+    const wordIsOver = () => {
+      eatenAt ??= performance.now() + EAT_MS;
       setNamed(say);
+      return eatenAt;
+    };
+    const said = sayAll(say, () => {
+      if (lines++ === 1) wordIsOver();
     });
     let waiting = true;
     said.then(() => waiting && setHeard(say)); // a short line can be over before afterSpeech sees it
     const cancel = afterSpeech(said, () => {
       setHeard(say);
       setAsked(round);
+      const eaten = wordIsOver(); // also when a silent voice still holds up the word
       if (!fed) return;
       const goOn = () => (over ? setFinished(rounds) : setGame(nextHungryRound));
-      rest = setTimeout(goOn, eatenAt - performance.now()); // also the end of his laugh
+      rest = setTimeout(goOn, eaten - performance.now()); // also the end of his laugh
     });
     return () => {
       waiting = false;

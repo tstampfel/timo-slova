@@ -224,6 +224,49 @@ test('without a voice the whole game can be played', async () => {
   expect(!!button(AGAIN)).toBe(true);
 });
 
+describe('with a voice that is silent and never reports its end', () => {
+  beforeEach(() => {
+    jest.mocked(isSpeaking).mockImplementation(async () => false);
+    jest.mocked(sayAll).mockImplementation(async (ids, onLine) => {
+      for (const id of ids) {
+        onLine?.(id);
+        await new Promise((resolve) => setTimeout(resolve, 6000)); // the limit of a line
+      }
+    });
+  });
+
+  test('the robot still eats before the next round', async () => {
+    await openGame(undefined, false);
+    await wait(3000);
+    await tap(right());
+    await wait(2500);
+    expect(mockRobot.eating).toBe(false);
+    await wait(750);
+    expect(mockRobot.eating).toBe(true);
+    expect(shown()).toContain('Njam, njam! Bravo!');
+    await wait(EAT_MS - 750);
+    expect(mockRobot.eating).toBe(true);
+    await wait(1000);
+    expect(mockRobot.eating).toBe(false);
+    expect(said()).toHaveLength(3);
+    expect(said().at(-1)).toEqual(question());
+  });
+
+  test('a wrong picture shakes once, and the pictures take taps again', async () => {
+    await openGame(undefined, false);
+    await wait(3000);
+    await tap(wrong()[0]);
+    await wait(3250);
+    expect(mockSequence).toHaveBeenCalledTimes(1);
+    await wait(3000); // the next line begins late
+    expect(mockSequence).toHaveBeenCalledTimes(1);
+    await tap(wrong()[1]);
+    await wait(3250);
+    await tap(right());
+    expect(said().at(-1)).toContain('hungry-yum');
+  });
+});
+
 test('the right picture says its word, and only then it is eaten', async () => {
   await openGame();
   const { line } = food(right());

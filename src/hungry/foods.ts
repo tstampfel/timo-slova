@@ -3,10 +3,11 @@ import { words } from '../../content/words';
 import type { Food } from '../engine/hungryRobot';
 import { wordLine } from '../lesson/scene';
 
-// Pictures that also look like another word: TIMO is a rocket, NJUŠKA a pig, MAMUT an elephant.
+// Pictures that also look like another word: TIMO is a rocket, NJUŠKA a pig, LJULJAČKA
+// and DŽEP have a robot.
 const UNCLEAR = [
   ...['TATA', 'MAMA', 'TIMO', 'ATOM', 'MAMUT', 'JAJE', 'VOĆE', 'GOL', 'DŽIP'],
-  ...['EKRAN', 'NOS', 'ĐAK', 'NJUŠKA'],
+  ...['EKRAN', 'NOS', 'ĐAK', 'NJUŠKA', 'LJULJAČKA', 'DŽEP'],
 ];
 
 const magic = words

@@ -90,7 +90,9 @@ test('a letter is asked with a clear picture, and with an unclear one only when 
     .flat()
     .flatMap(({ letter, foods }) => foods.filter((food) => food.letter === letter.id));
   const unclear = right.filter((food) => food.unclear).map(({ word }) => word);
-  expect(new Set(unclear)).toEqual(new Set(['EKRAN', 'NOS', 'ĐAK', 'NJUŠKA']));
+  expect(new Set(unclear)).toEqual(
+    new Set(['EKRAN', 'NOS', 'ĐAK', 'LJULJAČKA', 'NJUŠKA', 'DŽIP', 'DŽEP']),
+  );
 });
 
 test('hard letters come first', () => {

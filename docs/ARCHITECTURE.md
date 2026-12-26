@@ -159,7 +159,7 @@ The child builds one robot friend in each world. Every finished letter of the wo
 - The robot friend of the current world is hungry, with an open mouth, and holds its letter. "Gladan sam! Što počinje na" and the sound. The letter is on the screen, so one without a recording can be asked too.
 - Four rounds with four different finished letters, hard ones first. Three pictures each: the scenes of the magic words and the reward pictures, never the private word. Only the asked letter must be finished. No two of the three start with the same or with near sounds (`src/engine/nearSounds.ts`). LJ, NJ and DŽ are one letter.
 - Some pictures look like another word, such as the pig of NJUŠKA. They are never a wrong picture, and the right one only when their letter has no other. See `src/hungry/foods.ts`.
-- A reward picture is shown without its letter, which would tell the answer. A plain line is there where the letter was a part of the thing, such as the mast of the ship.
+- A reward picture is shown without its letter, which would tell the answer. A plain shape is there where the letter was a part of the thing, such as the mast of the ship.
 - The pictures take taps when the question was heard, or after 3 seconds without speech. A tap says the word first, and until it is said no other tap counts.
 - The right one then flies into the mouth, the robot chews and laughs: "Njam, njam! Bravo!". The next round comes by itself, when he has laughed. After the last one: "Još jednom" and the house.
 - A wrong one shakes: "Skoro! Probaj još jednom." and the sound once more. After the 2nd miss the right one glows until the round ends.
