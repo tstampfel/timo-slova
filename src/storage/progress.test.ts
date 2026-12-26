@@ -27,6 +27,12 @@ test('saved progress is loaded again', async () => {
   expect(await loadProgress()).toEqual(saved);
 });
 
+test('the offers are optional, so progress from before them stays valid', async () => {
+  expect(saved).not.toHaveProperty('offeredAt');
+  await saveProgress({ ...saved, offeredAt: { letters: 5 } });
+  expect(await loadProgress()).toEqual({ ...saved, offeredAt: { letters: 5 } });
+});
+
 test('the played games are optional, so progress from before them stays valid', async () => {
   expect(saved).not.toHaveProperty('games');
   await saveProgress({ ...saved, games: ['how-many'] });
@@ -71,6 +77,7 @@ test.each<[string, unknown]>([
   ['damaged words', { ...saved, words: [1] }],
   ['damaged numbers', { ...saved, numbers: ['1'] }],
   ['damaged games', { ...saved, games: [1] }],
+  ['damaged offers', { ...saved, offeredAt: { letters: '5' } }],
   ['an unknown hand', { ...saved, hand: 'both' }],
 ])('starts fresh with %s', async (_name, value) => {
   await store(value);

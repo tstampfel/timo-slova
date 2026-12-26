@@ -50,6 +50,7 @@ function isProgress(data: unknown): data is Progress {
     isListOf('string', data.words) &&
     isListOf('number', data.numbers) &&
     (data.games === undefined || isListOf('string', data.games)) &&
+    (data.offeredAt === undefined || isOffers(data.offeredAt)) &&
     (data.hand === 'left' || data.hand === 'right')
   );
 }
@@ -61,6 +62,13 @@ function isGlyphProgress(data: unknown): boolean {
     isListOf('number', data.missesPerStroke) &&
     typeof data.lastSeen === 'string' &&
     !Number.isNaN(Date.parse(data.lastSeen))
+  );
+}
+
+function isOffers(data: unknown): boolean {
+  return (
+    isRecord(data) &&
+    [data.letters, data.numbers].every((n) => n === undefined || typeof n === 'number')
   );
 }
 

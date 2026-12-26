@@ -49,6 +49,16 @@ export function finishGame(id: string) {
   });
 }
 
+/**
+ * Remembers that Timo offered a game when `finished` letters or numbers were done, also when it
+ * cannot be saved. Never rejects.
+ */
+export function gameOffered(section: 'letters' | 'numbers', finished: number) {
+  return change((progress) => {
+    progress.offeredAt = { ...progress.offeredAt, [section]: finished };
+  });
+}
+
 async function change(edit: (progress: Progress) => void) {
   const { progress, readable } = await currentRun();
   edit(progress);
