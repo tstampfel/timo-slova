@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 
@@ -26,18 +26,18 @@ const CARD_ALONE = { top: 108, middle: { x: 836, y: 418 } }; // without a board,
 const GAP = 20;
 
 type Props = {
-  tasks: Task[]; // one for each round, each with another glyph
+  tasks: Task[]; // one for each round, each with another glyph; a new list is a new game
   board?: { height: (task: Task) => number; draw: (round: Round) => ReactNode };
   over?: (round: Round, cardTop: number) => ReactNode; // above the board and the card
   onDone: () => void; // the last glyph is written; keep it stable
-  onAgain: () => void; // after the last round: a new game
+  onAgain: () => void; // after the last round: brings new `tasks`
   onLeave: () => void;
 };
 
 /**
  * The rounds of a game in which the child looks at a board, or listens, and writes a digit or a
- * letter. The writing card stays mounted for all of them, because it remembers that a pen is in
- * use: a hand that rests on it after "Dalje" must not draw.
+ * letter. The writing card stays mounted for all of them, also in a new game, because it remembers
+ * that a pen is in use: a hand that rests on it after "Dalje" or "Još jednom" must not draw.
  */
 export function GameScreen({ tasks, board, over, onDone, onAgain, onLeave }: Props) {
   const { round, dispatch, onShown, allSaid, mayRepeat, takesInk } = useRound(tasks[0]);
@@ -45,6 +45,9 @@ export function GameScreen({ tasks, board, over, onDone, onAgain, onLeave }: Pro
   const drawing = useSharedValue(false);
   const penAt = useSharedValue<Point | null>(null);
   const done = phase === 'done';
+  // Before the screen is drawn, so the old round is never seen with the new tasks. The first list
+  // does nothing here: its round has not ended yet.
+  useLayoutEffect(() => dispatch({ type: 'start', task: tasks[0] }), [tasks, dispatch]);
   const next = tasks.at(tasks.findIndex((one) => one.glyph === task.glyph) + 1);
   const played = done && next === undefined;
   useEffect(() => {

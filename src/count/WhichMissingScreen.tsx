@@ -2,7 +2,6 @@ import type { ComponentProps } from 'react';
 import { useWindowDimensions } from 'react-native';
 
 import { writingSquare } from '../canvas/ink';
-import type { MissingRow } from '../engine/whichMissing';
 import { wayHome } from '../strokes/home';
 import type { Glyph, Point } from '../types';
 import { CARD_BOTTOM, GameScreen } from './GameScreen';
@@ -10,15 +9,13 @@ import { BOARD, ROW, rowCentres } from './layout';
 import { MovingDigit, type Square } from './MovingDigit';
 import { NumberRow } from './NumberRow';
 import type { Round } from './round';
-import { valueOf, whichMissingTask } from './tasks';
+import { valueOf } from './tasks';
 import { MOVE_MS } from './useRound';
 
-type Props = Pick<ComponentProps<typeof GameScreen>, 'onDone' | 'onAgain' | 'onLeave'> & {
-  rows: MissingRow[]; // each with another number missing
-};
+type Props = Omit<ComponentProps<typeof GameScreen>, 'board' | 'over'>;
 
 /** The rounds of "Koji nedostaje?": a row of numbers, and the written digit moves into its gap. */
-export function WhichMissingScreen({ rows, ...rest }: Props) {
+export function WhichMissingScreen(props: Props) {
   const window = useWindowDimensions();
   const digit = ({ task, glyph, inRow, lines }: Round, cardTop: number) =>
     inRow && (
@@ -29,7 +26,7 @@ export function WhichMissingScreen({ rows, ...rest }: Props) {
         ms={MOVE_MS}
       />
     );
-  return <GameScreen tasks={rows.map(whichMissingTask)} board={board} over={digit} {...rest} />;
+  return <GameScreen board={board} over={digit} {...props} />;
 }
 
 const numberRow = ({ task, phase, lit }: Round) => (

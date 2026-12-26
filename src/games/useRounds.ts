@@ -1,19 +1,24 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
+import type { Task } from '../count/tasks';
 import { currentProgress } from '../storage/currentProgress';
 import type { Progress } from '../types';
 
 /**
- * The rounds of a game: none until the progress is there, and new ones after `again`. `game` counts
- * the games, as the key of the screen. Keep `pick` stable: a new function starts a new game.
+ * The rounds of a game: none until the progress is there, and a new list after `again`. Keep `pick`
+ * stable: a new function starts a new game.
  */
-export function useRounds<T>(pick: (progress: Progress) => T[]) {
-  const [now, setNow] = useState<{ game: number; rounds: T[] }>({ game: 0, rounds: [] });
+export function useRounds(pick: (progress: Progress) => Task[]) {
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const picking = useRef(false); // a double tap starts one new game
+  useEffect(() => {
+    picking.current = false;
+  }, [tasks]);
   const again = useCallback(() => {
-    currentProgress().then((progress) =>
-      setNow(({ game }) => ({ game: game + 1, rounds: pick(progress) })),
-    );
+    if (picking.current) return;
+    picking.current = true;
+    currentProgress().then((progress) => setTasks(pick(progress)));
   }, [pick]);
   useEffect(again, [again]);
-  return { ...now, again };
+  return { tasks, again };
 }

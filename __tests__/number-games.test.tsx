@@ -271,6 +271,28 @@ test('"Još jednom" is there only after the last round, and starts three new one
   expect(isPage()).toBe(true);
 });
 
+test('the card stays the same one after "Još jednom", also when the last number comes again', async () => {
+  mockMounted.mockClear();
+  jest.spyOn(Math, 'random').mockReturnValue(0); // 1, 2 and 3
+  await openGame();
+  for (let round = 1; round <= 3; round++) {
+    await write();
+    if (round < 3) await press('Dalje');
+    await settle();
+  }
+  expect(cogs()).toBe(3);
+  jest.mocked(Math.random).mockReturnValue(0.5); // the new game begins with 3
+  const soFar = said().length;
+  await press('Još jednom');
+  expect(cogs()).toBe(3);
+  expect(said().slice(soFar)).toEqual([['how-many']]);
+  expect(mockCanvas).toMatchObject({ takesInk: false, lines: [], lesson: { stroke: 0 } });
+  await settle();
+  expect(mockCanvas.takesInk).toBe(true);
+  expect(mockMounted).toHaveBeenCalledTimes(1);
+  jest.mocked(Math.random).mockRestore();
+});
+
 test('the game is saved when the third number is written, before the last "Dalje"', async () => {
   await openGame();
   for (let round = 1; round <= 2; round++) {

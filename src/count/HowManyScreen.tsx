@@ -4,15 +4,13 @@ import { pegCount } from '../engine/counting';
 import { GameScreen } from './GameScreen';
 import { Pegboard } from './Pegboard';
 import type { Round } from './round';
-import { howManyTask, type Task, valueOf } from './tasks';
+import { type Task, valueOf } from './tasks';
 
-type Props = Pick<ComponentProps<typeof GameScreen>, 'onDone' | 'onAgain' | 'onLeave'> & {
-  rounds: number[]; // all different
-};
+type Props = Omit<ComponentProps<typeof GameScreen>, 'board'>;
 
 /** The rounds of "Koliko ih je?": cogs on the board. */
-export function HowManyScreen({ rounds, ...rest }: Props) {
-  return <GameScreen tasks={rounds.map(howManyTask)} board={board} {...rest} />;
+export function HowManyScreen(props: Props) {
+  return <GameScreen board={board} {...props} />;
 }
 
 const height = (task: Task) => (pegCount(valueOf(task)) > 5 ? 244 : 164);
