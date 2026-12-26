@@ -1,0 +1,76 @@
+import { Group } from '@shopify/react-native-skia';
+import { useEffect } from 'react';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
+
+import type { World } from '../map/lettersMap';
+import { StillCanvas } from '../ui/StillCanvas';
+import { type PartName, partsOf } from './parts';
+import { RobotFriend } from './RobotFriend';
+
+type Props = {
+  world: World;
+  parts: PartName[];
+  waiting: boolean; // a part waits in the workshop, so the card pulses
+  onOpen: () => void;
+};
+
+/** The robot of the shown world, on the letters map. It opens the workshop. */
+export function RobotCard({ world, parts, waiting, onOpen }: Props) {
+  const scale = useSharedValue(1);
+  const pulse = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  useEffect(() => {
+    if (!waiting) return;
+    scale.set(withRepeat(withTiming(1.04, { duration: 700 }), -1, true));
+    return () => {
+      cancelAnimation(scale);
+      scale.set(1);
+    };
+  }, [scale, waiting]);
+
+  return (
+    <Animated.View style={[styles.place, pulse]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Radionica"
+        onPress={onOpen}
+        style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      >
+        <StillCanvas style={styles.robot} pointerEvents="none">
+          <Group transform={IN_CARD}>
+            <RobotFriend world={world} parts={parts} />
+          </Group>
+        </StillCanvas>
+      </Pressable>
+      <Text style={styles.count}>{partCount(parts.length, partsOf(world).length)}</Text>
+    </Animated.View>
+  );
+}
+
+/** "3 od 5 dijelova", but "3 od 4 dijela". */
+export function partCount(on: number, all: number): string {
+  return `${on} od ${all} ${all < 5 ? 'dijela' : 'dijelova'}`;
+}
+
+const IN_CARD = [{ translateX: 104 }, { translateY: 164 }, { scale: 0.62 }];
+
+const styles = StyleSheet.create({
+  place: { position: 'absolute', left: 1040, top: 150 },
+  card: { width: 208, height: 300, borderRadius: 32, backgroundColor: '#FFF1C4' },
+  pressed: { transform: [{ scale: 0.96 }] },
+  count: {
+    marginTop: 8,
+    fontFamily: 'Baloo2_700Bold',
+    fontSize: 26,
+    lineHeight: 32,
+    textAlign: 'center',
+    color: '#12304A',
+  },
+  robot: { width: 208, height: 300 },
+});

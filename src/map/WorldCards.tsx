@@ -2,13 +2,19 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { isOpen, WORLDS, type LettersMap, type World } from './lettersMap';
 
-type Props = { map: LettersMap; shown: World; onShow: (world: World) => void };
+type Props = {
+  map: LettersMap;
+  shown: World;
+  waiting: string[]; // names of the worlds with a robot part that waits
+  onShow: (world: World) => void;
+};
 
 /**
  * All seven worlds with their letters. The shown world is dark, the current one has a yellow frame
- * and finished letters are green. A tap shows a world, if it is open.
+ * and finished letters are green. A yellow dot means that a robot part waits there. A tap shows a
+ * world, if it is open.
  */
-export function WorldCards({ map, shown, onShow }: Props) {
+export function WorldCards({ map, shown, waiting, onShow }: Props) {
   return (
     <View style={styles.row}>
       {WORLDS.map((world) => {
@@ -43,6 +49,9 @@ export function WorldCards({ map, shown, onShow }: Props) {
                 </Text>
               ))}
             </View>
+            {waiting.includes(name) && (
+              <View style={[styles.dot, name === map.world.name && styles.dotOnCurrent]} />
+            )}
           </Pressable>
         );
       })}
@@ -76,5 +85,18 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 26,
   },
+  // On the corner, half outside: inside it would cover the end of "Zmajevo brdo".
+  dot: {
+    position: 'absolute',
+    right: -8,
+    top: -8,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 2,
+    borderColor: '#12304A',
+    backgroundColor: '#FFC533',
+  },
+  dotOnCurrent: { right: -13, top: -13 }, // the same place: it counts from inside the frame
   done: { backgroundColor: '#1F8A6D', color: '#FFFFFF' },
 });

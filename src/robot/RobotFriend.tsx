@@ -17,7 +17,7 @@ import { type PartName, partsOf } from './parts';
 type Props = {
   world: World;
   parts: PartName[]; // the parts it has; all of partsOf(world) = finished
-  awake?: boolean; // its face is lit and smiles
+  awake?: boolean; // its eyes are open and it smiles
   /** Turns the right arm, in radians: 0 hangs down, about -1.6 is raised to wave. */
   arm?: SharedValue<number>;
 };

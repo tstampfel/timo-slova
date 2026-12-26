@@ -14,6 +14,9 @@ export const WORLDS = [
 ];
 export type World = (typeof WORLDS)[number];
 
+/** The world of a letter. */
+export const worldOf = (letter: string) => WORLDS.find(({ letters }) => letters.includes(letter));
+
 export type LettersMap = {
   session: string[]; // the letters of the next session; Timo stands above the first one
   yellow?: string; // that first letter, or nothing when no new letter is left to offer
@@ -39,7 +42,7 @@ export function lettersMap(
   return {
     session,
     yellow: allDone ? undefined : session[0],
-    world: WORLDS.find(({ letters }) => letters.includes(session[0])) ?? WORLDS[0],
+    world: worldOf(session[0]) ?? WORLDS[0],
     done: LETTER_ORDER.filter((id) => progress.glyphs[id]?.done),
     word: nextWord(progress, words),
   };
