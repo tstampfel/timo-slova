@@ -86,6 +86,18 @@ Numbers follow the same rules, separately from letters and without a word. A num
 - The help after a miss is that of Writing alone.
 - No confetti and no reward screen. Only that it was played is saved, as in the number games: see Numbers. They share the screen, `src/count/GameScreen.tsx`.
 
+### Ulovi slovo!
+
+- Hearing a sound and finding its letter. Its address is `/catch-letter`; the page "Igre" will open it. Until then the house leads to the letters map.
+- It opens with 4 finished letters, if Timo can say at least three of them. A letter he cannot say is on no balloon.
+- Three rounds with three different letters, hard ones first. Six balloons float 14 up and back, two of them with the right letter. With few letters a wrong one comes twice.
+- Never in one round: near sounds (`src/engine/nearSounds.ts`, for all games with sounds), and LJ, NJ or DŽ with L, N, J, D or Ž.
+- Timo says "Koje slovo čuješ?" and the sound. The bubble shows only the sentence. The loudspeaker says only the sound again; while Timo speaks it does nothing.
+- The balloons take taps when the question was heard, or after 3 seconds without speech. Every tapped balloon says its sound, and until that is over no other takes a tap.
+- A right one pops with the small confetti. After the second one: "Bravo!", and the next round comes by itself. After the third round: "Još jednom" and the house.
+- A wrong one wobbles and says its own sound, then the asked one comes once more. After the 2nd wrong tap in a round the right balloons glow until the round ends.
+- Only that it was played is saved. A wrong tap makes no letter hard. With reduced motion the balloons stand still.
+
 ## Letter order
 
 | World | Letters | Example words |
@@ -144,7 +156,7 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 
 ## Confetti
 
-- Small, 2 seconds and 40 pieces: a finished letter, or a number that is written and counted.
+- Small, 2 seconds and 40 pieces: a finished letter, a number that is written and counted, or a popped balloon.
 - Big, 4 seconds and 120 pieces: a magic word, or the letter or number that completes its world or stage for the first time, or the take-off of Timo's rocket. It plays instead of the small one, never with it.
 - None after a stroke, a step or a digit that still has to be counted.
 - It is behind everything that matters, takes no taps, makes no sound and delays nothing. It plays once and ends when the child goes on.
@@ -155,11 +167,12 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, words (the album), number, how-many, which-missing, machine, listen-write
+app/            screens: start, letters map, numbers map, lesson, word, words (the album), number, how-many, which-missing, machine, listen-write, catch-letter
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
 src/machine/    Timo's machine, the game after 10
+src/catch/      the game "Ulovi slovo!"
 src/timo/       robot drawing and moods
 src/canvas/     ink, guides
 src/reward/     the picture a finished letter turns into
@@ -233,7 +246,7 @@ export type Progress = {
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
-  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write'
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter'
   hand: 'left' | 'right';
 };
 ```
