@@ -6,10 +6,11 @@ import type { Piece } from '../engine/jigsaw';
 import { PICTURE, pictures } from '../reward/pictures';
 import { RewardPicture } from '../reward/RewardDrawings';
 import type { Glyph } from '../types';
+import { Paper } from './Paper';
 
 // Colours from docs/design/Slagalica.dc.html. Everything is drawn in the box of the reward picture.
 
-const PAPER = '#FFFDF5';
+const FRAME = '#FFFDF5';
 const OUTLINE = '#34495A';
 const YELLOW = '#FFC533';
 export const BOARD_COLOR = '#FFF1C4';
@@ -56,7 +57,7 @@ export function PieceDrawing({
       <Path path={path} color="#12304A" opacity={shadow} transform={[{ translateY: 13 }]} />
       <Path path={path} {...line} strokeWidth={LINE + 14} color={YELLOW} opacity={lifted} />
       <Group clip={path}>
-        <Path path={WHOLE} color={PAPER} />
+        <Paper />
         <LetterPicture letter={letter} ms={ms} />
       </Group>
       <Path path={path} {...line} strokeWidth={LINE} color={OUTLINE} />
@@ -96,9 +97,9 @@ export function PlacesDrawing({ pieces, glowing }: { pieces: Piece[]; glowing?: 
 export function LivingDrawing({ letter, ms }: { letter: Glyph; ms: SharedValue<number> }) {
   return (
     <>
-      {/* A little larger, over the lines around the pieces. */}
-      <Path path={WHOLE} color={PAPER} />
-      <Path path={WHOLE} {...line} strokeWidth={LINE + 1} color={PAPER} />
+      {/* Over the lines around the pieces. */}
+      <Path path={WHOLE} {...line} strokeWidth={LINE + 1} color={FRAME} />
+      <Paper />
       <LetterPicture letter={letter} ms={ms} glows />
     </>
   );

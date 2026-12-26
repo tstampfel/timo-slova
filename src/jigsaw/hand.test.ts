@@ -1,11 +1,11 @@
-import { cutPicture } from '../engine/jigsaw';
+import { cutPicture, SIZES, TILT } from '../engine/jigsaw';
 import { cancel, EMPTY_TABLE, heldAt, lift, move, press, type Table } from './hand';
-import { BOARD, homesOf, toScreen } from './layout';
+import { BOARD, homesOf, LOOSE, toScreen } from './layout';
 
 const CUT = { rows: 3, cols: 3 };
 const homes = homesOf(CUT, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
 const places = cutPicture(CUT).map(({ middle }) => toScreen(middle));
-const on = { cut: CUT, homes, places };
+const on = { cut: CUT, homes, places, pieces: cutPicture(CUT), tilts: homes.map(() => 0) };
 const beside = ({ x, y }: { x: number; y: number }, dx = 0, dy = 0) => ({ x: x + dx, y: y + dy });
 const WIDTH = (360 / 3) * BOARD.scale; // of a piece on the board
 
@@ -40,7 +40,11 @@ describe('a drag', () => {
   ])('let go %s', (_, dx, dy, how) => {
     const dropped = lift(drag(beside(places[4], dx * WIDTH, dy * WIDTH)), on, 1);
     expect(dropped.let).toEqual({ piece: 4, how });
-    expect(dropped.table).toEqual({ touch: null, picked: null, placed: how === 'in' ? [4] : [] });
+    expect(dropped.table).toMatchObject({
+      touch: null,
+      picked: null,
+      placed: how === 'in' ? [4] : [],
+    });
   });
 
   test('in a wrong place it is a miss, beside the picture it is not', () => {
@@ -77,7 +81,7 @@ describe('taps', () => {
 
   test('then a tap on its place puts it there, and on another one it is a miss', () => {
     // Anywhere in the place.
-    expect(tap(picked(), beside(places[4], 0.45 * WIDTH))).toEqual({
+    expect(tap(picked(), beside(places[4], 0.45 * WIDTH))).toMatchObject({
       table: { touch: null, picked: null, placed: [4] },
       let: { piece: 4, how: 'in' },
     });
@@ -136,11 +140,84 @@ describe('when Android cancels the touches', () => {
     ['a touched piece', () => press(EMPTY_TABLE, on, 1, homes[4])],
     ['a piece picked before', () => press({ ...EMPTY_TABLE, picked: 4 }, on, 1, homes[4])],
   ])('%s goes back, and it is no miss', (_, table) => {
-    expect(cancel(table())).toEqual({ table: EMPTY_TABLE, let: { piece: 4, how: 'back' } });
+    expect(cancel(table())).toMatchObject({
+      table: { touch: null, picked: null, placed: [] },
+      let: { piece: 4, how: 'back' },
+    });
   });
 
   test('a picked piece that no finger touches stays picked', () => {
     const table = press({ ...EMPTY_TABLE, picked: 4 }, on, 1, places[7]);
     expect(cancel(table)).toEqual({ table: { ...EMPTY_TABLE, picked: 4 } });
   });
+});
+
+describe.each(SIZES)('a touch on a loose piece, $rows rows of $cols', (cut) => {
+  const pieces = cutPicture(cut);
+  const lying = homesOf(
+    cut,
+    pieces.map((_, i) => pieces.length - 1 - i),
+  );
+  /** Where a point of the picture is on the screen, on the loose piece. */
+  const onPiece = (piece: number, tilt: number, x: number, y: number) => {
+    const { middle } = pieces[piece];
+    const angle = (tilt * Math.PI) / 180;
+    const [dx, dy] = [(x - middle.x) * LOOSE, (y - middle.y) * LOOSE];
+    return beside(
+      lying[piece],
+      dx * Math.cos(angle) - dy * Math.sin(angle),
+      dx * Math.sin(angle) + dy * Math.cos(angle),
+    );
+  };
+
+  test.each([-TILT, 0, TILT])('takes it anywhere, knobs too, turned by %i', (tilt) => {
+    const table = { cut, homes: lying, places, pieces, tilts: pieces.map(() => tilt) };
+    pieces.forEach(({ box, body, joints, knobs }, piece) => {
+      const points = [
+        { x: body.left + 1, y: body.top + 1 },
+        { x: body.right - 1, y: body.top + 1 },
+        { x: body.left + 1, y: body.bottom - 1 },
+        { x: body.right - 1, y: body.bottom - 1 },
+      ];
+      if (knobs) {
+        expect(joints.length).toBeGreaterThan(1);
+        points.push(...joints);
+        // The very ends of the knobs.
+        for (const { x, y } of joints) {
+          if (x === body.left) points.push({ x: box.left + 1, y });
+          if (x === body.right) points.push({ x: box.right - 1, y });
+          if (y === body.top) points.push({ x, y: box.top + 1 });
+          if (y === body.bottom) points.push({ x, y: box.bottom - 1 });
+        }
+        expect(points).toHaveLength(4 + 2 * joints.length);
+      }
+      for (const { x, y } of points) {
+        const { touch } = press(EMPTY_TABLE, table, 1, onPiece(piece, tilt, x, y));
+        expect(touch!.piece).toBe(piece);
+      }
+    });
+  });
+
+  test('just beside it takes it too, far from all of them takes none', () => {
+    const table = { cut, homes: lying, places, pieces, tilts: pieces.map(() => 0) };
+    const { body, middle } = pieces[0];
+    const beyond = (px: number) => onPiece(0, 0, body.left - px / LOOSE, middle.y - 40);
+    expect(press(EMPTY_TABLE, table, 1, { x: 700, y: 400 }).touch!.piece).toBeNull();
+    if (pieces.length === 4) expect(press(EMPTY_TABLE, table, 1, beyond(15)).touch!.piece).toBe(0);
+  });
+});
+
+test('between two pieces the one whose shape is touched wins, not the one with the nearer middle', () => {
+  const cut = SIZES[0];
+  const pieces = cutPicture(cut); // 0 has a knob on its right side, 1 a hole on its left
+  const lying = [
+    { x: 1000, y: 300 },
+    { x: 1000 + 74.7 + 18.3 + 74.7, y: 300 + 60 }, // its corner lies beside the knob
+  ];
+  const all = { cut, homes: lying, places, pieces: pieces.slice(0, 2), tilts: [0, 0] };
+  const knob = {
+    x: 1000 + 74.7 + 16,
+    y: 300 + (pieces[0].joints[0].y - pieces[0].middle.y) * LOOSE,
+  };
+  expect(press(EMPTY_TABLE, all, 1, knob).touch!.piece).toBe(0);
 });

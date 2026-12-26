@@ -204,6 +204,13 @@ describe('the game', () => {
     expect(glowingPlace(drop(drop(start(), 1, 'miss'), 2, 'miss'))).toBeUndefined();
   });
 
+  test('a right piece ends what was said after a miss, and Timo says nothing', () => {
+    const missed = letGo(takePiece(start(), 0), 0, 'miss');
+    const right = letGo(takePiece(missed, 1), 1, 'in');
+    expect(right.say).toEqual([]);
+    expect(right.misses).toEqual({ 0: 1 });
+  });
+
   test('a piece that was put back is no miss, and Timo says nothing', () => {
     const before = start();
     const after = drop(drop(before, 1, 'back'), 1, 'back');

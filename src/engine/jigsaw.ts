@@ -32,7 +32,9 @@ export function jigsawSize(done = 0): Cut {
 export type Piece = {
   path: string;
   knobs: boolean; // on its inner sides; the others have holes there
+  joints: Point[]; // the middle of each knob or hole
   middle: Point; // without the knobs
+  body: { left: number; top: number; right: number; bottom: number }; // without the knobs
   box: { left: number; top: number; right: number; bottom: number }; // with the knobs
 };
 
@@ -73,8 +75,30 @@ export function cutPicture({ rows, cols }: Cut): Piece[] {
       right: right + reach(inner.right),
       bottom: bottom + reach(inner.bottom),
     };
-    return { path, knobs: out, middle, box };
+    const joints = [
+      ...(inner.top ? [{ x: middle.x, y: top }] : []),
+      ...(inner.right ? [{ x: right, y }] : []),
+      ...(inner.bottom ? [{ x: middle.x, y: bottom }] : []),
+      ...(inner.left ? [{ x: left, y }] : []),
+    ];
+    return { path, knobs: out, joints, middle, body: { left, top, right, bottom }, box };
   });
+}
+
+/** How far a point of the picture is from the shape of a piece: 0 on it, also on its knobs. */
+export function distanceTo({ body, knobs, joints }: Piece, { x, y }: Point): number {
+  'worklet';
+  const beside = Math.hypot(
+    Math.max(body.left - x, 0, x - body.right),
+    Math.max(body.top - y, 0, y - body.bottom),
+  );
+  let distance = beside;
+  for (const joint of joints) {
+    const away = Math.hypot(x - joint.x, y - joint.y);
+    if (knobs) distance = Math.min(distance, Math.max(away - KNOB, 0));
+    else if (beside === 0 && away < KNOB) distance = KNOB - away;
+  }
+  return distance;
 }
 
 /** The place at a point of the picture, without looking at the knobs. */
@@ -150,6 +174,7 @@ export type JigsawGame = {
 };
 
 const QUESTION = 'jigsaw';
+const MISSED = 'help-shape';
 
 export function startJigsaw(rounds: JigsawRound[], at = 0): JigsawGame {
   return { rounds, at, placed: [], misses: {}, asked: 1, say: [QUESTION] };
@@ -175,11 +200,13 @@ export function letGo(game: JigsawGame, piece: number, how: Landing): JigsawGame
   const free = { ...game, held: undefined };
   if (how === 'miss') {
     const misses = { ...game.misses, [piece]: (game.misses[piece] ?? 0) + 1 };
-    return { ...free, misses, say: ['help-shape'] };
+    return { ...free, misses, say: [MISSED] };
   }
   if (how !== 'in') return free;
   const next = { ...free, placed: [...game.placed, piece] };
-  return isAllPlaced(next) ? { ...next, say: [game.rounds[game.at].line] } : next;
+  if (isAllPlaced(next)) return { ...next, say: [game.rounds[game.at].line] };
+  // What he said after a miss does not fit any more, and there is nothing new to say.
+  return game.say[0] === MISSED ? { ...next, say: [] } : next;
 }
 
 /** The child has waited. */

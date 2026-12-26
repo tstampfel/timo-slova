@@ -3,7 +3,9 @@ import { memo, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  type SharedValue,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withDelay,
   withTiming,
@@ -16,48 +18,42 @@ import { StillCanvas } from '../ui/StillCanvas';
 import { useClock } from '../ui/useClock';
 import { LetterPicture, LivingDrawing, PieceDrawing, PlacesDrawing } from './JigsawDrawings';
 import { BOARD, homesOf, toScreen } from './layout';
+import { Paper } from './Paper';
 import { type Motion, SNAP_MS, useHand } from './useHand';
 
 const FADE_MS = 500;
 
 /** Room around the picture for what leaves its box when it is alive, such as a hat or smoke. */
 const SPILL = 48;
-/** Room around a piece for its yellow edge and its shadow. */
+/** Room around the places for the yellow edge of the one that glows. */
 const ROOM = 14;
 
 type PuzzleProps = {
   round: JigsawRound;
   open: boolean;
   done: boolean;
-  touched?: number;
   glowing?: number;
   onTake: (piece: number) => void;
   onLetGo: (piece: number, how: Landing) => void;
 };
 
 /** The board and the pieces. The whole screen feels the touches, so a drag may start anywhere. */
-export function Puzzle({ round, open, done, touched, glowing, onTake, onLetGo }: PuzzleProps) {
+export function Puzzle({ round, open, done, glowing, onTake, onLetGo }: PuzzleProps) {
   const { letter, cut, spots, tilts } = round;
   const pieces = useMemo(() => cutPicture(cut), [cut]);
   const [on] = useState(() => ({
     cut,
+    pieces,
+    tilts,
     homes: homesOf(cut, spots),
     places: pieces.map(({ middle }) => toScreen(middle)),
   }));
-  const { gesture, motions } = useHand({ on, tilts, open, onTake, onLetGo });
+  const { gesture, motions, top } = useHand({ on, open, onTake, onLetGo });
   return (
     <GestureDetector gesture={gesture}>
       <View style={StyleSheet.absoluteFill} collapsable={false}>
         <BoardPicture letter={letter} pieces={pieces} glowing={glowing} />
-        {pieces.map((piece, i) => (
-          <PieceView
-            key={i}
-            piece={piece}
-            letter={letter}
-            motion={motions[i]}
-            onTop={touched === i}
-          />
-        ))}
+        <PiecesPicture pieces={pieces} letter={letter} motions={motions} top={top} />
         {done && <LivingPicture letter={letter} />}
       </View>
     </GestureDetector>
@@ -71,6 +67,7 @@ const BoardPicture = memo(function BoardPicture({ letter, pieces, glowing }: Boa
     <>
       <Canvas style={[styles.board, styles.faint]} pointerEvents="none">
         <Group transform={[{ scale: BOARD.scale }]}>
+          <Paper />
           <LetterPicture letter={letter} ms={ms} />
         </Group>
       </Canvas>
@@ -91,41 +88,65 @@ const inCanvas = (left: number, top: number) => [
   { translateY: -top },
 ];
 
-/** A piece on the screen, where `motion` says. It takes no touches itself: see useHand. */
-const PieceView = memo(function PieceView({ piece, letter, motion, onTop }: PieceProps) {
-  const { box, middle } = piece;
-  const [left, top] = [box.left - ROOM, box.top - ROOM];
-  const size = {
-    width: (box.right + ROOM - left) * BOARD.scale,
-    height: (box.bottom + ROOM - top) * BOARD.scale,
-  };
-  const place = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: motion.x.get() - size.width / 2 },
-      { translateY: motion.y.get() - size.height / 2 },
-      { rotate: `${motion.tilt.get()}deg` },
-      { scale: motion.scale.get() / BOARD.scale },
-      // First its middle comes to that of the canvas, so it grows and turns around its middle.
-      { translateX: size.width / 2 - (middle.x - left) * BOARD.scale },
-      { translateY: size.height / 2 - (middle.y - top) * BOARD.scale },
-    ],
-  }));
+/**
+ * All pieces in one canvas over the screen. The one touched last is drawn after the others. A zIndex
+ * for it would do harm: Android then takes the other views off the screen and puts them back, and
+ * each canvas starts again empty.
+ *
+ * So every piece is here twice: among the others, and once more after all of them. The one of the
+ * two that is not needed is far off the screen, where Skia skips it.
+ */
+const PiecesPicture = memo(function PiecesPicture({ pieces, letter, motions, top }: PiecesProps) {
   return (
-    <Animated.View
-      accessible
-      accessibilityLabel="Dio slagalice"
-      pointerEvents="none"
-      style={[styles.piece, size, onTop && styles.onTop, place]}
-    >
-      <Canvas style={size}>
-        <Group transform={inCanvas(left, top)}>
-          <PieceDrawing piece={piece} letter={letter} lifted={motion.lifted} />
-        </Group>
-      </Canvas>
-    </Animated.View>
+    <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+      {[false, true].map((above) =>
+        pieces.map((piece, i) => (
+          <MovedPiece
+            key={`${above} ${i}`}
+            {...{ piece, letter, top, above }}
+            place={i}
+            motion={motions[i]}
+          />
+        )),
+      )}
+    </Canvas>
   );
 });
-type PieceProps = { piece: Piece; letter: Glyph; motion: Motion; onTop: boolean };
+type PiecesProps = {
+  pieces: Piece[];
+  letter: Glyph;
+  motions: Motion[];
+  top: SharedValue<number | null>;
+};
+
+const FAR = -10_000;
+
+/** A piece on the screen, where `motion` says. It grows and turns around its middle. */
+function MovedPiece({ piece, letter, place, motion, top, above }: MovedProps) {
+  const { middle } = piece;
+  const transform = useDerivedValue(() => {
+    const isHere = (top.get() === place) === above;
+    return [
+      { translateX: isHere ? motion.x.get() : FAR },
+      { translateY: motion.y.get() },
+      { rotate: (motion.tilt.get() * Math.PI) / 180 },
+      { scale: motion.scale.get() },
+      { translateX: -middle.x },
+      { translateY: -middle.y },
+    ];
+  });
+  return (
+    <Group transform={transform}>
+      <PieceDrawing piece={piece} letter={letter} lifted={motion.lifted} />
+    </Group>
+  );
+}
+type MovedProps = Pick<PiecesProps, 'letter' | 'top'> & {
+  piece: Piece;
+  place: number;
+  motion: Motion;
+  above: boolean;
+};
 
 /**
  * The finished picture comes over the pieces when the last one is in its place, so the lines between
@@ -161,8 +182,6 @@ const styles = StyleSheet.create({
   board: around(0),
   faint: { opacity: 0.16 },
   places: around(ROOM),
-  piece: { position: 'absolute', left: 0, top: 0 },
-  onTop: { zIndex: 1 },
-  living: { ...around(SPILL), zIndex: 2 },
+  living: around(SPILL),
   fill: { flex: 1 },
 });

@@ -2,9 +2,10 @@ import type { ReactElement } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 
 import { letters } from '../../content/letters';
-import { type Cut, cutPicture, SIZES } from '../engine/jigsaw';
+import { type Cut, cutPicture, distanceTo, type Piece, SIZES } from '../engine/jigsaw';
 import { LetterPicture, LivingDrawing, PieceDrawing, PlacesDrawing } from './JigsawDrawings';
 import { JigsawCardDrawing } from './JigsawPicture';
+import { Paper } from './Paper';
 
 // Draws with Skia's web build, as in src/reward/RewardDrawings.test.tsx.
 jest.mock('@shopify/react-native-skia', () =>
@@ -79,13 +80,12 @@ const linesOf = (cut: Cut) => {
 test.each(SIZES)(
   'cut into $rows rows of $cols, the pieces show the whole picture of all 30 letters',
   async (cut) => {
-    const { Path } = headless;
     const lines = await linesOf(cut);
     expect(letters).toHaveLength(30);
     for (const letter of letters) {
       const whole = await draw(
         <>
-          <Path path="M0 0H360V330H0Z" color="#FFFDF5" />
+          <Paper />
           <LetterPicture letter={letter} ms={value(0)} />
         </>,
       );
@@ -104,15 +104,115 @@ test.each(SIZES)(
   60_000,
 );
 
+const INSIDE = 4; // without the line around a piece
+const STEP = 2; // every second pixel is enough
+
+/** How much of its body is not of its most common colour. */
+function drawnIn(pixels: Uint8Array, { left, top, right, bottom }: Piece['body']): number {
+  const colours = new Map<number, number>();
+  let all = 0;
+  for (let y = Math.ceil(top) + INSIDE; y < bottom - INSIDE; y += STEP) {
+    for (let x = Math.ceil(left) + INSIDE; x < right - INSIDE; x += STEP, all++) {
+      const at = (y * 360 + x) * 4;
+      const colour = (pixels[at] << 16) | (pixels[at + 1] << 8) | pixels[at + 2];
+      colours.set(colour, (colours.get(colour) ?? 0) + 1);
+    }
+  }
+  return 1 - Math.max(...colours.values()) / all;
+}
+
+/** How much of two bodies looks different when one lies on the other. */
+function unlike(pixels: Uint8Array, a: Piece['body'], b: Piece['body']): number {
+  let [count, all] = [0, 0];
+  for (let y = INSIDE; y < a.bottom - a.top - INSIDE; y += STEP) {
+    for (let x = INSIDE; x < a.right - a.left - INSIDE; x += STEP, all++) {
+      const one = (Math.round(a.top + y) * 360 + Math.round(a.left + x)) * 4;
+      const other = (Math.round(b.top + y) * 360 + Math.round(b.left + x)) * 4;
+      for (let k = 0; k < 3; k++) {
+        if (Math.abs(pixels[one + k] - pixels[other + k]) <= 20) continue;
+        count++;
+        break;
+      }
+    }
+  }
+  return count / all;
+}
+
+test('no piece of the 30 pictures is empty, and no two pieces of a puzzle look the same', async () => {
+  const poor: string[] = [];
+  for (const letter of letters) {
+    const pixels = await draw(
+      <>
+        <Paper />
+        <LetterPicture letter={letter} ms={value(0)} />
+      </>,
+    );
+    for (const cut of SIZES) {
+      const bodies = cutPicture(cut).map(({ body }) => body);
+      bodies.forEach((body, i) => {
+        const name = `${letter.id} ${cut.rows}x${cut.cols} ${i}`;
+        const share = drawnIn(pixels, body);
+        if (share < 0.05) poor.push(`${name}: ${share.toFixed(3)} drawn`);
+        for (let j = 0; j < i; j++) {
+          const change = unlike(pixels, body, bodies[j]);
+          if (change < 0.05) poor.push(`${name} and ${j}: ${change.toFixed(3)} different`);
+        }
+      });
+    }
+  }
+  expect(poor).toEqual([]);
+}, 60_000);
+
+test.each(SIZES)('$rows rows of $cols: a touch knows the shape as it is drawn', async (cut) => {
+  const { Path } = headless;
+  for (const piece of cutPicture(cut)) {
+    const pixels = await draw(<Path path={piece.path} color="#000" />);
+    const wrong = [];
+    for (let y = 0; y < 330; y += 3) {
+      for (let x = 0; x < 360; x += 3) {
+        const alpha = pixels[(y * 360 + x) * 4 + 3];
+        const isOn = distanceTo(piece, { x: x + 0.5, y: y + 0.5 }) === 0;
+        if (alpha === (isOn ? 0 : 255)) wrong.push([x, y]); // on its line both are right
+      }
+    }
+    expect(wrong).toEqual([]);
+  }
+});
+
+test('the paper fills the box of the picture, and nothing of it is outside', async () => {
+  const { Group } = headless;
+  const [width, height] = [PICTURE.width + 20, PICTURE.height + 20];
+  const pixels = await draw(
+    <Group transform={[{ translateX: 10 }, { translateY: 10 }]}>
+      <Paper />
+    </Group>,
+    { width, height },
+  );
+  let wrong = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const isIn = x >= 10 && y >= 10 && x < width - 10 && y < height - 10;
+      if (pixels[(y * width + x) * 4 + 3] !== (isIn ? 255 : 0)) wrong++;
+    }
+  }
+  expect(wrong).toBe(0);
+});
+
 test('the letter glows on every finished picture, and nothing of the lines is left', async () => {
   for (const letter of letters) {
     const [plain, glowing] = [
-      await draw(<LetterPicture letter={letter} ms={value(0)} />),
+      await draw(
+        <>
+          <Paper />
+          <LetterPicture letter={letter} ms={value(0)} />
+        </>,
+      ),
       await draw(<LivingDrawing letter={letter} ms={value(0)} />),
     ];
+    const corner = (await draw(<Paper />)).slice(0, 4);
     const none = new Uint8Array(plain.length);
     expect(different(plain, glowing, none)).toBeGreaterThan(1500);
-    expect(glowing.slice(0, 4)).toEqual(new Uint8Array([255, 253, 245, 255])); // the corner
+    expect(glowing.slice(0, 4)).toEqual(corner); // no line
   }
 }, 60_000);
 

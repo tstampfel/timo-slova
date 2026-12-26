@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ExpoRoot, Stack } from 'expo-router';
-import { act, type ReactNode, useState as mockUseState } from 'react';
-import { AppState, type AppStateStatus, StyleSheet } from 'react-native';
+import { act, createElement as mockElement, type ReactNode, useState as mockUseState } from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
 import JigsawRoute from '../app/jigsaw';
@@ -17,6 +17,10 @@ import type { Point, Progress } from '../src/types';
 jest.mock('../src/timo/Timo', () => ({
   Timo: ({ mood, letter }: { mood: string; letter: string }) => `timo:${mood}:${letter}`,
 }));
+const mockIsSame =
+  (one: { middle: Point }) =>
+  ({ middle }: { middle: Point }) =>
+    middle.x === one.middle.x && middle.y === one.middle.y;
 let mockGlowing: number | undefined;
 let mockPieces: unknown[];
 let mockLetter: string;
@@ -25,7 +29,10 @@ jest.mock('../src/jigsaw/JigsawDrawings', () => ({
     mockLetter = letter.id;
     return null;
   },
-  PieceDrawing: () => null,
+  PieceDrawing: ({ piece }: { piece: { middle: Point } }) =>
+    mockElement('piece', {
+      place: (mockPieces as { middle: Point }[]).findIndex(mockIsSame(piece)),
+    }),
   PlacesDrawing: ({ pieces, glowing }: { pieces: unknown[]; glowing?: number }) => {
     mockPieces = pieces;
     mockGlowing = glowing;
@@ -33,6 +40,8 @@ jest.mock('../src/jigsaw/JigsawDrawings', () => ({
   },
   LivingDrawing: () => 'alive',
 }));
+
+jest.mock('../src/jigsaw/Paper', () => ({ Paper: () => null }));
 
 // A voice with a clock, as in build-word.test.tsx: each line takes LINE_MS.
 const LINE_MS = 800;
@@ -68,7 +77,9 @@ jest.mock('../src/voice', () => {
 });
 jest.mock('@shopify/react-native-skia', () => {
   const Inside = ({ children }: { children?: ReactNode }) => children;
-  return { Canvas: Inside, Group: Inside, Path: () => null };
+  // The groups are kept, so the test can read where they are.
+  const Group = (props: object) => mockElement('group', props);
+  return { Canvas: Inside, Group, Path: () => null };
 });
 jest.mock('react-native-worklets', () => ({
   scheduleOnRN: (run: (...args: unknown[]) => void, ...args: unknown[]) => run(...args),
@@ -86,6 +97,7 @@ jest.mock('react-native-reanimated', () => {
     makeMutable: shared,
     // Read by the test, so also what changed without a render.
     useAnimatedStyle: (read: () => object) => ({ read }),
+    useDerivedValue: (read: () => unknown) => ({ get: read }),
     useFrameCallback: () => mockUseState(() => ({ setActive: jest.fn() }))[0],
     useReducedMotion: () => mockStill,
     useSharedValue: (initial: unknown) => mockUseState(() => shared(initial))[0],
@@ -169,22 +181,23 @@ const count = () => mockPieces.length;
 const cut = (): Cut => ({ rows: count() === 9 ? 3 : 2, cols: count() === 4 ? 2 : 3 });
 const placeOf = (piece: number) => toScreen(cutPicture(cut())[piece].middle);
 
-type Style = { read?: () => { transform: Record<string, number | string>[] } };
+type Moved = Record<string, number>[];
+/** The pieces that are on the screen, as they are drawn: the last one is above the others. */
+function drawn() {
+  return root.container
+    .queryAll((node) => node.type === 'piece')
+    .map((node) => {
+      const { transform } = node.parent!.props as { transform: { get: () => Moved } };
+      const [x, y, tilt, scale] = transform.get().map((one) => Object.values(one)[0]);
+      return { piece: Number(node.props.place), x, y, tilt, scale };
+    })
+    .filter(({ x }) => x > 0);
+}
 /** Where the middle of a piece is now, and how large it is. */
 function pieceAt(piece: number) {
-  const node = root.container.queryAll((n) => n.props.accessibilityLabel === 'Dio slagalice')[
-    piece
-  ];
-  const styles = (node.props.style as (Style | Style[])[]).flat() as Style[];
-  const { transform } = styles.find(({ read }) => read)!.read!();
-  const { width, height } = StyleSheet.flatten(node.props.style) as Record<string, number>;
-  const [x, y, tilt, scale] = transform.map((one) => Object.values(one)[0]);
-  return {
-    x: Number(x) + width / 2,
-    y: Number(y) + height / 2,
-    tilt: parseFloat(String(tilt)),
-    scale: Number(scale) * BOARD.scale,
-  };
+  const found = drawn().filter((one) => one.piece === piece);
+  expect(found).toHaveLength(1); // drawn once
+  return found[0];
 }
 const near = ({ x, y }: Point) =>
   expect.objectContaining({ x: expect.closeTo(x, 3), y: expect.closeTo(y, 3) });
@@ -347,6 +360,41 @@ test.each([
     expect(await loadProgress()).not.toHaveProperty('jigsawsDone');
   },
 );
+
+test('a touched piece is above all others, and no view on the screen changes for it', async () => {
+  await openGame(['I', 'T', 'A'], { jigsawsDone: 12 });
+  const views = () => root.container.queryAll((node) => node.type !== 'group');
+  const before = views();
+  const order = () => drawn().map(({ piece }) => piece);
+  for (const piece of [0, 4, 8, 2]) {
+    await down(pieceAt(piece));
+    expect(order().at(-1)).toBe(piece);
+    expect(order().toSorted()).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    await move({ x: 700, y: 60 });
+    expect(order().at(-1)).toBe(piece);
+    await up();
+    expect(order().at(-1)).toBe(piece); // also while it glides back
+  }
+  const after = views();
+  expect(after).toHaveLength(before.length);
+  after.forEach((node, i) => expect(node).toBe(before[i]));
+});
+
+test('a right piece ends the "Skoro!" of the miss before, without another word', async () => {
+  await openGame(['I', 'T', 'A']);
+  await drag(1, placeOf(2));
+  await wait(1200);
+  expect(shown()).toContain(voiceLines['help-shape'].text);
+  expect(shown()).toContain('timo:encourage');
+  await drag(0, placeOf(0));
+  expect(shown()).not.toContain(voiceLines['help-shape'].text);
+  expect(shown()).toContain(QUESTION);
+  expect(shown()).toContain('timo:think');
+  await wait(2000);
+  expect(mockLog).toEqual(['jigsaw', 'help-shape']);
+  await wait(8000); // he still asks once more
+  expect(mockLog).toEqual(['jigsaw', 'help-shape', 'jigsaw']);
+});
 
 test('when Android cancels the touch the piece glides back, and Timo says nothing', async () => {
   await openGame(['I', 'T', 'A']);

@@ -56,7 +56,6 @@ export function JigsawScreen({ newGame, onFinished, onHome }: Props) {
         round={round}
         open={open}
         done={done}
-        touched={game.touched}
         glowing={glowingPlace(game)}
         onTake={take}
         onLetGo={letGo}

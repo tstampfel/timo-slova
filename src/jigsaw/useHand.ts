@@ -36,7 +36,6 @@ export type Motion = {
 
 type Props = {
   on: On; // keep it stable
-  tilts: number[];
   open: boolean; // when false, a held piece goes back and no touch takes one
   onTake: (piece: number) => void;
   onLetGo: (piece: number, how: Landing) => void;
@@ -47,19 +46,20 @@ type Props = {
  * hand.ts for the rules. Android takes all touches away when a hand rests on the tablet: then the
  * piece glides back.
  */
-export function useHand({ on, tilts, open, onTake, onLetGo }: Props) {
+export function useHand({ on, open, onTake, onLetGo }: Props) {
   const still = useReducedMotion();
   const [motions] = useState<Motion[]>(() =>
     on.homes.map(({ x, y }, piece) => ({
       x: makeMutable(x),
       y: makeMutable(y),
       scale: makeMutable(LOOSE),
-      tilt: makeMutable(tilts[piece]),
+      tilt: makeMutable(on.tilts[piece]),
       lifted: makeMutable(0),
     })),
   );
   const table = useSharedValue(EMPTY_TABLE);
   const takes = useSharedValue(false);
+  const top = useSharedValue<number | null>(null); // touched last, so it is above the others
 
   // Always the newest callbacks, and none after unmounting.
   const latest = useRef<Pick<Props, 'onTake' | 'onLetGo'>>(null);
@@ -128,6 +128,7 @@ export function useHand({ on, tilts, open, onTake, onLetGo }: Props) {
       if (before.picked !== null && before.picked !== piece) {
         goTo(before.picked, on.homes[before.picked], LOOSE, GLIDE_MS);
       }
+      top.set(piece);
       const { x, y, scale, tilt, lifted } = motions[piece];
       x.set(to(on.homes[piece].x, LIFT_MS)); // it may still be on its way there
       y.set(to(on.homes[piece].y, LIFT_MS));
@@ -185,7 +186,7 @@ export function useHand({ on, tilts, open, onTake, onLetGo }: Props) {
       goTo(picked, on.homes[picked], LOOSE, GLIDE_MS);
     };
     return { config, close };
-  }, [on, motions, still, table, takes]);
+  }, [on, motions, still, table, takes, top]);
 
   useEffect(() => {
     scheduleOnUI(() => {
@@ -194,5 +195,5 @@ export function useHand({ on, tilts, open, onTake, onLetGo }: Props) {
     });
   }, [open, takes, close]);
 
-  return { gesture: useManualGesture(config), motions };
+  return { gesture: useManualGesture(config), motions, top };
 }
