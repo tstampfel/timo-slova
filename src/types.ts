@@ -58,5 +58,6 @@ export type Progress = {
   numbers: number[]; // values counted correctly
   games?: string[]; // IDs of the games played to the end, such as 'how-many', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
+  lastDots?: string; // the picture finished last in "Spoji točke"
   hand: 'left' | 'right';
 };

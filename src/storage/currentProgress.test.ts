@@ -107,3 +107,11 @@ test('a played game is saved once, and changes nothing else', async () => {
   await startApp().finishGame('how-many');
   expect(await loadProgress()).toEqual({ ...saved, games: ['how-many'] });
 });
+
+test('a finished picture of dots is the last one, and its game counts as played', async () => {
+  await saveProgress(saved);
+  await startApp().finishDots('house');
+  await startApp().finishDots('fish');
+  const games = ['connect-dots'];
+  expect(await loadProgress()).toEqual({ ...saved, games, lastDots: 'fish' });
+});
