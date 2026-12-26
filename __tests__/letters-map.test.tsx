@@ -27,6 +27,20 @@ jest.mock('../src/map/MapGames', () => ({
     return <Pressable accessibilityLabel="Igre" onPress={() => onOpen(`/${section}`)} />;
   },
 }));
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: ({ children }: { children: React.ReactNode }) => children },
+  Easing: { in: jest.fn(), out: jest.fn(), inOut: jest.fn(), quad: jest.fn() },
+  useAnimatedStyle: jest.fn(),
+  useReducedMotion: () => false,
+  useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),
+  withDelay: jest.fn(),
+  withRepeat: jest.fn(),
+  withSequence: jest.fn(),
+  withTiming: jest.fn(),
+}));
+jest.mock('../src/voice', () => ({ sayAll: jest.fn(async () => {}), stop: jest.fn() }));
+jest.mock('../src/voice/recordings', () => ({ recordings: new Map() }));
 jest.mock('../src/timo/BobbingTimo', () => ({ BobbingTimo: () => 'timo' }));
 jest.mock('../src/storage/currentProgress', () => ({ currentProgress: jest.fn() }));
 
@@ -180,7 +194,7 @@ test('an earlier world shows only its finished letters', async () => {
 
 test('with all letters finished Timo starts the session and the letter below him opens alone', async () => {
   await open(LETTER_ORDER.length);
-  expect(buttons()).toEqual(['Slovo I', 'Timo', 'Slovo T', 'Slovo A', 'Slovo M', 'Slovo O']);
+  expect(buttons()).toEqual(['Slovo I', 'Slovo T', 'Slovo A', 'Slovo M', 'Slovo O', 'Timo']);
   await tap('Slovo I');
   expect(mockNavigate).toHaveBeenLastCalledWith(lesson('I'));
   await playAndReturn();

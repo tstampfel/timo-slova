@@ -35,13 +35,31 @@ Numbers: see Numbers. A session is one new number and one review number.
 
 ### The letters map
 
-- The yellow letter, or a tap on Timo, starts the whole session. A tap on a green letter plays only that letter, Gledaj to Sam, then back to the map.
+- The yellow letter, "Kreni!" or a tap on Timo starts the whole session. A tap on a green letter plays only that letter, Gledaj to Sam, then back to the map.
 - The current world is the one of the first letter of the session. Its card always has a yellow frame. The card of the shown world is dark.
 - A tap on a world card shows that world, if it has a finished letter or is the current one. The other worlds are closed: pale, and a tap does nothing.
 - Any world but the current one shows only its finished letters, without Timo and a yellow letter. The dots count the shown world. The star and the button "Igre" stay.
 - After a tap that opens something, the map takes no other tap until it is shown again, except on the house. The numbers map does the same: `src/map/useLeaveFor.ts`.
 - After a picked letter the map shows the world it was picked in, also when the current world has changed. After a session, or from the start screen, it shows the current world.
 - A picked letter is saved like any other: its misses and date are new, and it stays finished. Stopped in the middle, nothing is saved. So it can become hard, or stop being hard, and the next session follows the rules below.
+
+### The next letter
+
+After a lesson that finished a new letter or number, its map shows what happened, step by step. The times are in `src/map/useShow.ts`.
+
+1. The finished one turns green with a small bounce.
+2. The road fills on to the next letter. The numbers map has no road, so nothing happens there. At the end of a world the card of the next world bounces instead, and the map moves there.
+3. The next one pops up: yellow, bigger than the others, with stars, and it pulses.
+4. Timo hops to it, on the numbers map in his place, and says "Novo slovo! Dodirni ga!" or "Novi broj! Dodirni ga!".
+5. "Kreni!" pops up.
+
+- The next letter, Timo and "Kreni!" all start the session, also before the show is over. Only a tap in the first half second does nothing.
+- Without a tap Timo waves and says it again after 8 seconds and once more 12 seconds later, then he is quiet. A tap that stays on the map starts the wait for the next line again.
+- Opened normally, the map has everything at once and Timo says it once. It is the same after a lesson that finished nothing new, and when the app was closed in between: the map compares with its last visit, and nothing is saved for this.
+- A hard letter that comes back is not new, so Timo says "Vježbajmo ovo slovo! Dodirni ga!".
+- With no new one left there is no "Kreni!" and no invitation. A game that is due is still offered.
+- When a game is due, Timo offers it in place of the repeats: see "The page Igre". `src/map/useInvitation.ts` alone decides what he says on both maps.
+- `src/map/layout.ts` has the places on both maps. Its test checks what must not touch.
 
 ### What a session contains
 
@@ -74,8 +92,8 @@ Numbers follow the same rules, separately from letters and without a word. A num
 - A game that was not played to the end yet has a star, and its card pops in. "Moje riječi" is an album: its star goes away once it was opened.
 - 6 cards on a page, with the arrows of "Moje riječi".
 - After the last round of a game there is "Dalje" and the round arrow "Još jednom", which starts a new game. "Dalje" and the house lead to the page, and the house there to the map.
-- "Idemo se igrati!": after 8 seconds on the map without a tap Timo offers one game, once in a visit, and the button bounces. The card of the offer opens the game itself. It is due when a game is open and at least 2 more letters (or numbers) are finished than at the last offer, saved in `Progress.lastOffer`. It counts as made when it is spoken.
-- He offers the first game that was not played yet; when all were played, they take turns. The same game never comes twice in a row while another one is open. The album is never offered. Only `src/map/useGameOffer.ts` says the offer.
+- "Idemo se igrati!": after 8 seconds on the map without a tap Timo offers one game, once in a visit, and the button bounces. Then he says nothing more in that visit. His speech bubble goes away, and the card of the offer pops in once and stays until the child taps it or leaves the map. It opens the game itself. While another world is shown he makes no offer. It is due when a game is open and at least 2 more letters (or numbers) are finished than at the last offer, saved in `Progress.lastOffer`. It counts as made when it is spoken.
+- He offers the first game that was not played yet; when all were played, they take turns. The same game never comes twice in a row while another one is open. The album is never offered.
 
 ### Moje riječi
 

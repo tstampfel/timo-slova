@@ -49,14 +49,15 @@ jest.mock('@shopify/react-native-skia', () => ({
 jest.mock('react-native-worklets', () => ({ scheduleOnRN: jest.fn() }));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
-  default: { View: ({ children }: { children?: React.ReactNode }) => children },
-  Easing: { inOut: jest.fn(), quad: jest.fn() },
+  default: { View: ({ children }: { children: React.ReactNode }) => children },
+  Easing: { in: jest.fn(), out: jest.fn(), inOut: jest.fn(), quad: jest.fn() },
   useAnimatedReaction: jest.fn(),
   useAnimatedStyle: jest.fn(),
   useDerivedValue: jest.fn(),
   useFrameCallback: jest.fn(),
   useReducedMotion: () => false,
   useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),
+  withDelay: jest.fn(),
   withRepeat: jest.fn(),
   withSequence: jest.fn(),
   withTiming: jest.fn(),

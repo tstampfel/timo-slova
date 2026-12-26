@@ -2,7 +2,7 @@ import { letters } from '../../content/letters';
 import { checkedGlyphs } from '../../content/stroke-order';
 import { LETTER_ORDER } from '../engine/session';
 import type { Progress, Word } from '../types';
-import { lettersMap, WORLDS } from './lettersMap';
+import { lettersMap, lettersShow, WORLDS } from './lettersMap';
 
 function progress(done: string[], started: string[] = []): Progress {
   const seen = (id: string, isDone: boolean, misses: number) => [
@@ -133,5 +133,39 @@ describe('the word behind the star', () => {
     expect(word([])).toBeUndefined();
     expect(word(['I', 'T'], ['A'])).toBeUndefined();
     expect(word(['I', 'T', 'A'])).toBe(tata);
+  });
+});
+
+describe('the show after a lesson', () => {
+  const all = letters.map(({ id }) => id);
+  /** `finished` was not done on the visit before. */
+  const show = (done: string[], finished?: string, hard?: string) => {
+    const last = lettersMap(progress(done.filter((id) => id !== finished)), all);
+    const saved = progress(done);
+    if (hard) saved.glyphs[hard].missesPerStroke = [4];
+    return lettersShow(lettersMap(saved, all, [], last));
+  };
+
+  test('goes along the path to the next letter', () => {
+    expect(show(['I', 'T'], 'T')).toEqual(['open', 'bounce', 'path', 'pop', 'hop']);
+  });
+
+  test('is not there when nothing new was finished', () => {
+    expect(show(['I', 'T'])).toEqual([]);
+    expect(lettersShow(lettersMap(progress(['I', 'T']), all))).toEqual([]); // the app was closed
+  });
+
+  test('goes to the card of the next world when a world is finished', () => {
+    const world = ['I', 'T', 'A', 'M', 'O'];
+    expect(show(world, 'O')).toEqual(['open', 'bounce', 'card', 'pop', 'hop']);
+  });
+
+  test('has no path to walk when the next letter is a hard one at or before the finished one', () => {
+    expect(show(['I', 'T'], 'T', 'T')).toEqual(['open', 'bounce', 'pop', 'hop']);
+    expect(show(['I', 'T'], 'T', 'I')).toEqual(['open', 'bounce', 'pop', 'hop']);
+  });
+
+  test('ends after the green letter when no new one is left', () => {
+    expect(show(all, 'DŽ')).toEqual(['open', 'bounce']);
   });
 });

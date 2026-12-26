@@ -14,7 +14,8 @@ import { GamePicture } from '../games/GameCard';
 import type { Section } from '../games/games';
 import { Icon } from '../ui/Icon';
 import { Pop } from '../ui/Pop';
-import { useGameOffer } from './useGameOffer';
+import { GAMES_BUTTON, GAMES_PEAK, OFFER, OFFER_PEAK, OFFER_PLACES } from './layout';
+import type { GameOffer } from './useGameOffer';
 
 // Lines on a 24 x 24 grid: the body, the cross and two buttons.
 const CONTROLLER = [
@@ -23,20 +24,19 @@ const CONTROLLER = [
   'M15 11.8h.01M17.5 10.2h.01',
 ];
 
-// Left of Timo at the first letter, and above Timo on the numbers map.
-const OFFER_PLACES = { letters: { left: 20, top: 150 }, numbers: { left: 51, top: 100 } };
-
 const PAGES = { letters: '/letter-games', numbers: '/number-games' } as const;
 
+type Props = { section: Section; games: GameOffer; onOpen: (href: Href) => void };
+
 /** The button "Igre" of a map, with the first open game, and the game that Timo offers. */
-export function MapGames({ section, onOpen }: { section: Section; onOpen: (href: Href) => void }) {
-  const { anyOpen, offer } = useGameOffer(section);
+export function MapGames({ section, games, onOpen }: Props) {
+  const { anyOpen, offered: offer } = games;
   if (!anyOpen) return null;
   return (
     <>
       <GamesButton bounces={!!offer} onOpen={() => onOpen(PAGES[section])} />
       {offer && (
-        <Pop style={[styles.offerPlace, OFFER_PLACES[section]]}>
+        <Pop peak={OFFER_PEAK} style={[styles.offerPlace, OFFER_PLACES[section]]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${voiceLines['offer-game'].text} ${offer.name}`}
@@ -57,7 +57,10 @@ function GamesButton({ bounces, onOpen }: { bounces: boolean; onOpen: () => void
   const bounce = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   useEffect(() => {
     if (!bounces) return;
-    const once = withSequence(withTiming(1.1, { duration: 200 }), withTiming(1, { duration: 200 }));
+    const once = withSequence(
+      withTiming(GAMES_PEAK, { duration: 200 }),
+      withTiming(1, { duration: 200 }),
+    );
     scale.set(withRepeat(once, 3));
   }, [scale, bounces]);
   return (
@@ -78,10 +81,10 @@ function GamesButton({ bounces, onOpen }: { bounces: boolean; onOpen: () => void
 const text = { fontFamily: 'Baloo2_700Bold', color: '#12304A' };
 
 const styles = StyleSheet.create({
-  buttonPlace: { position: 'absolute', left: 1040, top: 24 },
+  buttonPlace: { position: 'absolute', left: GAMES_BUTTON.left, top: GAMES_BUTTON.top },
   button: {
-    width: 208,
-    height: 96,
+    width: GAMES_BUTTON.width,
+    height: GAMES_BUTTON.height,
     borderRadius: 28,
     flexDirection: 'row',
     alignItems: 'center',
@@ -92,8 +95,7 @@ const styles = StyleSheet.create({
   name: { ...text, fontSize: 40, lineHeight: 52 },
   offerPlace: { position: 'absolute' },
   offer: {
-    width: 208,
-    height: 154,
+    ...OFFER,
     borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',

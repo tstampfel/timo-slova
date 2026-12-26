@@ -52,15 +52,17 @@ jest.mock('@shopify/react-native-skia', () => ({
 jest.mock('react-native-worklets', () => ({ scheduleOnRN: jest.fn() }));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
-  default: { View: () => null },
-  Easing: { inOut: jest.fn(), quad: jest.fn() },
+  default: { View: ({ children }: { children: React.ReactNode }) => children },
+  Easing: { in: jest.fn(), out: jest.fn(), inOut: jest.fn(), quad: jest.fn() },
   useAnimatedReaction: jest.fn(),
   useAnimatedStyle: jest.fn(),
   useDerivedValue: jest.fn(),
   useFrameCallback: jest.fn(),
   useReducedMotion: () => false,
   useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),
+  withDelay: jest.fn(),
   withRepeat: jest.fn(),
+  withSequence: jest.fn(),
   withTiming: jest.fn(),
 }));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -153,7 +155,12 @@ async function count(value: number) {
 const onlyChecked = (ids: string[]) => checkedGlyphs.splice(0, checkedGlyphs.length, ...ids);
 const reallyChecked = [...checkedGlyphs];
 
-const said = () => jest.mocked(sayAll).mock.calls.map(([ids]) => ids);
+/** Without the invitation of the map, which has its own tests. */
+const said = () =>
+  jest
+    .mocked(sayAll)
+    .mock.calls.map(([ids]) => ids)
+    .filter(([id]) => !/^(next|again)-/.test(id));
 
 beforeEach(async () => {
   jest.useFakeTimers({ now: new Date('2030-02-01T10:00:00.000Z') });

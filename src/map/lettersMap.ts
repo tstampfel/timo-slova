@@ -1,6 +1,7 @@
 import { checkedGlyphs } from '../../content/stroke-order';
 import { LETTER_ORDER, nextWord, offeredLetters, pickLetters } from '../engine/session';
 import type { Progress, Word } from '../types';
+import type { Step } from './useShow';
 
 /** The letters are those of "Letter order" in docs/ARCHITECTURE.md, the names are from the design. */
 export const WORLDS = [
@@ -20,6 +21,7 @@ export type LettersMap = {
   world: World; // the current world, the one of that first letter
   done: string[];
   word?: Word; // behind the star; without one there is no star
+  finished?: string; // new since the visit before: see useMap
 };
 
 /** The child can look at the current world and at every world with a finished letter. */
@@ -27,20 +29,32 @@ export function isOpen(world: World, { world: current, done }: LettersMap): bool
   return world.name === current.name || world.letters.some((letter) => done.includes(letter));
 }
 
-/** What the map shows. `available` are the letters with stroke data. */
+/** What the map shows. `available` are the letters with stroke data, `last` is the visit before. */
 export function lettersMap(
   progress: Progress,
   available: string[],
   words: Word[] = [],
+  last?: LettersMap,
 ): LettersMap {
   const offered = offeredLetters(progress, available, checkedGlyphs);
   const session = pickLetters(progress, offered);
   const allDone = offered.every((id) => progress.glyphs[id]?.done);
+  const done = LETTER_ORDER.filter((id) => progress.glyphs[id]?.done);
   return {
     session,
     yellow: allDone ? undefined : session[0],
     world: WORLDS.find(({ letters }) => letters.includes(session[0])) ?? WORLDS[0],
-    done: LETTER_ORDER.filter((id) => progress.glyphs[id]?.done),
+    done,
     word: nextWord(progress, words),
+    finished: last && done.find((id) => !last.done.includes(id)),
   };
+}
+
+/** What the map shows after a lesson that finished a new letter. */
+export function lettersShow({ finished, yellow, world }: LettersMap): Step[] {
+  if (!finished) return [];
+  if (!yellow) return ['open', 'bounce'];
+  if (!world.letters.includes(finished)) return ['open', 'bounce', 'card', 'pop', 'hop'];
+  const isAhead = LETTER_ORDER.indexOf(yellow) > LETTER_ORDER.indexOf(finished);
+  return ['open', 'bounce', ...(isAhead ? (['path'] as const) : []), 'pop', 'hop'];
 }

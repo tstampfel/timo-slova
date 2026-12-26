@@ -16,6 +16,7 @@ import { GAMES } from '../src/games/games';
 import type * as CurrentProgress from '../src/storage/currentProgress';
 import { freshProgress, loadProgress, saveProgress } from '../src/storage/progress';
 import type { Progress } from '../src/types';
+import { LETTER_ORDER } from '../src/engine/session';
 import { sayAll, stop } from '../src/voice';
 
 // The real maps, pages, router and storage. Only the games, the drawings and the voice are
@@ -46,8 +47,11 @@ jest.mock('@shopify/react-native-skia', () => ({
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: ({ children }: { children?: React.ReactNode }) => children },
+  Easing: { in: jest.fn(), out: jest.fn(), inOut: jest.fn(), quad: jest.fn() },
   useAnimatedStyle: jest.fn(),
+  useReducedMotion: () => false,
   useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),
+  withDelay: jest.fn(),
   withRepeat: jest.fn(),
   withSequence: jest.fn(),
   withTiming: jest.fn(),
@@ -290,11 +294,12 @@ describe('the offer', () => {
     await wait(60_000);
     expect(offers()).toBe(0);
     await app('active');
+    jest.mocked(sayAll).mockReturnValueOnce(new Promise(() => {})); // he is still speaking
     await wait(8000);
     expect(offers()).toBe(1);
     jest.mocked(stop).mockClear();
     await app('background');
-    expect(stop).toHaveBeenCalled(); // he may still be speaking
+    expect(stop).toHaveBeenCalled();
     await app('active');
     await wait(60_000);
     expect(offers()).toBe(1);
@@ -312,5 +317,80 @@ describe('the offer', () => {
       numbers: LAST,
       letters: { at: 5, game: 'listen-write' },
     });
+  });
+
+  const spoken = () => jest.mocked(sayAll).mock.calls.map(([[line]]) => line);
+  const touch = () =>
+    act(async () => root.container.queryAll((n) => n.props.onTouchStart)[0].props.onTouchStart());
+  const letters = (count: number) =>
+    Object.assign({}, ...LETTER_ORDER.slice(0, count).map((id) => ({ [id]: finished('I').I })));
+  const NEW_NUMBER = 'Novi broj! Dodirni ga!';
+  const NEW_LETTER = 'Novo slovo! Dodirni ga!';
+
+  test.each([
+    ['/numbers', { numbers: FIVE }, 'next-number', NEW_NUMBER],
+    ['/letters', { glyphs: finished('ITAMO') }, 'next-letter', NEW_LETTER],
+  ])('on %s the bubble goes when the card comes, and never comes back', async (...args) => {
+    const [map, saved, line, bubble] = args;
+    await open(map, saved);
+    expect(spoken()).toEqual([line]);
+    expect(shown()).toContain(bubble);
+    expect(shown()).not.toContain(OFFER);
+    await wait(8000);
+    for (let i = 0; i < 3; i++) {
+      expect(shown()).not.toContain(bubble);
+      expect(shown()).toContain(OFFER);
+      expect(find('Kreni!')).toHaveLength(1);
+      await touch();
+      await app('background');
+      await app('active');
+      await wait(30_000);
+    }
+    expect(spoken()).toEqual([line, 'offer-game']);
+  });
+
+  test('a touch that stays on the map starts the 8 seconds again', async () => {
+    await open('/numbers', { numbers: FIVE });
+    await wait(7000);
+    await touch();
+    await wait(7900);
+    expect(offers()).toBe(0);
+    await wait(100);
+    expect(offers()).toBe(1);
+  });
+
+  test.each([
+    ['/numbers', { numbers: [...TO_ZERO, 10] }],
+    ['/letters', { glyphs: letters(LETTER_ORDER.length) }],
+  ])('on %s it comes after 8 seconds also when nothing is yellow', async (map, saved) => {
+    await open(map, saved);
+    await wait(7400);
+    expect(spoken()).toEqual([]);
+    await wait(200);
+    expect(spoken()).toEqual(['offer-game']);
+    expect(shown()).toContain(OFFER);
+    await wait(60_000);
+    expect(spoken()).toEqual(['offer-game']);
+  });
+
+  test('with nothing yellow and no game due he says nothing', async () => {
+    await open('/numbers', {
+      numbers: [...TO_ZERO, 10],
+      lastOffer: { numbers: { at: 11, game: 'how-many' } },
+    });
+    await wait(60_000);
+    expect(spoken()).toEqual([]);
+  });
+
+  test('is not made while another world is shown, but the card stays there', async () => {
+    await open('/letters', { glyphs: finished('ITAMO') });
+    await press('Svijet Raketa');
+    await wait(60_000);
+    expect(offers()).toBe(0);
+    await press('Svijet Garaža');
+    await wait(8000);
+    expect(offers()).toBe(1);
+    await press('Svijet Raketa');
+    expect(shown()).toContain(OFFER);
   });
 });
