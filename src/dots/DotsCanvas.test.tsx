@@ -1,4 +1,4 @@
-import { act, type ReactNode } from 'react';
+import { act, type ReactElement, type ReactNode } from 'react';
 import type { ManualGestureConfig } from 'react-native-gesture-handler';
 import { createRoot, type Root } from 'test-renderer'; // comes with jest-expo
 
@@ -80,7 +80,7 @@ const onLost = jest.fn<void, [boolean]>();
 const inVain = () => onLost.mock.calls.filter(([line]) => line).length;
 const reached = () => onReach.mock.calls.map(([way]) => way.reached);
 let root: Root;
-const show = (props: { dots?: Point[]; takesInk?: boolean; finished?: ReactNode } = {}) =>
+const show = (props: { dots?: Point[]; takesInk?: boolean; finished?: ReactElement } = {}) =>
   act(() =>
     root.render(
       <DotsCanvas dots={DOTS} reached={0} takesInk {...{ onReach, onLost }} {...props} />,
@@ -191,6 +191,26 @@ test('only a line that was drawn, lifted and reached nothing is in vain', () => 
   expect(inVain()).toBe(1);
 });
 
+test('joined taps are no line in vain, at the first dot and later, with or without a move', () => {
+  const doubleTap = (x: number, y: number, slip = 0) => {
+    for (const side of [-10, 10]) {
+      down(x + side, y);
+      if (slip) move(x + side + slip, y);
+      up();
+    }
+    wait(JOIN_MS);
+  };
+  doubleTap(500, 200);
+  expect(onReach).not.toHaveBeenCalled();
+  down(500, 200);
+  move(530, 200);
+  up();
+  wait(JOIN_MS);
+  doubleTap(500, 200);
+  doubleTap(500, 200, 3);
+  expect(inVain()).toBe(0);
+});
+
 test('a line in vain counts too when the next one starts at once', () => {
   down(500, 200);
   move(530, 200);
@@ -224,7 +244,7 @@ test('touches are ignored while a pen is in use, also in the next picture', () =
   move(800, 200);
   move(800, 500);
   up();
-  show({ takesInk: false, finished: 'picture' });
+  show({ takesInk: false, finished: <></> });
   const next = [...DOTS].reverse();
   show({ dots: next });
   onReach.mockClear();
@@ -260,7 +280,7 @@ test('a new picture starts without the lines of the one before', () => {
   down(500, 200);
   move(800, 200);
   move(800, 500);
-  show({ takesInk: false, finished: 'picture' });
+  show({ takesInk: false, finished: <></> });
   move(500, 200); // the finger is still down
   expect(reached()).toEqual([2, 3]);
   expect(mockLines()).toEqual([]);

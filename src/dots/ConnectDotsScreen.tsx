@@ -106,7 +106,9 @@ export function ConnectDotsScreen({ first, count, onLeave }: Props) {
         takesInk={settled === id && !done && !away}
         onReach={onReach}
         onLost={onLost}
-        finished={done && <FinishedPicture picture={picture} dots={dots} lines={lines} />}
+        finished={
+          done ? <FinishedPicture picture={picture} dots={dots} lines={lines} /> : undefined
+        }
       />
       {!done && (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">

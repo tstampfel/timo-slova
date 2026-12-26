@@ -6,7 +6,7 @@ import {
   Skia,
   type SkPathBuilder,
 } from '@shopify/react-native-skia';
-import { type ReactNode, useEffect, useMemo } from 'react';
+import { type ReactElement, useEffect, useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 import {
   GestureDetector,
@@ -70,7 +70,7 @@ type Props = {
   // A touch began at a wrong place, or a line ended between two dots. `inVain` when the child drew a
   // line, lifted, and it had reached nothing. A cancelled touch is not that: a palm may do it.
   onLost: (inVain: boolean) => void;
-  finished?: ReactNode; // the drawing that takes the place of the lines
+  finished?: ReactElement; // takes the place of the lines; not a ReactNode, or `false` would too
 };
 
 /**
@@ -81,7 +81,9 @@ export function DotsCanvas({ dots, reached, takesInk, onReach, onLost, finished 
   const targets = useSharedValue<Point[]>([]);
   const way = useSharedValue(NO_WAY);
   const ink = useSharedValue(EMPTY_INK); // its line begins at the dot reached last
-  const inVain = useSharedValue(false); // the line has not reached a dot, and was not cancelled
+  // Of the line of this touch. 'drawn' is a line in vain, if it is lifted now: a finger or pen really drew it, so it is not two
+  // joined taps. 'over' when it has reached a dot or was cancelled.
+  const stage = useSharedValue<'new' | 'drawn' | 'over'>('new');
   const blocked = useSharedValue(!takesInk);
   const firstTouch = useSharedValue<TouchData | null>(null);
   const joinTimer = useSharedValue<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -112,9 +114,9 @@ export function DotsCanvas({ dots, reached, takesInk, onReach, onLost, finished 
       clearTimeout(joinTimer.get());
       joinTimer.set(
         setTimeout(() => {
-          const { ink: empty, finished: line } = finish(ink.get());
+          const { ink: empty, finished } = finish(ink.get());
           ink.set(empty);
-          scheduleOnRN(onLost, line !== null && inVain.get());
+          scheduleOnRN(onLost, finished !== null && stage.get() === 'drawn');
         }, JOIN_MS),
       );
     };
@@ -128,7 +130,7 @@ export function DotsCanvas({ dots, reached, takesInk, onReach, onLost, finished 
         return;
       }
       const point = toInk(touch);
-      const { ink: next, finished: line } = press(before, touch.id, pen, point, now);
+      const { ink: next, finished } = press(before, touch.id, pen, point, now);
       if (next === before) return;
       if (next.joined === 0 && !startsRight(targets.get(), way.get(), point, near)) {
         if (pen) ink.set(hover(drop(before, now), now)); // what a hand drew before goes away
@@ -139,8 +141,8 @@ export function DotsCanvas({ dots, reached, takesInk, onReach, onLost, finished 
       ink.set(next);
       if (next.joined > 0) return;
       // The line before was still waiting to be joined.
-      if (line && inVain.get()) scheduleOnRN(onLost, true);
-      inVain.set(true);
+      if (finished && stage.get() === 'drawn') scheduleOnRN(onLost, true);
+      stage.set('new');
     };
     return {
       onTouchesDown: (event) => {
@@ -164,9 +166,12 @@ export function DotsCanvas({ dots, reached, takesInk, onReach, onLost, finished 
           ink.set(next);
           if (!moved(next.line)) continue; // a resting hand reaches nothing
           const after = follow(targets.get(), way.get(), next.line, near);
-          if (after.way === way.get()) continue;
+          if (after.way === way.get()) {
+            if (stage.get() === 'new' && moved(next.line.slice(next.joined))) stage.set('drawn');
+            continue;
+          }
           way.set(after.way);
-          inVain.set(false);
+          stage.set('over');
           const whole = after.way.reached === targets.get().length;
           ink.set(whole ? drop(next, performance.now()) : { ...next, line: after.rest, joined: 0 });
           scheduleOnRN(onReach, after.way);
@@ -187,12 +192,12 @@ export function DotsCanvas({ dots, reached, takesInk, onReach, onLost, finished 
         const next = cancel(ink.get(), performance.now());
         if (next !== ink.get()) {
           ink.set(next);
-          inVain.set(false);
+          stage.set('over');
           waitForJoin();
         }
       },
     };
-  }, [targets, way, ink, inVain, blocked, firstTouch, joinTimer, onReach, onLost]);
+  }, [targets, way, ink, stage, blocked, firstTouch, joinTimer, onReach, onLost]);
   const hoverConfig = useMemo(
     (): HoverGestureConfig => ({
       onUpdate: (event) => {
