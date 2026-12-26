@@ -75,6 +75,16 @@ test('every finished letter is asked sometimes, and the right picture is in ever
   expect(new Set(places)).toEqual(new Set([0, 1, 2]));
 });
 
+test.each(LETTER_ORDER)('%s always has three pictures, one of them right', (id) => {
+  const others = LETTER_ORDER.filter((one) => one !== id).slice(0, 4);
+  for (let game = 0; game < 50; game++) {
+    const [{ letter, foods }] = roundsWith([id, ...others], [id]); // a hard one comes first
+    expect(letter.id).toBe(id);
+    expect(foods).toHaveLength(3);
+    expect(foods.filter((food) => food.letter === id)).toHaveLength(1);
+  }
+});
+
 test('a letter is asked with a clear picture, and with an unclear one only when it has no other', () => {
   const right = Array.from({ length: 600 }, () => roundsWith(LETTER_ORDER))
     .flat()

@@ -24,6 +24,9 @@ test('LJ, NJ and DŽ are one letter', () => {
 
 test('a tap says only the word, never the sound it starts with', () => {
   for (const { word, line } of FOODS) {
-    expect([word, voiceLines[line]?.text]).toEqual([word, `${word[0]}${word.slice(1).toLowerCase()}!`]);
+    expect([word, voiceLines[line]?.text]).toEqual([
+      word,
+      `${word[0]}${word.slice(1).toLowerCase()}!`,
+    ]);
   }
 });

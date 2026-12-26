@@ -49,8 +49,7 @@ export function hungryRounds(
   });
 }
 
-const soundsApart = (a: Food, b: Food) =>
-  a.letter !== b.letter && !soundNear(a.letter, b.letter);
+const soundsApart = (a: Food, b: Food) => a.letter !== b.letter && !soundNear(a.letter, b.letter);
 
 function shuffled<Item>(items: Item[], random: () => number): Item[] {
   const left = [...items];
