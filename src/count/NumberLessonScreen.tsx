@@ -4,7 +4,7 @@ import { digits } from '../../content/numbers';
 import { useConfetti } from '../confetti/useConfetti';
 import { hasFullBox } from '../engine/tens';
 import { LessonScreen } from '../lesson/LessonScreen';
-import { finishNumber } from '../storage/currentProgress';
+import { finishNumber, keepNumberDates } from '../storage/currentProgress';
 import type { NumberLesson, Point } from '../types';
 import { CountingScreen } from './CountingScreen';
 import { besideFirst, leftOf } from './layout';
@@ -32,7 +32,11 @@ export function NumberLessonScreen({ number, onNext, onHome }: Props) {
   const finish = useCallback(() => void finishNumber(value), [value]);
 
   if (!counted) {
-    return <TensScreen value={value} onNext={() => setCounted(true)} onHome={onHome} />;
+    const write = () => {
+      keepNumberDates();
+      setCounted(true);
+    };
+    return <TensScreen value={value} onNext={write} onHome={onHome} />;
   }
   const glyph = written === 0 ? first : written === 1 ? second : undefined;
   if (!glyph) {
@@ -55,6 +59,7 @@ export function NumberLessonScreen({ number, onNext, onHome }: Props) {
       before={before}
       start={two ? 'help' : undefined}
       doneSound={two && last ? (tens ? tensDone(value) : 'ten-written') : undefined}
+      settles={tens} // "Dalje" before it was over the card
       confetti={tens && last ? confetti : undefined}
       onWritten={tens && last ? finish : undefined}
       onNext={goOn}

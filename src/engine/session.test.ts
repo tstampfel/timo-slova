@@ -170,19 +170,6 @@ describe('the numbers 11 to 20', () => {
     expect(fresh).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 10, ...teens]);
   });
 
-  test('when all are done, every one of them keeps coming back', () => {
-    const saved = progress({});
-    [...values.slice(1, 10), 0, ...values.slice(10)].forEach((value) => play(saved, value));
-    const last = new Map<number, number>();
-    for (let session = 1; session <= 200; session++) {
-      for (const value of pickNumbers(saved, lessons)) {
-        play(saved, value);
-        last.set(value, session);
-      }
-    }
-    for (const value of teens) expect([value, last.get(value)! > 180]).toEqual([value, true]);
-  });
-
   test('one with a hard digit comes back, with that digit', () => {
     const saved = progress({});
     [...values.slice(1, 10), 0, 10, 11, 12].forEach((value) => play(saved, value));

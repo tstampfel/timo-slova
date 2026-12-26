@@ -56,7 +56,7 @@ export type Progress = {
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[]; // Word IDs, the one made last at the end
   numbers: number[]; // values counted correctly
-  numberSeen?: Record<string, string>; // 11 to 20 only: when each was finished last, as lastSeen
+  numberSeen?: Record<string, string>; // when each was finished last, as lastSeen; from the first writing of 11 to 20 on
   games?: string[]; // IDs of the games played to the end, such as 'how-many', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
   addingRight?: number; // right sums that counted for the steps of 'adding': see src/engine/adding.ts

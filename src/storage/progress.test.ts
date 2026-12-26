@@ -64,7 +64,7 @@ test.each([['7'], [null], [-1], [1.5], [{}]])(
   },
 );
 
-test('the dates of 11 to 20 are optional, so progress from before them stays valid', async () => {
+test('the dates of the numbers are optional, so progress from before them stays valid', async () => {
   expect(saved).not.toHaveProperty('numberSeen');
   const numberSeen = { '11': '2030-01-02T10:00:00.000Z' };
   await saveProgress({ ...saved, numberSeen });

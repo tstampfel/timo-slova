@@ -82,6 +82,7 @@ let mockRun: typeof CurrentProgress;
 jest.mock('../src/storage/currentProgress', () => ({
   currentProgress: () => mockRun.currentProgress(),
   finishNumber: (value: number) => mockRun.finishNumber(value),
+  keepNumberDates: () => mockRun.keepNumberDates(),
   gameOffered: async () => {},
   finishGlyph: (...args: Parameters<typeof mockRun.finishGlyph>) => mockRun.finishGlyph(...args),
 }));
@@ -540,7 +541,52 @@ describe('11 to 20', () => {
     await press('Natrag');
     const { numbers, numberSeen } = await loadProgress();
     expect(numbers).not.toContain(13);
-    expect(numberSeen).toBeUndefined();
+    expect(numberSeen).not.toHaveProperty('13');
+  });
+
+  test('a slide in the first half second after the counting is no line and no miss', async () => {
+    await openMap(before(13));
+    await press('Broj 13');
+    await settle();
+    await tapCogs(0, 1, 2);
+    await wait(1000);
+    for (const digit of ['1', '3']) {
+      await press('Dalje', 2);
+      expect(mockCanvas.glyph.id).toBe(digit);
+      expect(mockCanvas.takesInk).toBe(false);
+      await wait(450);
+      expect(mockCanvas.takesInk).toBe(false);
+      await wait(100);
+      expect(mockCanvas.takesInk).toBe(true);
+      expect(mockCanvas.lesson.misses).toBe(0);
+      await write();
+    }
+  });
+
+  test('the lesson of 10 takes ink at once, as before', async () => {
+    await openMap(TO_TEN.slice(0, 10));
+    await press('Broj 10');
+    expect(mockCanvas.takesInk).toBe(true);
+    await write();
+    await press('Dalje');
+    expect(mockCanvas.takesInk).toBe(true);
+  });
+
+  test('writing 11 does not make 1 and 10 look fresh', async () => {
+    await openMap(TO_TEN);
+    const old = (await loadProgress()).glyphs;
+    await press('Broj 11');
+    await settle();
+    await tapCogs(0);
+    await wait(1000);
+    await press('Dalje');
+    await write();
+    await press('Natrag');
+    const { glyphs, numberSeen } = await loadProgress();
+    expect(glyphs['1'].lastSeen > old['1'].lastSeen).toBe(true);
+    expect(numberSeen).toMatchObject({ 1: old['1'].lastSeen, 2: old['2'].lastSeen });
+    expect(numberSeen).toHaveProperty('10', [old['0'], old['1']].map((d) => d.lastSeen).sort()[0]);
+    expect(numberSeen).not.toHaveProperty('11');
   });
 
   test('late taps, taps on a counted cog and extra taps say nothing', async () => {

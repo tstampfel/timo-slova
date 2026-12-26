@@ -1,4 +1,5 @@
 import { afterRightSum, type Sum } from '../engine/adding';
+import { datesOfNumbers } from '../engine/session';
 import { hasFullBox } from '../engine/tens';
 import type { Offer, Progress } from '../types';
 import { freshProgress, loadProgress, saveProgress } from './progress';
@@ -33,8 +34,16 @@ export function finishGlyph(id: string, missesPerStroke: number[], now: Date) {
 export function finishNumber(value: number, now = new Date()) {
   return change((progress) => {
     if (!progress.numbers.includes(value)) progress.numbers.push(value);
-    if (!hasFullBox(value)) return; // up to 10 the dates of the digits count
+    // Before the first number from 11 on, the dates of the digits count.
+    if (!hasFullBox(value) && !progress.numberSeen) return;
     progress.numberSeen = { ...progress.numberSeen, [value]: now.toISOString() };
+  });
+}
+
+/** To be called before a digit of 11 to 20 is written: see datesOfNumbers. Never rejects. */
+export function keepNumberDates() {
+  return change((progress) => {
+    progress.numberSeen = datesOfNumbers(progress);
   });
 }
 

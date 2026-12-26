@@ -100,10 +100,23 @@ function pick<Id>(items: Item<Id>[]): Id[] {
   return order.slice(0, 2).map(({ id }) => id);
 }
 
-/** 11 to 20 have one, because their digits are seen so often that 11 and 20 would never come back. */
+/** Without one the dates of its digits count: see datesOfNumbers. */
 function ownDate({ numberSeen }: Progress, value: number) {
   const seen = numberSeen?.[value];
   return seen !== undefined && { lastSeen: Date.parse(seen) };
+}
+
+/**
+ * A date for every finished number; one without its own gets that of its digits. To be saved before
+ * a digit of 11 to 20 is written: from then on the digits do not tell when a number was seen.
+ */
+export function datesOfNumbers(progress: Progress): Record<string, string> {
+  const dates = { ...progress.numberSeen };
+  for (const value of progress.numbers) {
+    const { lastSeen } = history(progress, [...String(value)]);
+    if (Number.isFinite(lastSeen)) dates[value] ??= new Date(lastSeen).toISOString();
+  }
+  return dates;
 }
 
 export function isDone(progress: Progress, glyph: string): boolean {

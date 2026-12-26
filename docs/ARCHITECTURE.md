@@ -72,7 +72,14 @@ A glyph is hard if any entry in its `missesPerStroke` is 4 or more. The entries 
 - A tie goes by letter order. The new letter is the first one in letter order that is not done, started or not, and has a checked stroke order: see "Stroke order".
 - The star on the letters map opens the word: the first one in the word list that is not made yet and has all its letters done. When all of these are made, the one made longest ago, so they go round. Without a possible word there is no star.
 
-Numbers follow the same rules, separately from letters and without a word. A number is done when it has been counted; written but not counted, it starts again. 10 is hard if 1 or 0 is hard, and counts as last seen on the older date of the two. 11 to 20 have their own dates: see "11 to 20".
+Numbers follow the same rules, separately from letters and without a word. A number is done when it has been counted; written but not counted, it starts again. 10 is hard if 1 or 0 is hard, and counts as last seen on the older date of the two.
+
+From the first writing of 11 to 20 on, every number from 0 to 20 has its own date for review, in `Progress.numberSeen`: when it was finished last. Digits are shared, so by their dates 1, 2, 10, 11 and 20 would hardly ever come back.
+
+- Before a digit of 11 to 20 is written, each finished number without its own date gets the one of its digits as it is then (`keepNumberDates`). So old progress goes on in its order, and a lesson of 11 to 20 never makes 0 to 10 look fresh, nor the other way round.
+- Until then there are no such dates, and the order of 0 to 10 is the one of the digits, as it always was.
+- Hard still goes by the digits, for all numbers. The games use the dates of the digits.
+- `src/storage/review.test.ts` plays hundreds of sessions: with all numbers finished and none hard, each comes back after 11 sessions at the latest.
 
 ### A magic word
 
@@ -201,10 +208,10 @@ They open one after the other when 10 is finished. The idea: a full box of ten a
 
 1. Counting comes first, on a screen of its own (`src/count/TensScreen.tsx`). "Ovo je broj 13! Dodirni ostale kotačiće!" and "deset": the box counts as ten at once. Each tapped cog says the next number, "jedanaest", "dvanaest", "trinaest". Then "Deset i još tri: trinaest!" and Dalje. For 20 one tap counts the whole second box: "Dva puta deset: dvadeset!".
 2. Without a tap for 8 seconds Timo asks once more, once for each number.
-3. Then the two digits are written as those of 10, each with only Pomozi and Sam. The 0 of 20 stands further to the right, so that the 2 keeps its size (`besideFirst`).
+3. Then the two digits are written as those of 10, each with only Pomozi and Sam. The card takes no ink in the first half second, because Dalje was at its place. The 0 of 20 stands further to the right, so that the 2 keeps its size (`besideFirst`).
 4. Then the sentence once more, "Bravo!" and the confetti. The number is finished now, before Dalje. Left earlier, nothing of the number is saved, only its written digits, and it starts again with the box.
 
-- They are hard when one of their digits is hard, as 10 is. But each has its own date, in `Progress.numberSeen`. By the dates of their digits 11 and 20 would never come back: 1 is seen all the time, and 2, 12, 0 and 10 always come before 20.
+- They are hard when one of their digits is hard, as 10 is. Their dates for review are under "What a session contains".
 - The numbers map has a second page for them, with an arrow, as soon as 10 is finished. The map opens on the page of the next number; without a new one, on the page of the number that Timo starts with. After a lesson it turns when the next number pops up. After a number played alone it stays on its page.
 - On the other page Timo and "Kreni!" still start the session, but he does not say "Dodirni ga!" and offers no game.
 - Koliko ih je?, Koji nedostaje? and Most za Timu stay at one digit, and Timo's machine at ten cogs. Only Stroj za zbrajanje uses 11 to 20, for its results and numbers.
@@ -351,7 +358,7 @@ export type Progress = {
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
-  numberSeen?: Record<string, string>; // 11 to 20 only: when each was finished last, as lastSeen
+  numberSeen?: Record<string, string>; // when each was finished last, as lastSeen; from the first writing of 11 to 20 on
   games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'bridge-letters', 'bridge-numbers', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
   robotParts?: string[];              // letters whose part is on its robot; the part of any other finished letter waits
