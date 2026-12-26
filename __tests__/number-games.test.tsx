@@ -222,9 +222,12 @@ async function openGame(done = FIVE) {
   await settle();
 }
 
-test('the page with the card is there only after 5, and before that there is no button', async () => {
-  await openMap([1, 2, 3, 4]);
+test('the card is there only after 5, and without any game there is no button', async () => {
+  await openMap([1, 2]);
   expect(find('Igre')).toHaveLength(0);
+  await act(async () => root.unmount());
+  await openPage([1, 2, 3, 4]); // only "Nahrani Timu" is open
+  expect(find(CARD)).toHaveLength(0);
   await act(async () => root.unmount());
   await openPage(FIVE);
   expect(find(CARD)).toHaveLength(1);

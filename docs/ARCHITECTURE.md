@@ -187,6 +187,18 @@ The child builds one robot friend in each world. Every finished letter of the wo
 - After the background the question of now is asked again. A word that was finished is sounded out.
 - Only that it was played is saved. A wrong card makes no letter hard, and the word does not count as made again. With reduced motion nothing shakes or flies.
 
+### Čarobna vrata
+
+- Writing letters from memory. Open with 6 finished letters, if Timo can say at least three of them. The rules are in `src/engine/magicDoor.ts`.
+- A closed door has a secret code of three letters: those of "Slušaj i napiši", all different, hard ones first.
+- "Tajna šifra! Napiši što čuješ!" and the sound. Neither the bubble nor the screen shows the letter or its sound; the letter is seen only with the help after a miss. When the card takes ink, and the writing and the help, are as in "Slušaj i napiši".
+- The speaker says the sound again, but not while Timo speaks. When nothing is written for 8 seconds he says it once more, once for each letter, but never in the middle of a line: then the 8 seconds begin again after it. The same holds in the games with `src/count/ResultGame.tsx`.
+- Each letter flies to its place on the door as the child wrote it, also one drawn together. After its sentence, "O kao OKO!", the next one comes by itself.
+- After the third the door opens, the code turns yellow and rises above it, and something comes out: the moving scene of a finished word, or a dancing robot friend. "Slon! Bravo!" Only then comes "Još jednom". The card is hidden, but stays mounted.
+- What may come out: the finished words, never the private one, and the robots that are awake, so the door gives away no robot. Only if that makes fewer than two, also the complete robots that still sleep, and only then those of all worlds with a finished letter.
+- Never the same twice in a row, also when the game is left and opened again. This is kept only while the app is open. It counts when it has come out.
+- Only that it was played is saved, when the third letter is written. A miss makes no letter hard. With reduced motion everything is at its place at once. After the background the door stays open: the second before something comes out starts again, or Timo says again what came out, if he was not finished.
+
 ### Slagalica
 
 - The picture of a finished letter, with the letter in it, as a jigsaw. Open with 3 finished letters.
@@ -254,7 +266,7 @@ They open one after the other when 10 is finished. The idea: a full box of ten a
 - They are hard when one of their digits is hard, as 10 is. Their dates for review are under "What a session contains".
 - The numbers map has a second page for them, with an arrow, as soon as 10 is finished. The map opens on the page of the next number; without a new one, on the page of the number that Timo starts with. After a lesson it turns when the next number pops up. After a number played alone it stays on its page.
 - On the other page Timo and "Kreni!" still start the session, but he does not say "Dodirni ga!" and offers no game.
-- Koliko ih je?, Koji nedostaje? and Most za Timu stay at one digit, and Timo's machine at ten cogs. Stroj za zbrajanje, Miš i sir and Vlak do 20 use 11 to 20 as soon as they are finished, for all their numbers. Autobus stays at 10 passengers. Spoji točke stays at 10 dots.
+- Koliko ih je?, Koji nedostaje? and Most za Timu stay at one digit, Tko ima više? at ten balls, and Timo's machine at ten cogs. Stroj za zbrajanje, Miš i sir and Vlak do 20 use 11 to 20 as soon as they are finished, for all their numbers. Autobus stays at 10 passengers, and Nahrani Timu at 10 cogs. Spoji točke stays at 10 dots.
 
 ### Koliko ih je?
 
@@ -315,6 +327,20 @@ They open one after the other when 10 is finished. The idea: a full box of ten a
 - The writing is shared with the other two: `src/count/result.ts` and `src/count/ResultGame.tsx`.
 - With reduced motion the bus and the passengers are at each place at once, and the raised arms stand still. After the background the current way takes its whole time again.
 
+### Nahrani Timu
+
+- Giving an amount, the other way round from "Koliko ih je?". Open when 1, 2 and 3 are done. The rules are in `src/engine/feedTimo.ts`.
+- Three rounds with three different finished numbers from 1 to 10. More cogs would be too small for a finger, so it stays at 10 when 11 to 20 are finished too.
+- "Daj mi 5 zupčanika!" and the big number. In the box are always 3 more cogs than needed. Each tapped one flies into his mouth and he says the next number; a new number cuts off the one before. Every finger works at once.
+- A cog counts from the tap on, so nothing is lost or counted twice while it flies. The box takes no taps in the first half second of a round.
+- "Gotovo" comes with the first cog. Too few: "Još sam gladan!", he keeps the cogs, and the button comes back with the next one, so a double tap is one miss. It works while other fingers are on the box: `src/feeding/FinishButton.tsx`.
+- Too many: "Ha-ha! Ne mogu više! Brojimo opet!" The extra ones fly back, and he counts the others, at least 1 second for each. Then the amount is right, and the round is over without another tap.
+- Right: the big number lights up, "Njam, njam! Bravo!", and the next round comes by itself. After the last one: "Još jednom" and the house.
+- After the 2nd miss in a round as many cogs glow as are still needed.
+- The small circles below the number fill with the cogs. They are gone after 3 rounds without a miss, over all games together, and come back only while he counts again. Saved are that it was played and `Progress.feedingRight`, up to 3. A broken one starts again from 0.
+- Without a tap for 8 seconds he says once more what he wants, or "Kad završiš, dodirni Gotovo!" when he has got something.
+- After the background he asks again, and the given cogs stay given. He does not laugh again, but goes on with counting, and a round that was over does not come back. With reduced motion the cogs are at each place at once.
+
 ### Spoji točke
 
 - Open when 1-5 are done. The child draws from dot to dot, and a picture appears. There are no misses.
@@ -337,6 +363,19 @@ They open one after the other when 10 is finished. The idea: a full box of ten a
 - After any miss Timo reads the wagons up to the gap, or the others when the gap is in front. Then comes the help of Writing alone.
 - The next train comes by itself. After the last one there are only "Još jednom" and the house. The card is hidden then, but stays mounted.
 - Only that it was played is saved. With reduced motion a train is there, or away, at once. After the background it goes on where it was.
+
+### Tko ima više?
+
+- Comparing amounts. Open when 1-5 are done. The rules are in `src/engine/whoHasMore.ts`.
+- Two robot friends, Garaža and Selo kapa, each with 1 to 10 balls, only finished numbers. All balls have the same size and lie equally close, in rows of three, so a group is never bigger only because it is spread wider.
+- Five rounds, never the same two amounts twice. In the first three one group has at least 3 more. In the last two it has 1 more, or both are equal: at most one round of a game, and some games have none.
+- "Dodirni gdje ima VIŠE!" Every third round asks "Dodirni gdje ima MANJE!".
+- The third button, "= Isto", is there only in the last two rounds, equal or not, so it does not give the answer away. Then Timo adds "Ako ih je isto, dodirni ISTO!", and the button pops once when he says its name.
+- The groups take taps when the question was heard, or after 3 seconds without speech. The speaker asks again, but not while Timo speaks. Without a tap for 8 seconds he asks once more, once in a round.
+- After a tap, right or wrong, Timo counts both groups aloud, first the left one. The balls glow one by one, and the number of each group comes below it with its last ball. More taps do nothing until then, but after a right answer a tap on a group or on Timo ends the counting: both numbers are there at once, and "Bravo!" follows. That works from the second ball on, so a double tap on the answer does not end it, and only in this round.
+- Right: "Bravo!", and the robot that was found raises an arm. The next round comes by itself. After the last one: "Još jednom" and the house.
+- Wrong: "Skoro! Probaj još jednom." and the question, and the bubble shows what he says. The numbers stay, so a right tap after a miss is praised without counting again. After the 2nd miss the answer glows, also "Isto".
+- Only that it was played is saved. With reduced motion nothing shakes or pops, and the arm is up at once. After the background Timo asks again, or counts on from the ball he was at.
 
 ### Timo's machine
 
@@ -363,7 +402,7 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write, catch-letter, adding, taking, number-train, bus, bridge, hungry-robot, build-word, jigsaw
+app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write, catch-letter, adding, taking, number-train, bus, feed-timo, who-has-more, bridge, hungry-robot, build-word, magic-door, jigsaw
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
@@ -372,10 +411,13 @@ src/adding/     Stroj za zbrajanje
 src/taking/     the game Miš i sir
 src/train/      the game Vlak do 20
 src/bus/        the game Autobus
+src/feeding/    the game Nahrani Timu
+src/more/       the game Tko ima više?
 src/bridge/     the game Most za Timu
 src/dots/       the game "Spoji točke": its canvas and pictures
 src/hungry/     the game Gladni robot
 src/build/      the game Složi riječ
+src/door/       the game Čarobna vrata
 src/jigsaw/     the game Slagalica
 src/machine/    Timo's machine, the game after 10
 src/catch/      the game "Ulovi slovo!"
@@ -458,12 +500,13 @@ export type Progress = {
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
   numberSeen?: Record<string, string>; // when each was finished last, as lastSeen; from the first writing of 11 to 20 on
-  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'taking', 'number-train', 'bus', 'bridge-letters', 'bridge-numbers', 'connect-dots', 'hungry-robot', 'build-word', 'jigsaw', and 'words' once opened
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'taking', 'number-train', 'bus', 'feed-timo', 'who-has-more', 'bridge-letters', 'bridge-numbers', 'connect-dots', 'hungry-robot', 'build-word', 'magic-door', 'jigsaw', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
   robotParts?: string[];              // letters whose part is on its robot; the part of any other finished letter waits
   robotsAwake?: string[];             // names of the worlds whose robot is awake
   addingRight?: number;               // right sums that counted for the steps of 'adding'
   takingRight?: number;               // the same for 'taking'
+  feedingRight?: number;              // rounds of 'feed-timo' without a miss, up to 3
   jigsawsDone?: number;               // finished puzzles of 'jigsaw'
   lastDots?: string;                  // the picture finished last in "Spoji točke"
   hand: 'left' | 'right';

@@ -1,4 +1,5 @@
 import { afterRightSum, type Sum } from '../engine/adding';
+import { afterRightRound } from '../engine/feedTimo';
 import { datesOfNumbers } from '../engine/session';
 import { hasFullBox } from '../engine/tens';
 import { afterRightTaking, type Taking } from '../engine/taking';
@@ -84,6 +85,13 @@ export function finishSum(sum: Sum) {
 export function finishTaking(taking: Taking) {
   return change((progress) => {
     progress.takingRight = afterRightTaking(progress.takingRight ?? 0, taking);
+  });
+}
+
+/** Remembers a round of "Nahrani Timu" without a miss, also when it cannot be saved. Never rejects. */
+export function finishFeedRound() {
+  return change((progress) => {
+    progress.feedingRight = afterRightRound(progress.feedingRight ?? 0);
   });
 }
 

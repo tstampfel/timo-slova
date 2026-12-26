@@ -8,6 +8,7 @@ import { BridgePicture } from '../bridge/BridgePicture';
 import { BuildPicture } from '../build/BuildPicture';
 import { BusPicture } from '../bus/BusDrawings';
 import { CatchPicture } from '../catch/CatchPicture';
+import { DoorPicture } from '../door/DoorDrawings';
 import { HouseOfDots } from '../dots/HouseOfDots';
 import { addingOpen } from '../engine/adding';
 import { bridgeOpen } from '../engine/bridge';
@@ -15,18 +16,23 @@ import { buildWordOpen } from '../engine/buildWord';
 import { busOpen } from '../engine/bus';
 import { catchLetterOpen } from '../engine/catchLetter';
 import { connectDotsOpen } from '../engine/dots';
+import { feedOpen } from '../engine/feedTimo';
 import { gameToOffer, offerDue } from '../engine/gameOffer';
 import { howManyOpen } from '../engine/howMany';
 import { hungryOpen } from '../engine/hungryRobot';
 import { jigsawOpen } from '../engine/jigsaw';
 import { listenWriteOpen } from '../engine/listenWrite';
+import { magicDoorOpen } from '../engine/magicDoor';
 import { isDone, LETTER_ORDER, madeWords } from '../engine/session';
 import { numberTrainOpen } from '../engine/numberTrain';
 import { takingOpen } from '../engine/taking';
 import { whichMissingOpen } from '../engine/whichMissing';
+import { whoHasMoreOpen } from '../engine/whoHasMore';
+import { FeedPicture } from '../feeding/FeedPicture';
 import { FOODS } from '../hungry/foods';
 import { HungryPicture } from '../hungry/HungryPicture';
 import { JigsawPicture } from '../jigsaw/JigsawPicture';
+import { MorePicture } from '../more/MorePicture';
 import { MouseAndCheese } from '../taking/picture';
 import { TrainPicture } from '../train/TrainDrawings';
 import type { Progress } from '../types';
@@ -89,6 +95,13 @@ export const GAMES: Record<Section, Game[]> = {
       href: '/build-word',
       Picture: BuildPicture,
       isOpen: (progress) => buildWordOpen(progress, words, letters),
+    },
+    {
+      id: 'magic-door',
+      name: 'Čarobna vrata',
+      href: '/magic-door',
+      Picture: DoorPicture,
+      isOpen: (progress) => magicDoorOpen(progress, letters, canSay),
     },
     {
       id: 'jigsaw',
@@ -154,6 +167,20 @@ export const GAMES: Record<Section, Game[]> = {
       href: '/bus',
       Picture: BusPicture,
       isOpen: busOpen,
+    },
+    {
+      id: 'feed-timo',
+      name: 'Nahrani Timu',
+      href: '/feed-timo',
+      Picture: FeedPicture,
+      isOpen: feedOpen,
+    },
+    {
+      id: 'who-has-more',
+      name: 'Tko ima više?',
+      href: '/who-has-more',
+      Picture: MorePicture,
+      isOpen: whoHasMoreOpen,
     },
   ],
 };

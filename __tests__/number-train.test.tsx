@@ -228,6 +228,10 @@ test('it has no card before 10 is finished', async () => {
   await settle();
   expect(find('Koji nedostaje?')).toHaveLength(1);
   expect(find(NAME)).toHaveLength(0);
+  await press('Sljedeća stranica'); // the other games fill more than one page
+  await settle();
+  expect(find('Tko ima više?')).toHaveLength(1); // the last game
+  expect(find(NAME)).toHaveLength(0);
   expect(find('Sljedeća stranica')).toHaveLength(0);
 });
 
@@ -347,6 +351,21 @@ describe('the question', () => {
     await wait(2000);
     expect(asked()).toBe(2);
     await wait(60_000);
+    expect(asked()).toBe(2);
+  });
+
+  test('does not come in the middle of a line, only 8 seconds after it', async () => {
+    await openGame();
+    await come();
+    await wait(7000);
+    const drawing = jest.mocked(mockCanvas.drawing.get);
+    drawing.mockReturnValue(true);
+    await wait(3000);
+    expect(asked()).toBe(1);
+    drawing.mockReturnValue(false); // the line was cancelled, so nothing is written
+    await wait(7500);
+    expect(asked()).toBe(1);
+    await wait(1000);
     expect(asked()).toBe(2);
   });
 

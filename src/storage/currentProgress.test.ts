@@ -157,6 +157,7 @@ test('what the games and the robots save stays together', async () => {
   await app.finishDots('star');
   await app.finishSum({ first: 2, second: 3 });
   await app.finishTaking({ all: 5, eaten: 2 });
+  await app.finishFeedRound();
   await app.addRobotPart('I');
   await app.wakeRobot('Raketa');
   await app.gameOffered('numbers', { at: 5, game: 'adding' });
@@ -167,6 +168,7 @@ test('what the games and the robots save stays together', async () => {
     lastDots: 'star',
     addingRight: 1,
     takingRight: 1,
+    feedingRight: 1,
     robotParts: ['I'],
     robotsAwake: ['Raketa'],
     lastOffer: { numbers: { at: 5, game: 'adding' } },
