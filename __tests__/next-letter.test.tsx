@@ -69,7 +69,10 @@ jest.mock('../src/timo/BobbingTimo', () => ({
 }));
 jest.mock('../src/storage/currentProgress', () => ({ currentProgress: jest.fn() }));
 
-const NUMBER_ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 10];
+const NUMBER_ORDER = [
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 10],
+  ...[11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+];
 let progress: Progress;
 let day: number;
 let root: Root;
@@ -615,10 +618,10 @@ describe('the numbers map', () => {
   });
 
   test('says it once when opened normally, and nothing when all are done', async () => {
-    await openNumbers(10);
+    await openNumbers(20);
     await wait(60_000);
     expect(said()).toEqual(['next-number']);
-    await play(() => finishNumber(10));
+    await play(() => finishNumber(20));
     await wait(60_000);
     expect(said()).toEqual([]);
     expect(labelled('Kreni!')).toBeUndefined();

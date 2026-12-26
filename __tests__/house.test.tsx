@@ -16,6 +16,7 @@ import { SETTLE_MS } from '../src/ui/useJustOpened';
 // The real screens and router. Only the drawings, the voice and the storage are replaced.
 jest.mock('../src/canvas/LessonCanvas', () => ({ LessonCanvas: () => null }));
 jest.mock('../src/count/Pegboard', () => ({ Pegboard: () => null }));
+jest.mock('../src/count/TensBoxes', () => ({ TensBoxes: () => null }));
 jest.mock('../src/word/WordScene', () => ({ WordScene: () => null }));
 jest.mock('../src/confetti/Confetti', () => ({ Confetti: () => null }));
 jest.mock('../src/reward/RewardDrawings', () => ({ inkPath: () => 'ink' }));

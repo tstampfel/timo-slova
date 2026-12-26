@@ -36,11 +36,12 @@ function parseProgress(text: string): Progress | undefined {
     // Progress saved before there were words has no list of them.
     const full = isRecord(data) ? { words: [], ...data } : data;
     if (!isProgress(full)) return undefined;
-    const { lastOffer, lastDots, addingRight, takingRight, ...rest } = full;
+    const { lastOffer, lastDots, numberSeen, addingRight, takingRight, ...rest } = full;
     return {
       ...rest,
       // A broken one of these counts as none and costs nothing else.
       ...(lastOffer !== undefined && { lastOffer: goodOffers(lastOffer) }),
+      ...(numberSeen !== undefined && { numberSeen: goodDates(numberSeen) }),
       ...(typeof lastDots === 'string' && { lastDots }),
       ...(isCount(addingRight) && { addingRight }),
       ...(isCount(takingRight) && { takingRight }),
@@ -70,8 +71,19 @@ function isGlyphProgress(data: unknown): boolean {
     isRecord(data) &&
     typeof data.done === 'boolean' &&
     isListOf('number', data.missesPerStroke) &&
-    typeof data.lastSeen === 'string' &&
-    !Number.isNaN(Date.parse(data.lastSeen))
+    isDate(data.lastSeen)
+  );
+}
+
+function isDate(data: unknown): data is string {
+  return typeof data === 'string' && !Number.isNaN(Date.parse(data));
+}
+
+/** Only the good dates. A number without one gets the date of its digits. */
+function goodDates(data: unknown): Progress['numberSeen'] {
+  if (!isRecord(data)) return undefined;
+  return Object.fromEntries(
+    Object.entries(data).filter((entry): entry is [string, string] => isDate(entry[1])),
   );
 }
 

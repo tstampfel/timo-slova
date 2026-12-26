@@ -7,7 +7,9 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { voiceLines } from '../../content/voice-lines';
 import { LessonCanvas } from '../canvas/LessonCanvas';
+import { Confetti } from '../confetti/Confetti';
 import { useConfetti } from '../confetti/useConfetti';
+import type { ConfettiSize } from '../engine/confetti';
 import { RewardScreen } from '../reward/RewardScreen';
 import { Timo } from '../timo/Timo';
 import { rightOf } from '../strokes/free';
@@ -15,6 +17,7 @@ import type { Glyph, Point, Step } from '../types';
 import { HOUSE, Icon } from '../ui/Icon';
 import { ListenButton } from '../ui/ListenButton';
 import { NextButton } from '../ui/NextButton';
+import { useLeaving } from '../ui/useLeaving';
 import { bubbleLine, bubbleText } from './bubble';
 import { hasReward, placeOfHelp } from './scene';
 import { type LessonOptions, useLesson } from './useLesson';
@@ -28,20 +31,36 @@ const STEPS: [Step, string][] = [
   ['alone', 'Sam'],
 ];
 
+const CARD_MIDDLE = { x: 844, y: 418 };
+// Beside the steps, and between the card and Timo with his bubble.
+const STARS = [
+  { x: 170, y: 60 },
+  { x: 250, y: 60 },
+  { x: 1030, y: 60 },
+  { x: 1110, y: 60 },
+  { x: 416, y: 130 },
+  { x: 416, y: 320 },
+  { x: 416, y: 510 },
+  { x: 416, y: 700 },
+];
+
 type LessonScreenProps = LessonOptions & {
   glyph: Glyph;
   before?: Point[][]; // ink that stays on the card to the left of the glyph, in writing box units
+  confetti?: ConfettiSize | null; // for a glyph without a reward, when it finishes something
   // Goes on after the lesson, with the ink of the child; without it, "Dalje" goes back.
   onNext?: (ink: Point[][]) => void;
 };
 
-export function LessonScreen({ glyph, before, onNext, ...options }: LessonScreenProps) {
+export function LessonScreen(props: LessonScreenProps) {
+  const { glyph, before, confetti: doneConfetti, onNext, ...options } = props;
   const { scene, dispatch, onShown, line, allSaid, takesInk } = useLesson(glyph, options);
   const { busy, lesson, shown, lines, mood } = scene;
   const confetti = useConfetti(glyph);
   const drawing = useSharedValue(false);
   const penAt = useSharedValue<Point | null>(null);
   const leave = useLeave();
+  const { leaving, go } = useLeaving();
   const goOn = () => (onNext ? onNext(lines) : leave());
   const kept = useMemo(() => [...(before ?? []), ...lines], [before, lines]);
   // A swipe brings the navigation bar back over the bottom 60, so everything ends 12 above it.
@@ -65,11 +84,14 @@ export function LessonScreen({ glyph, before, onNext, ...options }: LessonScreen
   return (
     <View style={styles.screen}>
       <Hills />
+      {lesson.done && !busy && doneConfetti && (
+        <Confetti size={doneConfetti} around={CARD_MIDDLE} stars={STARS} hidden={leaving} />
+      )}
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Natrag"
-          onPress={leave}
+          onPress={go(leave)}
           style={styles.button}
         >
           <Icon paths={[HOUSE]} size={38} color="#12304A" />
@@ -110,7 +132,7 @@ export function LessonScreen({ glyph, before, onNext, ...options }: LessonScreen
         style={[styles.card, { bottom }]}
       />
       {lesson.done && !busy && allSaid && (
-        <NextButton onPress={goOn} style={[styles.next, { bottom: bottom + 28 }]} />
+        <NextButton onPress={go(goOn)} style={[styles.next, { bottom: bottom + 28 }]} />
       )}
     </View>
   );

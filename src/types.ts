@@ -16,7 +16,7 @@ export type Word = {
   sound: string; // voice line ID
 };
 export type NumberLesson = {
-  value: number; // 0-10
+  value: number; // 0-20
   glyphs: string[]; // ['3'], or ['1', '0'] for ten
   sound: string; // voice line ID
 };
@@ -56,6 +56,7 @@ export type Progress = {
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[]; // Word IDs, the one made last at the end
   numbers: number[]; // values counted correctly
+  numberSeen?: Record<string, string>; // when each was finished last, as lastSeen; from the first writing of 11 to 20 on
   games?: string[]; // IDs of the games played to the end, such as 'how-many', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
   addingRight?: number; // right sums that counted for the steps of 'adding': see src/engine/adding.ts

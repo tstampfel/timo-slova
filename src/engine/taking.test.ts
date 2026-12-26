@@ -6,7 +6,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({}));
 const from1 = (last: number) => Array.from({ length: last }, (_, i) => i + 1);
 const FIVE = from1(5);
 const TEN = [...from1(10), 0];
-const TWENTY = [...from1(20), 0]; // 11 to 20 do not exist yet
+const TWENTY = [...from1(20), 0];
 
 const games = (done: number[], right: number) =>
   Array.from({ length: 200 }, () => pickTakings(done, right));

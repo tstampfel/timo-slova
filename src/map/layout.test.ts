@@ -3,7 +3,9 @@ import {
   GAMES_BUTTON,
   GAMES_PEAK,
   NEXT_WHEEL,
+  ARROW_SIZE,
   NUMBERS,
+  NUMBERS_ARROWS,
   NUMBERS_START_LEFT,
   NUMBERS_TIMO,
   OFFER,
@@ -183,6 +185,34 @@ test.each([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])('with an offer nothing touches at 
   const { x, y } = wheelAt(n);
   const yellow = yellowBoxes(x, y, 74, NEXT_WHEEL * PULSE_PEAK, starsOfNumber(n));
   expectApart('numbers', NUMBERS_START_LEFT, timoBox(NUMBERS_TIMO, NUMBERS_TIMO.width), yellow);
+});
+
+// The second page has the places of 1 to 10.
+describe('the arrows between the pages', () => {
+  const size = { width: ARROW_SIZE, height: ARROW_SIZE };
+  const next = boxOf({ ...NUMBERS_ARROWS.next, ...size });
+  const back = boxOf({ ...NUMBERS_ARROWS.back, ...size });
+  const timo = timoBox(NUMBERS_TIMO, NUMBERS_TIMO.width);
+  const yellowAt = (n: number) => {
+    const { x, y } = wheelAt(n);
+    return yellowBoxes(x, y, 74, NEXT_WHEEL * PULSE_PEAK, starsOfNumber(n));
+  };
+
+  test.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])('with place %i as the next number', (n) => {
+    expectApart('numbers', NUMBERS_START_LEFT, timo, yellowAt(n), { next });
+    expectApart('numbers', NUMBERS_START_LEFT, timo, yellowAt(n), { back });
+  });
+
+  test("the first page's arrow is right of 0 and the machine, wherever 0 stands beside it", () => {
+    const row = (NUMBERS.left + 1280) / 2;
+    const zeroAndMachine = {
+      left: row - (2 * WHEEL_SIZE + NUMBERS.gap) / 2,
+      right: row + (2 * WHEEL_SIZE + NUMBERS.gap) / 2,
+      ...{ top: wheelAt(0).y - WHEEL_SIZE / 2, bottom: wheelAt(0).y + WHEEL_SIZE / 2 },
+    };
+    expect(touch(next, zeroAndMachine)).toBe(false);
+    expect(Math.max(next.bottom, back.bottom)).toBeLessThan(680); // the floor
+  });
 });
 
 test('the sun stands free, beside the title, the button "Igre" and the robot card', () => {

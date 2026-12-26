@@ -9,31 +9,33 @@ const LINE_TOP = 60 / 420; // of the height, from docs/design/Brojevi.dc.html
 const LINE_BOTTOM = 360 / 420;
 const INK_WIDTH = 10; // in units of the writing box
 
+type Props = { value: number; height: number; width?: number };
+
 /** The written number on its card. */
-export function NumberCard({ value, height }: { value: number; height: number }) {
+export function NumberCard({ value, height, width = WIDTH }: Props) {
   const glyphs = numbers[value].glyphs.map((id) => digits.find((digit) => digit.id === id)!);
   const shifts = sideBySide(glyphs);
   const top = height * LINE_TOP;
   const bottom = height * LINE_BOTTOM;
   const transform = [
-    { translateX: WIDTH / 2 },
+    { translateX: width / 2 },
     { translateY: top },
     { scale: (bottom - top) / 100 },
   ];
 
   return (
     // The rounded corners are on a View, because a Canvas does not clip to its own.
-    <View style={[styles.card, { height }]}>
+    <View style={[styles.card, { width, height }]}>
       <Canvas style={styles.canvas}>
         <Path
-          path={`M30 ${top}H310M30 ${bottom}H310`}
+          path={`M30 ${top}H${width - 30}M30 ${bottom}H${width - 30}`}
           style="stroke"
           strokeWidth={4}
           color="#8CB9D6"
         />
         <Group transform={transform}>
-          {glyphs.map(({ id, strokes }, i) => (
-            <Group key={id} transform={[{ translateX: shifts[i] }]}>
+          {glyphs.map(({ strokes }, i) => (
+            <Group key={i} transform={[{ translateX: shifts[i] }]}>
               {strokes.map(({ path }) => (
                 <Path
                   key={path}
@@ -55,5 +57,5 @@ export function NumberCard({ value, height }: { value: number; height: number })
 
 const styles = StyleSheet.create({
   canvas: { flex: 1 },
-  card: { width: WIDTH, borderRadius: 44, overflow: 'hidden', backgroundColor: '#FFFFFF' },
+  card: { borderRadius: 44, overflow: 'hidden', backgroundColor: '#FFFFFF' },
 });

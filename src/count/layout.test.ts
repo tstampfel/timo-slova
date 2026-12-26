@@ -2,10 +2,10 @@ import { letters } from '../../content/letters';
 import { digits, numbers } from '../../content/numbers';
 import { writingSquare } from '../canvas/ink';
 import { TOLERANCE } from '../lesson/scene';
-import { checkFree, HOME } from '../strokes/free';
+import { boxOf, checkFree, HOME, rightOf } from '../strokes/free';
 import { inkAtLimits } from '../strokes/limits';
 import { pathToPoints } from '../strokes/path';
-import { BOARD, END_BUTTONS, leftOf, pegAt, pegCentres, sideBySide } from './layout';
+import { besideFirst, BOARD, END_BUTTONS, leftOf, pegAt, pegCentres, sideBySide } from './layout';
 
 /** Left and right edge of each digit after it has been moved to its place. */
 function edges(value: number) {
@@ -88,6 +88,37 @@ test('a touch on the very edge still finds a peg of the board', () => {
   const board = { width: 500, height: 200 };
   expect(pegAt({ x: 500, y: 200 }, 10, board)).toBe(9);
   expect(pegAt({ x: -1, y: -1 }, 10, board)).toBe(0);
+});
+
+describe.each(numbers.filter(({ value }) => value >= 10))('the two digits of $value', (number) => {
+  const [first, second] = number.glyphs.map((id) => digits.find((digit) => digit.id === id)!);
+  const beside = besideFirst(first, second);
+  const model = (glyph: typeof first) => glyph.strokes.map(({ path }) => pathToPoints(path));
+  const before = leftOf(beside, first, model(first));
+
+  test('the second one stays at its normal place, but for the 0 of 20', () => {
+    expect(beside === second).toBe(number.value !== 20);
+  });
+
+  test('both have their full size, beside each other on the card', () => {
+    const [left, right] = [before, model(beside)].map((ink) => boxOf(ink.flat()));
+    for (const { top, bottom } of [left, right]) {
+      expect(top).toBeCloseTo(0);
+      expect(bottom).toBeCloseTo(100);
+    }
+    expect(right.left - left.right).toBeCloseTo(24);
+    expect(left.left).toBeGreaterThanOrEqual(-38.01);
+    expect(right.right).toBeLessThanOrEqual(138); // the card ends at 141.8
+  });
+
+  test('the second one can be written there alone, line by line', () => {
+    beside.strokes.forEach(({ path }, stroke) => {
+      const card = rightOf(before);
+      const line = pathToPoints(path);
+      const check = checkFree(line, beside.strokes, stroke, [HOME], TOLERANCE, card);
+      expect([check.result.ok, check.ignored]).toEqual([true, undefined]);
+    });
+  });
 });
 
 // The card of a game, from the top below its board to 72 above the bottom of the 800 screen.

@@ -136,6 +136,7 @@ const finished = (letters: string) =>
   );
 const FIVE = [1, 2, 3, 4, 5];
 const TO_ZERO = [...FIVE, 6, 7, 8, 9, 0];
+const TO_TWENTY = [...TO_ZERO, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 const LAST = { at: 5, game: 'how-many' };
 const NEW = 'Nova igra';
 const OFFER = 'Idemo se igrati!';
@@ -184,6 +185,7 @@ describe('the page', () => {
 
   test("the numbers map keeps Timo's machine and has no other game on it", async () => {
     await open('/numbers', { numbers: [...TO_ZERO, 10] });
+    await press('Prethodna stranica'); // 11 is next, on the second page
     expect(shown()).toContain('machine');
     expect(find(HOW_MANY)).toHaveLength(0);
     expect(find(WHICH_MISSING)).toHaveLength(0);
@@ -490,7 +492,7 @@ describe('the offer', () => {
   });
 
   test.each([
-    ['/numbers', { numbers: [...TO_ZERO, 10] }],
+    ['/numbers', { numbers: TO_TWENTY }],
     ['/letters', { glyphs: letters(LETTER_ORDER.length) }],
   ])('on %s it comes after 8 seconds also when nothing is yellow', async (map, saved) => {
     await open(map, saved);
@@ -505,11 +507,23 @@ describe('the offer', () => {
 
   test('with nothing yellow and no game due he says nothing', async () => {
     await open('/numbers', {
-      numbers: [...TO_ZERO, 10],
-      lastOffer: { numbers: { at: 11, game: 'how-many' } },
+      numbers: TO_TWENTY,
+      lastOffer: { numbers: { at: 21, game: 'how-many' } },
     });
     await wait(60_000);
     expect(spoken()).toEqual([]);
+  });
+
+  test('works on the second page of the numbers too, but not where the next number is not', async () => {
+    await open('/numbers', { numbers: [...TO_ZERO, 10] });
+    await press('Prethodna stranica');
+    await wait(60_000);
+    expect(offers()).toBe(0);
+    await press('Sljedeća stranica');
+    await wait(8000);
+    expect(offers()).toBe(1);
+    expect(find('Igre')).toHaveLength(1);
+    expect(find('Broj 11')).toHaveLength(1);
   });
 
   test('is not made while another world is shown, but the card stays there', async () => {

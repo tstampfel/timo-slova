@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 
 import { finishGlyph } from '../storage/currentProgress';
 import type { Glyph, Step } from '../types';
+import { SETTLE_MS } from '../ui/useJustOpened';
 import { sayAll, stop } from '../voice';
 import { afterSpeech } from '../voice/afterSpeech';
 import { useAway } from '../voice/useAway';
@@ -13,10 +14,15 @@ const FINISHED_MS = 1000;
 export type LessonOptions = {
   start?: Step; // the first step, watch without it
   doneSound?: string; // said in place of the sound of the glyph when the lesson is done
+  settles?: boolean; // no ink in the first half second, when a button was at the place of the card
+  onWritten?: () => void; // the glyph is finished, before "Dalje"; keep it stable
 };
 
 /** Runs a lesson and saves the finished letter or digit. */
-export function useLesson(glyph: Glyph, { start, doneSound = glyph.sound }: LessonOptions = {}) {
+export function useLesson(
+  glyph: Glyph,
+  { start, doneSound = glyph.sound, settles = false, onWritten }: LessonOptions = {},
+) {
   const [scene, dispatch] = useReducer(nextScene, null, () => startScene(glyph, start));
   const { busy, lesson } = scene;
   const played = usePlay(scene, dispatch, lesson.done ? doneSound : glyph.sound);
@@ -26,8 +32,18 @@ export function useLesson(glyph: Glyph, { start, doneSound = glyph.sound }: Less
   useEffect(() => {
     if (written) finishGlyph(glyph.id, missesPerStroke, new Date());
   }, [written, glyph, missesPerStroke]);
+  useEffect(() => {
+    if (written) onWritten?.();
+  }, [written, onWritten]);
 
-  return { scene, dispatch, ...played };
+  // As in useRound: a touch that begins while the card takes no ink never becomes a line.
+  const [settled, setSettled] = useState(!settles);
+  useEffect(() => {
+    const moment = setTimeout(() => setSettled(true), SETTLE_MS);
+    return () => clearTimeout(moment);
+  }, []);
+
+  return { scene, dispatch, ...played, takesInk: played.takesInk && settled };
 }
 
 /**

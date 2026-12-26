@@ -1,8 +1,8 @@
 import { useIsFocused } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
-import { Arrow } from './Arrow';
+import { PageArrow } from './PageArrow';
 import { SETTLE_MS, useJustOpened } from './useJustOpened';
 
 /**
@@ -30,27 +30,9 @@ export function usePages<T>(all: T[], onPage: number) {
   const start = page * onPage;
   const arrows = (
     <>
-      {page > 0 && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Prethodna stranica"
-          onPress={() => turnTo(page - 1)}
-          style={({ pressed }) => [styles.arrow, styles.back, pressed && styles.pressed]}
-        >
-          <View style={styles.toLeft}>
-            <Arrow color="#12304A" />
-          </View>
-        </Pressable>
-      )}
+      {page > 0 && <PageArrow to="back" onPress={() => turnTo(page - 1)} style={styles.back} />}
       {start + onPage < all.length && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Sljedeća stranica"
-          onPress={() => turnTo(page + 1)}
-          style={({ pressed }) => [styles.arrow, styles.next, pressed && styles.pressed]}
-        >
-          <Arrow color="#12304A" />
-        </Pressable>
+        <PageArrow to="next" onPress={() => turnTo(page + 1)} style={styles.next} />
       )}
     </>
   );
@@ -58,18 +40,6 @@ export function usePages<T>(all: T[], onPage: number) {
 }
 
 const styles = StyleSheet.create({
-  arrow: {
-    position: 'absolute',
-    top: 24,
-    width: 80,
-    height: 80,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-  },
-  back: { left: 1056 },
-  next: { left: 1152 },
-  pressed: { transform: [{ scale: 0.96 }] },
-  toLeft: { transform: [{ rotate: '180deg' }] },
+  back: { left: 1056, top: 24 },
+  next: { left: 1152, top: 24 },
 });

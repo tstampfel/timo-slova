@@ -1,5 +1,14 @@
 import { voiceLines } from '../../content/voice-lines';
-import { bubbleText, countLines, readWords, sideText, titleText } from './texts';
+import {
+  bubbleText,
+  countLines,
+  readWords,
+  sideText,
+  tensBubble,
+  tensLines,
+  tensReminder,
+  titleText,
+} from './texts';
 
 test.each([
   [1, 'Stavi 1 kotačić!'],
@@ -76,4 +85,47 @@ test('every number up to 10 has a voice line', () => {
   for (let placed = 1; placed <= 10; placed++) {
     expect(voiceLines).toHaveProperty(countLines(10, placed)[0]);
   }
+});
+
+const TEENS = [11, 12, 13, 14, 15, 16, 17, 18, 19];
+
+test('13: the box is ten at once, then each cog says its number, and then the whole sentence', () => {
+  expect([0, 1, 2, 3].map((tapped) => tensLines(13, tapped))).toEqual([
+    ['count-13', 'number-10'],
+    ['number-11'],
+    ['number-12'],
+    ['number-13', 'tens-13'],
+  ]);
+  expect([0, 1, 2, 3].map((tapped) => tensBubble(13, tapped))).toEqual([
+    'Ovo je broj 13! Dodirni ostale kotačiće!',
+    'Jedanaest… Još!',
+    'Dvanaest… Još!',
+    'Deset i još tri: trinaest!',
+  ]);
+});
+
+test('20 is two boxes', () => {
+  expect(tensLines(20, 0)).toEqual(['count-20', 'number-10']);
+  expect(tensLines(20, 10)).toEqual(['number-20', 'tens-20']);
+  expect(tensBubble(20, 10)).toBe('Dva puta deset: dvadeset!');
+  expect(voiceLines['count-20'].text).toBe('Ovo je broj 20! Dodirni i drugu kutiju!');
+});
+
+test.each(TEENS)('%i has its own full lines with the right words', (value) => {
+  const word = (of: number) => voiceLines[`number-${of}`].text;
+  const task = voiceLines[tensReminder(value)].text;
+  expect(voiceLines[`count-${value}`]).toEqual({
+    text: `Ovo je broj ${value}! ${task}`,
+    spoken: `Ovo je broj ${word(value)}! ${task}`,
+  });
+  expect(voiceLines[`tens-${value}`].text).toBe(`Deset i još ${word(value - 10)}: ${word(value)}!`);
+});
+
+test('the reminder fits one cog, several cogs and the second box', () => {
+  expect([11, 12, 19, 20].map((value) => voiceLines[tensReminder(value)].text)).toEqual([
+    'Dodirni još jedan kotačić!',
+    'Dodirni ostale kotačiće!',
+    'Dodirni ostale kotačiće!',
+    'Dodirni i drugu kutiju!',
+  ]);
 });

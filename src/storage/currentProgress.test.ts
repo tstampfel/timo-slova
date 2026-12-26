@@ -89,6 +89,19 @@ test('a counted number is saved once and leaves the rest alone', async () => {
   expect(await loadProgress()).toEqual({ ...saved, numbers: [3] });
 });
 
+test('from 11 on a counted number also gets the date of its last time', async () => {
+  await saveProgress(saved);
+  const app = startApp();
+  await app.finishNumber(13, new Date('2030-01-03T10:00:00.000Z'));
+  await app.finishNumber(12, new Date('2030-01-04T10:00:00.000Z'));
+  await app.finishNumber(13, new Date('2030-01-05T10:00:00.000Z'));
+  expect(await loadProgress()).toEqual({
+    ...saved,
+    numbers: [13, 12],
+    numberSeen: { 12: '2030-01-04T10:00:00.000Z', 13: '2030-01-05T10:00:00.000Z' },
+  });
+});
+
 test('a finished word is saved and leaves the rest alone', async () => {
   await saveProgress(saved);
   await startApp().finishWord('TATA');

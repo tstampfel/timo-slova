@@ -341,6 +341,16 @@ export const voiceLines: Record<string, VoiceLine> = {
   'number-8': { text: 'osam' },
   'number-9': { text: 'devet' },
   'number-10': { text: 'deset' },
+  'number-11': { text: 'jedanaest' },
+  'number-12': { text: 'dvanaest' },
+  'number-13': { text: 'trinaest' },
+  'number-14': { text: 'četrnaest' },
+  'number-15': { text: 'petnaest' },
+  'number-16': { text: 'šesnaest' },
+  'number-17': { text: 'sedamnaest' },
+  'number-18': { text: 'osamnaest' },
+  'number-19': { text: 'devetnaest' },
+  'number-20': { text: 'dvadeset' },
 
   // Before counting. A full line for each number, never put together from pieces.
   'count-1': {
@@ -383,6 +393,62 @@ export const voiceLines: Record<string, VoiceLine> = {
     text: 'Ovo je broj 10! Sad stavi toliko kotačića na ploču.',
     spoken: 'Ovo je broj deset! Sad stavi toliko kotačića na ploču.',
   },
+  // From 11 on the child sees a full box of ten, and taps the other cogs or the second box.
+  'count-11': {
+    text: 'Ovo je broj 11! Dodirni još jedan kotačić!',
+    spoken: 'Ovo je broj jedanaest! Dodirni još jedan kotačić!',
+  },
+  'count-12': {
+    text: 'Ovo je broj 12! Dodirni ostale kotačiće!',
+    spoken: 'Ovo je broj dvanaest! Dodirni ostale kotačiće!',
+  },
+  'count-13': {
+    text: 'Ovo je broj 13! Dodirni ostale kotačiće!',
+    spoken: 'Ovo je broj trinaest! Dodirni ostale kotačiće!',
+  },
+  'count-14': {
+    text: 'Ovo je broj 14! Dodirni ostale kotačiće!',
+    spoken: 'Ovo je broj četrnaest! Dodirni ostale kotačiće!',
+  },
+  'count-15': {
+    text: 'Ovo je broj 15! Dodirni ostale kotačiće!',
+    spoken: 'Ovo je broj petnaest! Dodirni ostale kotačiće!',
+  },
+  'count-16': {
+    text: 'Ovo je broj 16! Dodirni ostale kotačiće!',
+    spoken: 'Ovo je broj šesnaest! Dodirni ostale kotačiće!',
+  },
+  'count-17': {
+    text: 'Ovo je broj 17! Dodirni ostale kotačiće!',
+    spoken: 'Ovo je broj sedamnaest! Dodirni ostale kotačiće!',
+  },
+  'count-18': {
+    text: 'Ovo je broj 18! Dodirni ostale kotačiće!',
+    spoken: 'Ovo je broj osamnaest! Dodirni ostale kotačiće!',
+  },
+  'count-19': {
+    text: 'Ovo je broj 19! Dodirni ostale kotačiće!',
+    spoken: 'Ovo je broj devetnaest! Dodirni ostale kotačiće!',
+  },
+  'count-20': {
+    text: 'Ovo je broj 20! Dodirni i drugu kutiju!',
+    spoken: 'Ovo je broj dvadeset! Dodirni i drugu kutiju!',
+  },
+  // Once more, when nothing is tapped for a while
+  'tap-one': { text: 'Dodirni još jedan kotačić!' },
+  'tap-others': { text: 'Dodirni ostale kotačiće!' },
+  'tap-box': { text: 'Dodirni i drugu kutiju!' },
+  // When all of them are counted, and again when the number is written
+  'tens-11': { text: 'Deset i još jedan: jedanaest!' },
+  'tens-12': { text: 'Deset i još dva: dvanaest!' },
+  'tens-13': { text: 'Deset i još tri: trinaest!' },
+  'tens-14': { text: 'Deset i još četiri: četrnaest!' },
+  'tens-15': { text: 'Deset i još pet: petnaest!' },
+  'tens-16': { text: 'Deset i još šest: šesnaest!' },
+  'tens-17': { text: 'Deset i još sedam: sedamnaest!' },
+  'tens-18': { text: 'Deset i još osam: osamnaest!' },
+  'tens-19': { text: 'Deset i još devet: devetnaest!' },
+  'tens-20': { text: 'Dva puta deset: dvadeset!' },
   // Both digits of 10 are written.
   'ten-written': { text: 'Nula! Jedan i nula: deset!' },
   'count-zero': { text: 'Nula! Nema nijednog kotačića.' },

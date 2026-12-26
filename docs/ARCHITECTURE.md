@@ -48,7 +48,7 @@ Numbers: see Numbers. A session is one new number and one review number.
 After a lesson that finished a new letter or number, its map shows what happened, step by step. The times are in `src/map/useShow.ts`.
 
 1. The finished one turns green with a small bounce.
-2. The road fills on to the next letter. The numbers map has no road, so nothing happens there. At the end of a world the card of the next world bounces instead, and the map moves there.
+2. The road fills on to the next letter. The numbers map has no road, so nothing happens there; it turns to the other page with step 3, if the next number is there. At the end of a world the card of the next world bounces instead, and the map moves there.
 3. The next one pops up: yellow, bigger than the others, with stars, and it pulses.
 4. Timo hops to it, on the numbers map in his place, and says "Novo slovo! Dodirni ga!" or "Novi broj! Dodirni ga!".
 5. When he has landed, his bubble comes and "Kreni!" pops up. In the bubble each sentence starts on a new line.
@@ -73,6 +73,13 @@ A glyph is hard if any entry in its `missesPerStroke` is 4 or more. The entries 
 - The star on the letters map opens the word: the first one in the word list that is not made yet and has all its letters done. When all of these are made, the one made longest ago, so they go round. Without a possible word there is no star.
 
 Numbers follow the same rules, separately from letters and without a word. A number is done when it has been counted; written but not counted, it starts again. 10 is hard if 1 or 0 is hard, and counts as last seen on the older date of the two.
+
+From the first writing of 11 to 20 on, every number from 0 to 20 has its own date for review, in `Progress.numberSeen`: when it was finished last. Digits are shared, so by their dates 1, 2, 10, 11 and 20 would hardly ever come back.
+
+- Before a digit of 11 to 20 is written, each finished number without its own date gets the one of its digits as it is then (`keepNumberDates`). So old progress goes on in its order, and a lesson of 11 to 20 never makes 0 to 10 look fresh, nor the other way round.
+- Until then there are no such dates, and the order of 0 to 10 is the one of the digits, as it always was.
+- Hard still goes by the digits, for all numbers. The games use the dates of the digits.
+- `src/storage/review.test.ts` plays hundreds of sessions: with all numbers finished and none hard, each comes back after 11 sessions at the latest.
 
 ### A magic word
 
@@ -193,18 +200,34 @@ The child builds one robot friend in each world. Every finished letter of the wo
 
 ## Numbers
 
-Each number is written with the same four steps, then counted: write 3, Timo says "Tri!", then place three cogs while Timo counts "jedan, dva, tri".
+Each number up to 9 is written with the same four steps, then counted: write 3, Timo says "Tri!", then place three cogs while Timo counts "jedan, dva, tri".
 
 | Stage | Numbers | Game it unlocks |
 | --- | --- | --- |
 | 1 | 1 2 3 4 5 | Koliko ih je? Count and write the number |
 | 2 | 6 7 8 9 0 | Koji nedostaje? Write the missing number |
 | 3 | 10 | Count to ten and start Timo's machine |
+| 4 | 11 12 13 14 15 | None. They are counted from a full box of ten |
+| 5 | 16 17 18 19 20 | None |
 
 - 10 is written as the digits 1 and 0, each with only the last two steps, Pomozi and Sam. The finished 1 stays to the left of the 0. Then Timo says "Nula! Jedan i nula: deset!" and "Bravo!".
 - The yellow number on the map, or a tap on Timo, starts the whole session. With no new number left there is no yellow one, and Timo starts the practice. A finished number is played alone.
 - The board has 5 pegs for 1-5 and 10 pegs for 6-10. Counting ends by itself at the right amount. Extra taps do nothing.
 - For 0 the board stays empty: "Nula! Nema nijednog kotačića."
+
+### 11 to 20
+
+They open one after the other when 10 is finished. The idea: a full box of ten and some more.
+
+1. Counting comes first, on a screen of its own (`src/count/TensScreen.tsx`). "Ovo je broj 13! Dodirni ostale kotačiće!" and "deset": the box counts as ten at once. Each tapped cog says the next number, "jedanaest", "dvanaest", "trinaest". Then "Deset i još tri: trinaest!" and Dalje. For 20 one tap counts the whole second box: "Dva puta deset: dvadeset!".
+2. Without a tap for 8 seconds Timo asks once more, once for each number.
+3. Then the two digits are written as those of 10, each with only Pomozi and Sam. The card takes no ink in the first half second, because Dalje was at its place. The 0 of 20 stands further to the right, so that the 2 keeps its size (`besideFirst`).
+4. Then the sentence once more, "Bravo!" and the confetti. The number is finished now, before Dalje. Left earlier, nothing of the number is saved, only its written digits, and it starts again with the box.
+
+- They are hard when one of their digits is hard, as 10 is. Their dates for review are under "What a session contains".
+- The numbers map has a second page for them, with an arrow, as soon as 10 is finished. The map opens on the page of the next number; without a new one, on the page of the number that Timo starts with. After a lesson it turns when the next number pops up. After a number played alone it stays on its page.
+- On the other page Timo and "Kreni!" still start the session, but he does not say "Dodirni ga!" and offers no game.
+- Koliko ih je?, Koji nedostaje? and Most za Timu stay at one digit, and Timo's machine at ten cogs. Stroj za zbrajanje and Miš i sir use 11 to 20 as soon as they are finished, for all their numbers. Spoji točke stays at 10 dots.
 
 ### Koliko ih je?
 
@@ -217,7 +240,7 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 ### Koji nedostaje?
 
 - Open when 0-9 are all done.
-- A row of five numbers from 0 to 9 with one missing, always one of the middle three. No 10 for now.
+- A row of five numbers from 0 to 9 with one missing, always one of the middle three. No 10 or more.
 - Three rounds with three different numbers missing, in three different places.
 - The child writes the digit without the dot and arrow. It moves into the gap, Timo reads the row and each number lights up as he says it. Then "Pet! Bravo!" and Dalje.
 - After any miss Timo reads the row up to the gap and stops. Then comes the help of Writing alone.
@@ -254,7 +277,7 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 ### Spoji točke
 
 - Open when 1-5 are done. The child draws from dot to dot, and a picture appears. There are no misses.
-- A picture has as many dots as numbers are finished from 1 on without a gap: 5 to 10. The points are in `src/dots/pictures.ts`, each with the numbers of dots it is used for.
+- A picture has as many dots as numbers are finished from 1 on without a gap: 5 to 10, and 10 also when more are finished. The points are in `src/dots/pictures.ts`, each with the numbers of dots it is used for.
 - One picture per game, in a fixed order: house, fish, star, boat, rocket, then the house again. The one finished last is saved in `Progress.lastDots`, so "Još jednom" and the next visit go on with the next one.
 - The next dot is yellow. A line reaches it when it touches the yellow circle as drawn: within 40.5 units, on the 1280 x 800 screen. Within the same distance of the dot reached last (at first: of dot 1) a line may start. Where two dots are close, a start belongs to the one reached last, and the line must first be drawn on towards the next. In between it may be crooked, and it stays as it was drawn; only its ends are led to the centres of the two dots, so the finished picture has no gaps. One line may go on through several dots. Dots count only in their order.
 - Timo says each number as soon as the line is there, before the finger lifts. A new number cuts off the one before. The bubble also names the next one.
@@ -336,7 +359,7 @@ export type Word = {
   sound: string;                      // voice line ID
 };
 export type NumberLesson = {
-  value: number;                      // 0-10
+  value: number;                      // 0-20
   glyphs: string[];                   // ['3'], or ['1', '0'] for ten
   sound: string;                      // voice line ID
 };
@@ -377,6 +400,7 @@ export type Progress = {
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
+  numberSeen?: Record<string, string>; // when each was finished last, as lastSeen; from the first writing of 11 to 20 on
   games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'taking', 'bridge-letters', 'bridge-numbers', 'connect-dots', 'hungry-robot', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
   robotParts?: string[];              // letters whose part is on its robot; the part of any other finished letter waits

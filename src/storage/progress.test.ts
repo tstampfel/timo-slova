@@ -64,6 +64,29 @@ test.each([['7'], [null], [-1], [1.5], [{}]])(
   },
 );
 
+test('the dates of the numbers are optional, so progress from before them stays valid', async () => {
+  expect(saved).not.toHaveProperty('numberSeen');
+  const numberSeen = { '11': '2030-01-02T10:00:00.000Z' };
+  await saveProgress({ ...saved, numberSeen });
+  expect(await loadProgress()).toEqual({ ...saved, numberSeen });
+});
+
+test.each([[7], [null], ['x'], [[]], [{ 11: 5 }], [{ 11: 'yesterday' }], [{ 11: null }]])(
+  'the broken dates %j count as none and cost no other progress',
+  async (numberSeen) => {
+    await store({ ...saved, numberSeen });
+    const { numberSeen: loaded, ...rest } = await loadProgress();
+    expect(rest).toEqual(saved);
+    expect(loaded?.[11]).toBeUndefined();
+  },
+);
+
+test('a broken date of one number leaves the others', async () => {
+  const good = '2030-01-02T10:00:00.000Z';
+  await store({ ...saved, numberSeen: { 11: 'x', 12: good } });
+  expect((await loadProgress()).numberSeen).toEqual({ 12: good });
+});
+
 test('the right answers of "Miš i sir" are optional too', async () => {
   expect(saved).not.toHaveProperty('takingRight');
   await saveProgress({ ...saved, addingRight: 7, takingRight: 3 });
@@ -179,4 +202,21 @@ test('progress from before the robots loads unchanged, and with robots it keeps 
   const withRobots = { ...saved, robotParts: ['I'], robotsAwake: ['Raketa'] };
   await saveProgress(withRobots);
   expect(await loadProgress()).toEqual(withRobots);
+});
+
+test('all fields together come back as they were saved', async () => {
+  const everything = {
+    ...saved,
+    numbers: [10, 11],
+    numberSeen: { '11': '2030-01-02T10:00:00.000Z' },
+    games: ['taking'],
+    lastOffer: { numbers: { at: 11, game: 'taking' } },
+    lastDots: 'fish',
+    robotParts: ['I'],
+    robotsAwake: ['Raketa'],
+    addingRight: 12,
+    takingRight: 3,
+  };
+  await saveProgress(everything);
+  expect(await loadProgress()).toEqual(everything);
 });
