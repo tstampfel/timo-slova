@@ -13,11 +13,10 @@ import { HOUSE, Icon } from '../ui/Icon';
 import { NextButton } from '../ui/NextButton';
 import { useAway } from '../voice/useAway';
 import type { WritingEvent, Written } from './result';
+import { useReminder } from './useReminder';
 import { useRoundPlay } from './useRound';
 
 // What the screens of "Stroj za zbrajanje", "Miš i sir" and "Autobus" share.
-
-const REMIND_MS = 8000; // without a tap, after Timo has finished talking or counting
 
 export type ResultGameProps<Task> = {
   tasks: Task[]; // one for each round; a new list is a new game
@@ -51,6 +50,7 @@ export function useResultGame<Task extends object>({
 }: Playing<Task>) {
   const { round, canWrite, helped } = play;
   const { onShown, settled, allSaid, takesInk } = useRoundPlay(round, dispatch, task);
+  const drawing = useSharedValue(false);
   const penAt = useSharedValue<Point | null>(null);
   const done = round.phase === 'done';
 
@@ -71,11 +71,7 @@ export function useResultGame<Task extends object>({
   // When he has nothing to say, there is nothing to wait for.
   const away = useAway();
   const waits = !away && (allSaid || round.say.length === 0) && reminds;
-  useEffect(() => {
-    if (!waits) return;
-    const quiet = setTimeout(() => dispatch({ type: 'remind' }), REMIND_MS);
-    return () => clearTimeout(quiet);
-  }, [waits, dispatch]);
+  useReminder(waits, drawing, () => dispatch({ type: 'remind' }));
 
   return {
     at,
@@ -90,7 +86,7 @@ export function useResultGame<Task extends object>({
       onNext: done && allSaid ? () => (next === undefined ? onLeave() : start(next)) : undefined,
       onAgain: played ? onAgain : undefined,
     },
-    card: { play, takesInk: takesInk && canWrite, onShown, dispatch, penAt },
+    card: { play, takesInk: takesInk && canWrite, onShown, dispatch, drawing, penAt },
   };
 }
 
@@ -160,6 +156,7 @@ type CardProps = {
   takesInk: boolean;
   onShown: () => void;
   dispatch: (event: WritingEvent) => void;
+  drawing: SharedValue<boolean>;
   penAt: SharedValue<Point | null>;
   style: ComponentProps<typeof LessonCanvas>['style']; // its place; the size is RESULT_CARD
 };
@@ -168,10 +165,17 @@ type CardProps = {
  * The card for the result. Keep it mounted for all rounds, also in a new game, because it remembers
  * that a pen is in use: a hand that rests on it must not draw.
  */
-export function ResultCard({ play, takesInk, onShown, dispatch, penAt, style }: CardProps) {
+export function ResultCard({
+  play,
+  takesInk,
+  onShown,
+  dispatch,
+  drawing,
+  penAt,
+  style,
+}: CardProps) {
   const { round, before } = play;
   const { phase, glyph, shown, lines, inRow } = round;
-  const drawing = useSharedValue(false);
   return (
     <LessonCanvas
       glyph={glyph}
