@@ -38,7 +38,7 @@ export function piecesOf(part: PartName): Piece[] {
   return [part];
 }
 
-/** A piece in place. The face is dark until the robot is awake. */
+/** A piece in place. The eyes are closed until the robot is awake. */
 export function shapesOf(piece: Piece, color: string, awake = false): Shape[] {
   switch (piece) {
     case 'legs':
@@ -81,7 +81,7 @@ const SMILE: Shape[] = [
   { path: 'M-40 -84q14 -20 28 0M12 -84q14 -20 28 0', stroke: LIGHT, width: 8 },
   { path: 'M-20 -62q20 20 40 0', stroke: LIGHT, width: 7 },
 ];
-const CLOSED_EYES: Shape[] = [{ path: 'M-40 -85h28M12 -85h28', stroke: DARK, width: 8 }];
+const CLOSED_EYES: Shape[] = [{ path: 'M-40 -85h28M12 -85h28', stroke: LIGHT, width: 8 }];
 
 const OUTLINES: Record<Piece, string> = {
   legs: `M-30 92V136M30 92V136 ${FEET}`,

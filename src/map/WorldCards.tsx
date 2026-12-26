@@ -49,7 +49,9 @@ export function WorldCards({ map, shown, waiting, onShow }: Props) {
                 </Text>
               ))}
             </View>
-            {waiting.includes(name) && <View style={styles.dot} />}
+            {waiting.includes(name) && (
+              <View style={[styles.dot, name === map.world.name && styles.dotOnCurrent]} />
+            )}
           </Pressable>
         );
       })}
@@ -83,10 +85,11 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 26,
   },
+  // On the corner, half outside: inside it would cover the end of "Zmajevo brdo".
   dot: {
     position: 'absolute',
-    right: 8,
-    top: 8,
+    right: -8,
+    top: -8,
     width: 18,
     height: 18,
     borderRadius: 9,
@@ -94,5 +97,6 @@ const styles = StyleSheet.create({
     borderColor: '#12304A',
     backgroundColor: '#FFC533',
   },
+  dotOnCurrent: { right: -13, top: -13 }, // the same place: it counts from inside the frame
   done: { backgroundColor: '#1F8A6D', color: '#FFFFFF' },
 });
