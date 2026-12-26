@@ -1,20 +1,12 @@
 import { Canvas, Circle, Group, Path, RoundedRect } from '@shopify/react-native-skia';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  cancelAnimation,
-  useAnimatedStyle,
-  useDerivedValue,
-  useReducedMotion,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
+import { useDerivedValue, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 import { Cog } from '../count/Cog';
 import { resultOf, type Sum } from '../engine/adding';
 import type { Point } from '../types';
+import { Beating } from '../ui/Beating';
 import { StillCanvas } from '../ui/StillCanvas';
 import { BODY, type CogPlace, cogRow, FUNNEL, heap, pile, RIM, SPOUT } from './layout';
 import type { Side } from './play';
@@ -49,20 +41,8 @@ type FunnelProps = {
 /** A funnel with its number and its cogs. Mount it anew (with a key) for another sum. */
 export function Funnel({ side, value, inside, onTap }: FunnelProps) {
   const waiting = onTap !== undefined;
-  const still = useReducedMotion();
-  const scale = useSharedValue(1);
-  const beating = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
-  useEffect(() => {
-    if (!waiting || still) return;
-    scale.set(withRepeat(withTiming(1.05, { duration: 600 }), -1, true));
-    return () => {
-      cancelAnimation(scale);
-      scale.set(1);
-    };
-  }, [scale, waiting, still]);
-
   return (
-    <Animated.View style={[styles.fill, beating]}>
+    <Beating on={waiting}>
       <Pressable
         accessible={waiting}
         accessibilityRole={waiting ? 'button' : undefined}
@@ -93,7 +73,7 @@ export function Funnel({ side, value, inside, onTap }: FunnelProps) {
           <Text style={styles.numberText}>{value}</Text>
         </View>
       </Pressable>
-    </Animated.View>
+    </Beating>
   );
 }
 
