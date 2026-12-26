@@ -130,6 +130,18 @@ The child builds one robot friend in each world. Every finished letter of the wo
 - The help after a miss is that of Writing alone.
 - No confetti and no reward screen. Only that it was played is saved, as in the number games: see Numbers. They share the screen, `src/count/GameScreen.tsx`.
 
+### Ulovi slovo!
+
+- Hearing a sound and finding its letter. Its card is the first one on the page "Igre" of the letters, and the house leads back there.
+- It opens with 4 finished letters, if Timo can say at least three of them. A letter he cannot say is on no balloon.
+- Three rounds with three different letters, hard ones first. Six balloons float 14 up and back, two of them with the right letter. With few letters a wrong one comes twice.
+- Never in one round: near sounds (`src/engine/nearSounds.ts`, for all games with sounds), and LJ, NJ or DŽ with L, N, J, D or Ž.
+- Timo says "Koje slovo čuješ?" and the sound. The bubble shows only the sentence. The loudspeaker says only the sound again; while Timo speaks it does nothing.
+- The balloons take taps when the question was heard, or after 3 seconds without speech. Every tapped balloon says its sound, and until that is over no other takes a tap.
+- A right one pops with the small confetti. After the second one: "Bravo!", and the next round comes by itself. The confetti plays to its end over the change of round. After the third round: the round arrow "Još jednom" and the house, also after the background.
+- A wrong one wobbles and says its own sound, then the asked one comes once more. After the 2nd wrong tap in a round the right balloons glow until the round ends.
+- Only that it was played is saved. A wrong tap makes no letter hard. With reduced motion the balloons stand still.
+
 ## Letter order
 
 | World | Letters | Example words |
@@ -188,7 +200,7 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 
 ## Confetti
 
-- Small, 2 seconds and 40 pieces: a finished letter, or a number that is written and counted.
+- Small, 2 seconds and 40 pieces: a finished letter, a number that is written and counted, or a popped balloon.
 - Big, 4 seconds and 120 pieces: a magic word, or the letter or number that completes its world or stage for the first time, or the take-off of Timo's rocket. It plays instead of the small one, never with it.
 - None after a stroke, a step or a digit that still has to be counted.
 - It is behind everything that matters, takes no taps, makes no sound and delays nothing. It plays once and ends when the child goes on.
@@ -199,12 +211,13 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, letter-games and number-games (the pages Igre), number, how-many, which-missing, machine, listen-write
+app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, letter-games and number-games (the pages Igre), number, how-many, which-missing, machine, listen-write, catch-letter
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
 src/games/      the list of the games and the page Igre
 src/machine/    Timo's machine, the game after 10
+src/catch/      the game "Ulovi slovo!"
 src/timo/       robot drawing and moods
 src/canvas/     ink, guides
 src/robot/      the robot friends: parts, drawings, workshop, the card on the map
@@ -282,7 +295,7 @@ export type Progress = {
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
-  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', and 'words' once opened
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
   robotParts?: string[];              // letters whose part is on its robot; the part of any other finished letter waits
   robotsAwake?: string[];             // names of the worlds whose robot is awake
