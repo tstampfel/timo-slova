@@ -1,4 +1,5 @@
 import type { Shape } from '../reward/pictures';
+import type { Point } from '../types';
 import type { PartName } from './parts';
 
 // From docs/design/Radionica.dc.html and RobotZiv.dc.html, around 0, 0 in the robot.
@@ -107,6 +108,23 @@ export const PART_BOXES: Record<PartName, { x: number; y: number; width: number;
     bodyWithLegs: { x: -65, y: -23, width: 130, height: 184 },
     headWithAntenna: { x: -77, y: -207, width: 154, height: 182 },
   };
+
+/** Where the rope holds each part. */
+export const HOOKS: Record<PartName, Point[]> = {
+  legs: [
+    { x: -30, y: 90 },
+    { x: 30, y: 90 },
+  ],
+  body: [{ x: 0, y: -22 }],
+  arms: [
+    { x: -62, y: 4 },
+    { x: 62, y: 4 },
+  ],
+  head: [{ x: 0, y: -144 }],
+  antenna: [{ x: 0, y: -206 }],
+  bodyWithLegs: [{ x: 0, y: -22 }],
+  headWithAntenna: [{ x: 0, y: -206 }],
+};
 
 /** The body colour of each world, by its name. */
 export const BODY_COLORS: Record<string, string> = {
