@@ -19,19 +19,23 @@ import { WordScene } from './WordScene';
 // The places of the lesson screen: see src/lesson/LessonScreen.tsx. The letters of the word are
 // where the lesson has its steps. The scene is above the bubble, so the bubble and Timo are smaller.
 
-type Props = { word: Word; onLeave: () => void };
+type Props = {
+  word: Word;
+  greeted?: boolean; // the first line has been said on the screen before
+  onLeave: () => void;
+};
 
 /** The child writes a word, letter by letter, and its scene comes alive. */
-export function WordScreen({ word, onLeave }: Props) {
+export function WordScreen({ word, greeted, onLeave }: Props) {
   const [ink, setInk] = useState<Point[][][]>();
   if (ink) return <WordDone word={word} ink={ink} onLeave={onLeave} />;
-  return <WordWriting word={word} onWritten={setInk} onLeave={onLeave} />;
+  return <WordWriting word={word} greeted={greeted} onWritten={setInk} onLeave={onLeave} />;
 }
 
 type WritingProps = Props & { onWritten: (ink: Point[][][]) => void };
 
-function WordWriting({ word, onWritten, onLeave }: WritingProps) {
-  const { state, dispatch, onShown, onListen, line, takesInk } = useWord(word, onWritten);
+function WordWriting({ word, greeted, onWritten, onLeave }: WritingProps) {
+  const { state, dispatch, onShown, onListen, line, takesInk } = useWord(word, onWritten, greeted);
   const { glyphs, written } = state;
   const { glyph, busy, shown, lines, mood } = state.scene;
   const drawing = useSharedValue(false);
@@ -69,7 +73,7 @@ function WordWriting({ word, onWritten, onLeave }: WritingProps) {
       </View>
       <View style={styles.bubble}>
         <Text style={styles.bubbleText}>
-          {voiceLines[bubbleLine(line, state.scene, state.start)]?.text}
+          {voiceLines[bubbleLine(line ?? state.start, state.scene, state.start)]?.text}
         </Text>
         <Canvas style={styles.bubbleTail}>
           <Path path="M0 0H36L16 23Z" color="#FFFFFF" />
