@@ -227,7 +227,7 @@ They open one after the other when 10 is finished. The idea: a full box of ten a
 - They are hard when one of their digits is hard, as 10 is. Their dates for review are under "What a session contains".
 - The numbers map has a second page for them, with an arrow, as soon as 10 is finished. The map opens on the page of the next number; without a new one, on the page of the number that Timo starts with. After a lesson it turns when the next number pops up. After a number played alone it stays on its page.
 - On the other page Timo and "Kreni!" still start the session, but he does not say "Dodirni ga!" and offers no game.
-- Koliko ih je?, Koji nedostaje? and Most za Timu stay at one digit, and Timo's machine at ten cogs. Stroj za zbrajanje and Miš i sir use 11 to 20 as soon as they are finished, for all their numbers. Spoji točke stays at 10 dots.
+- Koliko ih je?, Koji nedostaje? and Most za Timu stay at one digit, and Timo's machine at ten cogs. Stroj za zbrajanje, Miš i sir and Vlak do 20 use 11 to 20 as soon as they are finished, for all their numbers. Spoji točke stays at 10 dots.
 
 ### Koliko ih je?
 
@@ -285,6 +285,18 @@ They open one after the other when 10 is finished. The idea: a full box of ten a
 - A hand that rests does not reach a dot, and one that rests away from the right dot does not block the finger. While a pen is in use, touches are ignored, as on the writing card: `src/dots/DotsCanvas.tsx` uses `src/canvas/ink.ts`.
 - At the end the picture gets its colours and moves together with the lines of the child: "Pet! Bravo! To je kuća!". No confetti. With reduced motion it stands still.
 
+### Vlak do 20
+
+- The row of numbers, and writing them. Open when 1-10 are done. The rules are in `src/engine/numberTrain.ts`.
+- Six numbers in a row on the wagons, one is missing. Only finished numbers from 1 on without a gap, so the game grows up to 20 by itself. "Koji nedostaje?" stays at 0 to 9.
+- Four trains, never with the same number missing twice. In the first two the gap is the last wagon or the one before, then it may be any wagon. The last train runs backwards: 20, 19, 18.
+- The train comes from the left and Timo asks "Koji broj nedostaje? Napiši ga!". The card opens when the train stands. Without a line for 8 seconds he asks once more, once for each train. The speaker asks again as often as the child likes, but not while Timo speaks.
+- The writing is that of the sums, also for two digits: `src/count/result.ts` and `src/count/ResultGame.tsx`. The written number moves into its wagon, and drives with it.
+- Then Timo reads the train and each wagon lights up, "Četrnaest! Bravo!", and the train whistles, "Tu-tuu!", and drives on. A tap on the train while he reads or praises goes on to the whistle at once.
+- After any miss Timo reads the wagons up to the gap, or the others when the gap is in front. Then comes the help of Writing alone.
+- The next train comes by itself. After the last one there are only "Još jednom" and the house. The card is hidden then, but stays mounted.
+- Only that it was played is saved. With reduced motion a train is there, or away, at once. After the background it goes on where it was.
+
 ### Timo's machine
 
 Ten cogs start Timo's rocket. Its card is on the numbers map as soon as 10 is done, and stays. Only that it was played is saved.
@@ -310,13 +322,14 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write, catch-letter, adding, taking, bridge, hungry-robot
+app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write, catch-letter, adding, taking, number-train, bridge, hungry-robot
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
 src/games/      the list of the games and the page Igre
 src/adding/     Stroj za zbrajanje
 src/taking/     the game Miš i sir
+src/train/      the game Vlak do 20
 src/bridge/     the game Most za Timu
 src/dots/       the game "Spoji točke": its canvas and pictures
 src/hungry/     the game Gladni robot
@@ -401,7 +414,7 @@ export type Progress = {
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
   numberSeen?: Record<string, string>; // when each was finished last, as lastSeen; from the first writing of 11 to 20 on
-  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'taking', 'bridge-letters', 'bridge-numbers', 'connect-dots', 'hungry-robot', and 'words' once opened
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'taking', 'number-train', 'bridge-letters', 'bridge-numbers', 'connect-dots', 'hungry-robot', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
   robotParts?: string[];              // letters whose part is on its robot; the part of any other finished letter waits
   robotsAwake?: string[];             // names of the worlds whose robot is awake
