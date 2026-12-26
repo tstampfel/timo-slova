@@ -288,6 +288,16 @@ describe('what Timo asks', () => {
     expect(mockLog).toHaveLength(4);
   });
 
+  test('after a card without a recording he waits 2 seconds too', async () => {
+    await openGame();
+    mockVoice = 'missing';
+    await tap(free('K')[0]);
+    await wait(1900);
+    expect(mockLog.at(-1)).toBe('sound-k');
+    await wait(300);
+    expect(mockLog.at(-1)).toBe('build-next');
+  });
+
   test('a card can be tapped while he asks: it cuts the question off, never a sound', async () => {
     await openGame();
     await tap(free('K')[0]);
