@@ -3,6 +3,8 @@ import type { ComponentType } from 'react';
 
 import { letters } from '../../content/letters';
 import { words } from '../../content/words';
+import { CatchPicture } from '../catch/CatchPicture';
+import { catchLetterOpen } from '../engine/catchLetter';
 import { gameToOffer, offerDue } from '../engine/gameOffer';
 import { howManyOpen } from '../engine/howMany';
 import { listenWriteOpen } from '../engine/listenWrite';
@@ -26,6 +28,13 @@ export type Section = 'letters' | 'numbers';
 /** The games of the two pages "Igre", in the order of their cards. A new game is one entry here. */
 export const GAMES: Record<Section, Game[]> = {
   letters: [
+    {
+      id: 'catch-letter',
+      name: 'Ulovi slovo!',
+      href: '/catch-letter',
+      Picture: CatchPicture,
+      isOpen: (progress) => catchLetterOpen(progress, letters, canSay),
+    },
     {
       id: 'listen-write',
       name: 'Slušaj i napiši',
