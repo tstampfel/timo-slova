@@ -78,10 +78,11 @@ export function MapTimo({ at: { x, y }, from, width, letter, hops, waving, onPre
   );
 }
 
+/** Each sentence starts on a new line, so no word stands alone on the last one. */
 export function Bubble({ text, style }: { text: string; style: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.bubble, style]} pointerEvents="none">
-      <Text style={styles.bubbleText}>{text}</Text>
+      <Text style={styles.bubbleText}>{text.replaceAll('! ', '!\n')}</Text>
     </View>
   );
 }
