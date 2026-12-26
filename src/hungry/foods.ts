@@ -7,6 +7,7 @@ import { wordLine } from '../lesson/scene';
 // and DŽEP have a robot.
 const UNCLEAR = [
   ...['TATA', 'MAMA', 'TIMO', 'ATOM', 'MAMUT', 'JAJE', 'VOĆE', 'GOL', 'DŽIP'],
+  ...['KIT', 'SAT', 'FEN'], // riba, budilica, sušilo
   ...['EKRAN', 'NOS', 'ĐAK', 'NJUŠKA', 'LJULJAČKA', 'DŽEP'],
 ];
 
