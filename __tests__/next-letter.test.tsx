@@ -50,13 +50,12 @@ jest.mock('react-native-reanimated', () => ({
   withTiming: (to: number) => to,
 }));
 jest.mock('../src/voice', () => ({ sayAll: jest.fn(async () => {}), stop: jest.fn() }));
-// The maps do not pass an offer yet, so the tests put one in.
+// The offers of the maps are in games-page.test.tsx. Here the tests put in their own, or none.
 let mockOffer: (() => void) | undefined;
 jest.mock('../src/map/useInvitation', () => {
   const real = jest.requireActual('../src/map/useInvitation');
   return {
-    useInvitation: (invitation: object) =>
-      real.useInvitation(mockOffer ? { ...invitation, offer: mockOffer } : invitation),
+    useInvitation: (invitation: object) => real.useInvitation({ ...invitation, offer: mockOffer }),
   };
 });
 jest.mock('../src/voice/canSay', () => ({ canSay: () => true }));
@@ -475,7 +474,7 @@ describe('an offer that changes during a visit', () => {
       expect(all()).toContain('timo cheer');
       await waitLong();
       expect(made).toHaveBeenCalledTimes(1);
-      expect(said()).toHaveLength(1);
+      expect(said()).toEqual([expect.stringMatching(/^next-/), 'offer-game']);
     },
   );
 
@@ -511,7 +510,7 @@ describe('an offer that changes during a visit', () => {
     await touch();
     await waitLong();
     expect(made).toHaveBeenCalledTimes(1);
-    expect(said()).toHaveLength(1);
+    expect(said()).toEqual([expect.stringMatching(/^next-/), 'offer-game']);
   });
 });
 
@@ -588,9 +587,10 @@ describe('the numbers map', () => {
 
 test('an offer takes the place of the repeats, once', async () => {
   const offer = jest.fn();
+  mockOffer = offer;
   const visit = {};
   function Map() {
-    useInvitation({ visit, line: 'next-letter', ready: true, repeat: true, offer });
+    useInvitation({ visit, line: 'next-letter', ready: true, repeat: true });
     return null;
   }
   mockFocused = true;
@@ -604,5 +604,5 @@ test('an offer takes the place of the repeats, once', async () => {
   await act(async () => appState('active'));
   await wait(60_000);
   expect(offer).toHaveBeenCalledTimes(1);
-  expect(said()).toEqual(['next-letter']);
+  expect(said()).toEqual(['next-letter', 'offer-game']);
 });

@@ -1,8 +1,8 @@
 import { lineLength, pathToPoints } from '../strokes/path';
 import type { Point } from '../types';
 
-// Where things stand on the letters map, on the 1280 x 800 screen of docs/design/Put.dc.html. The
-// world cards start at 656, so the path is higher and flatter than in the design.
+// Where things stand on the two maps, on the 1280 x 800 screen of docs/design/Put.dc.html. The world
+// cards start at 656, so the path of the letters is higher and flatter than in the design.
 
 /** Middle points of the letters. A world with fewer letters uses the first ones. */
 export const SPOTS: Point[] = [
@@ -40,10 +40,24 @@ export const TIMO_SPOTS = SPOTS.map(({ x, y }, i) => ({
   y: y - 282, // clear of the letter, also in a pulse
 }));
 
+/** On the numbers map: Timo, and the wheels in rows of five. They stay below the button "Igre". */
+export const NUMBERS_TIMO = { x: 45, y: 264, width: 220 };
+export const NUMBERS_START_LEFT = 19; // of "Kreni!"
+export const NUMBERS = { left: 286, top: 171, gap: 35, rowGap: 12 };
+export const WHEEL_SIZE = 160;
+export const NEXT_WHEEL = 1.15; // the next number is bigger than the others
+
+/** The button "Igre" on both maps, and the card of the game that Timo offers. */
+export const GAMES_BUTTON = { left: 1040, top: 24, width: 208, height: 96 };
+export const OFFER = { width: 208, height: 154 };
+export const OFFER_PLACES = { letters: { left: 20, top: 150 }, numbers: { left: 51, top: 100 } };
+
 /** The biggest sizes in a pop and in the pulse, as a part of the normal size. */
 export const POP_PEAK = 1.25;
 export const START_PEAK = 1.1; // there is not much room around "Kreni!"
 export const PULSE_PEAK = 1.07;
+export const OFFER_PEAK = 1.02; // on the numbers map it is close to Timo and the house
+export const GAMES_PEAK = 1.1; // the button bounces with the offer
 
 /** The stars beside the next letter or number: middle point, from its middle, and reach. */
 export type Star = { x: number; y: number; reach: number };

@@ -14,7 +14,7 @@ type LetterPathProps = {
   map: LettersMap;
   shown: World;
   begun: ReturnType<typeof useShow>;
-  line: string; // what Timo says about the yellow letter, a voice line ID
+  line?: string; // in Timo's bubble, a voice line ID; without one there is no bubble
   waving: boolean;
   onStart: () => void; // the session
   onPick: (letter: string) => void; // a finished letter alone
@@ -99,7 +99,7 @@ export function LetterPath(props: LetterPathProps) {
           onPress={onStart}
         />
       )}
-      {invites && (
+      {invites && line && (
         <Bubble
           text={voiceLines[line].text}
           style={{

@@ -4,11 +4,11 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { useJustOpened } from './useJustOpened';
 
-type Props = { to?: '/' | '/letters'; label?: string };
+type Props = { to?: '/' | '/letters' | '/numbers' | '/letter-games'; label?: string };
 
 /**
- * The house in the top left corner of a map that leads back to the start screen, or of the album
- * that leads back to its map. Every screen above has its own house in the same place, so a late
+ * The house in the top left corner of a map that leads back to the start screen, or of a page
+ * above a map that leads one step back. Every screen above has its own house in the same place, so a late
  * second tap on that one lands here.
  */
 export function HomeButton({ to = '/', label = 'Natrag na početak' }: Props) {

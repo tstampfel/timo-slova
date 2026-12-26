@@ -2,12 +2,9 @@ import { Group, Path } from '@shopify/react-native-skia';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { StillCanvas } from '../ui/StillCanvas';
-import { starsOfNumber } from './layout';
+import { NEXT_WHEEL, starsOfNumber, WHEEL_SIZE } from './layout';
 import { Bounce, Pop } from './Moves';
 import type { NumberStatus } from './numbersMap';
-
-const WHEEL_SIZE = 160;
-const NEXT_SIZE = 1.15; // the next number is bigger than the others
 
 /** Twelve teeth around 0, 0. */
 const WHEEL =
@@ -46,7 +43,7 @@ export function NumberWheel(props: Props) {
     </View>
   );
   const picture = popped ? (
-    <Pop fresh={fresh} size={NEXT_SIZE} stars={starsOfNumber(value)}>
+    <Pop fresh={fresh} size={NEXT_WHEEL} stars={starsOfNumber(value)}>
       {drawing}
     </Pop>
   ) : (

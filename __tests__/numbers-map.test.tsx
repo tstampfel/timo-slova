@@ -30,6 +30,12 @@ jest.mock('../src/map/MachineCard', () => ({
     return <Pressable accessibilityLabel="Timov stroj" onPress={onOpen} />;
   },
 }));
+jest.mock('../src/map/MapGames', () => ({
+  MapGames: ({ section, onOpen }: { section: string; onOpen: (href: string) => void }) => {
+    const { Pressable } = jest.requireActual('react-native');
+    return <Pressable accessibilityLabel="Igre" onPress={() => onOpen(`/${section}`)} />;
+  },
+}));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: ({ children }: { children: React.ReactNode }) => children },
@@ -43,6 +49,7 @@ jest.mock('react-native-reanimated', () => ({
   withTiming: jest.fn(),
 }));
 jest.mock('../src/voice', () => ({ sayAll: jest.fn(async () => {}), stop: jest.fn() }));
+jest.mock('../src/voice/recordings', () => ({ recordings: new Map() }));
 jest.mock('../src/timo/BobbingTimo', () => ({ BobbingTimo: () => null }));
 jest.mock('@shopify/react-native-skia', () => ({
   Canvas: () => null,

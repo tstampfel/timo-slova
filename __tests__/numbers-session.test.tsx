@@ -35,6 +35,8 @@ jest.mock('../src/count/NumberCard', () => ({ NumberCard: () => null }));
 jest.mock('../src/confetti/Confetti', () => ({
   Confetti: ({ size }: { size: string }) => `confetti ${size}`,
 }));
+jest.mock('../src/voice/recordings', () => ({ recordings: new Map() }));
+jest.mock('../src/word/WordScene', () => ({ WordScene: () => null }));
 jest.mock('../src/timo/Timo', () => ({ Timo: () => null }));
 jest.mock('../src/reward/RewardDrawings', () => ({}));
 jest.mock('../src/voice', () => ({
