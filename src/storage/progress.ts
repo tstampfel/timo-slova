@@ -36,13 +36,14 @@ function parseProgress(text: string): Progress | undefined {
     // Progress saved before there were words has no list of them.
     const full = isRecord(data) ? { words: [], ...data } : data;
     if (!isProgress(full)) return undefined;
-    const { lastOffer, lastDots, addingRight, ...rest } = full;
+    const { lastOffer, lastDots, addingRight, takingRight, ...rest } = full;
     return {
       ...rest,
+      // A broken one of these counts as none and costs nothing else.
       ...(lastOffer !== undefined && { lastOffer: goodOffers(lastOffer) }),
-      // A broken one counts as none.
       ...(typeof lastDots === 'string' && { lastDots }),
-      ...(isCount(addingRight) && { addingRight }), // a broken one starts again and costs nothing else
+      ...(isCount(addingRight) && { addingRight }),
+      ...(isCount(takingRight) && { takingRight }),
     };
   } catch {
     return undefined;

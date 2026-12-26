@@ -418,6 +418,9 @@ export const voiceLines: Record<string, VoiceLine> = {
   'sum-how-many': { text: 'Koliko je to?' },
   'sum-next-digit': { text: 'Još jedna brojka!' },
 
+  // The game "Miš i sir". What the mouse takes is added below.
+  'cheese-tap': { text: 'Dodirni sir i broji sa mnom!' },
+
   // The game "Ulovi slovo!". The sound of the letter follows; it is only heard, never shown.
   'catch-letter': { text: 'Koje slovo čuješ?' },
 
@@ -463,6 +466,8 @@ export const voiceLines: Record<string, VoiceLine> = {
 /** The ID of a sum. The word keeps 1 + 11 and 11 + 1 apart: Android drops every '-' from the names. */
 export const sumLine = (first: number, second: number) => `sum-${first}-plus-${second}`;
 
+const capital = (word: string) => word[0].toUpperCase() + word.slice(1);
+
 /**
  * The start and the answer for every sum of the game "Stroj za zbrajanje", with full sentences as
  * above. `words` are the words of the numbers from 0 on. The same words fit both sentences: "jedan" is
@@ -472,7 +477,7 @@ export function sumLines(words: string[]): Record<string, VoiceLine> {
   const lines: Record<string, VoiceLine> = {};
   for (let first = 1; first < words.length; first++) {
     for (let second = 1; first + second < words.length; second++) {
-      const start = words[first][0].toUpperCase() + words[first].slice(1);
+      const start = capital(words[first]);
       lines[`${sumLine(first, second)}-ask`] = {
         text: `${first} i još ${second}. Dodirni brojeve!`,
         spoken: `${start} i još ${words[second]}. Dodirni brojeve!`,
@@ -485,9 +490,33 @@ export function sumLines(words: string[]): Record<string, VoiceLine> {
   return lines;
 }
 
-// From the numbers that have a word, so new numbers bring their sums.
+/** "Sir" after a number from 1 to 20, also as what the mouse has eaten: 1 sir, 2 sira, 5 sireva. */
+const CHEESE: Record<number, string> = { 1: 'sir', 2: 'sira', 3: 'sira', 4: 'sira' };
+const cheese = (count: number) => CHEESE[count] ?? 'sireva';
+
+export const eatenLine = (eaten: number) => `mouse-ate-${eaten}`;
+export const takingLine = (all: number, eaten: number) => `taking-${all}-minus-${eaten}`;
+
+/** The question and the answer for everything the mouse can take in "Miš i sir", as `sumLines`. */
+export function takingLines(words: string[]): Record<string, VoiceLine> {
+  const lines: Record<string, VoiceLine> = {};
+  for (let all = 1; all < words.length; all++) {
+    lines[eatenLine(all)] = {
+      text: `Miš je pojeo ${all} ${cheese(all)}. Koliko ih je ostalo?`,
+      spoken: `Miš je pojeo ${words[all]} ${cheese(all)}. Koliko ih je ostalo?`,
+    };
+    for (let eaten = 1; eaten <= all; eaten++) {
+      lines[takingLine(all, eaten)] = {
+        text: `${capital(words[all])} minus ${words[eaten]} je ${words[all - eaten]}!`,
+      };
+    }
+  }
+  return lines;
+}
+
+// From the numbers that have a word, so new numbers bring their sums and what the mouse takes.
 const numberWords: string[] = [];
 while (voiceLines[`number-${numberWords.length}`]) {
   numberWords.push(voiceLines[`number-${numberWords.length}`].text);
 }
-Object.assign(voiceLines, sumLines(numberWords));
+Object.assign(voiceLines, sumLines(numberWords), takingLines(numberWords));

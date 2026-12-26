@@ -201,10 +201,11 @@ describe('the page', () => {
     expect((await loadProgress()).games).toEqual(['words']);
   });
 
-  test('all five number games fit on one page, in their order, each new one with its star', async () => {
-    const names = [HOW_MANY, WHICH_MISSING, 'Stroj za zbrajanje', 'Most za Timu', 'Spoji točke'];
+  test('all six number games fit on one page, in their order, each new one with its star', async () => {
+    const names = [HOW_MANY, WHICH_MISSING, 'Stroj za zbrajanje', 'Most za Timu'];
+    names.push('Spoji točke', 'Miš i sir');
     expect(GAMES.numbers.map(({ name }) => name)).toEqual(names);
-    await open('/numbers', { numbers: TO_ZERO });
+    await open('/numbers', { numbers: TO_ZERO, addingRight: 6 });
     await press('Igre');
     const isCard = ({ props }: TestInstance) => names.includes(props.accessibilityLabel);
     const cards = root.container.queryAll(isCard);
@@ -224,14 +225,14 @@ describe('the page', () => {
     expect(inRow).toBe(3);
     const rows = Math.ceil(cards.length / inRow);
     expect(page.left + page.width - star.right).toBeLessThanOrEqual(1280);
-    expect(page.top + rows * height + (rows - 1) * page.rowGap).toBeLessThanOrEqual(800);
+    expect(page.top + rows * height + (rows - 1) * page.rowGap).toBeLessThanOrEqual(732);
     expect(page.top + star.top).toBeGreaterThanOrEqual(26 + 66); // below the title
   });
 
   test.each(GAMES.numbers.map(({ id }) => id))(
     'only %s is new when the others were played',
     async (id) => {
-      await open('/numbers', { numbers: TO_ZERO, games: allBut(id) });
+      await open('/numbers', { numbers: TO_ZERO, addingRight: 6, games: allBut(id) });
       await press('Igre');
       const { name } = GAMES.numbers.find((game) => game.id === id)!;
       expect(find(NEW)).toHaveLength(1);

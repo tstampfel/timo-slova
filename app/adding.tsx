@@ -14,7 +14,7 @@ export default function AddingRoute() {
 
   return (
     <AddingScreen
-      sums={sums}
+      tasks={sums}
       onRight={finishSum}
       onDone={finishAdding}
       onAgain={again}

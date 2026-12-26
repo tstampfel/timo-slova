@@ -15,7 +15,9 @@ import { gameToOffer, offerDue } from '../engine/gameOffer';
 import { howManyOpen } from '../engine/howMany';
 import { listenWriteOpen } from '../engine/listenWrite';
 import { isDone, LETTER_ORDER, madeWords } from '../engine/session';
+import { takingOpen } from '../engine/taking';
 import { whichMissingOpen } from '../engine/whichMissing';
+import { MouseAndCheese } from '../taking/picture';
 import type { Progress } from '../types';
 import { canSay } from '../voice/canSay';
 import { CogsToCount, Loudspeaker, RowWithGap, Whale } from './pictures';
@@ -99,6 +101,13 @@ export const GAMES: Record<Section, Game[]> = {
       href: '/connect-dots',
       Picture: HouseOfDots,
       isOpen: connectDotsOpen,
+    },
+    {
+      id: 'taking',
+      name: 'Miš i sir',
+      href: '/taking',
+      Picture: MouseAndCheese,
+      isOpen: takingOpen,
     },
   ],
 };
