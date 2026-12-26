@@ -56,12 +56,13 @@ function wrongLetters(letter: Glyph, all: Glyph[], random: () => number): Glyph[
   return shown.slice(1);
 }
 
-function areApart(a: string, b: string): boolean {
+/** Whether two letters must not be on the screen together. */
+export function areApart(a: string, b: string): boolean {
   const partOf = (one: string, two: string) => PARTS.includes(one) && TWO_SIGNS.includes(two);
   return soundNear(a, b) || partOf(a, b) || partOf(b, a);
 }
 
-function shuffled<Item>(items: Item[], random: () => number): Item[] {
+export function shuffled<Item>(items: Item[], random: () => number): Item[] {
   const left = [...items];
   return items.map(() => left.splice(Math.floor(random() * left.length), 1)[0]);
 }
