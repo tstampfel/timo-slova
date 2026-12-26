@@ -136,6 +136,66 @@ test('after the last round there is the round arrow, and it starts a new game', 
   expect(labelled('Još jednom')).toHaveLength(0);
 });
 
+const bubble = () => {
+  const text = root.container.queryAll(({ props }) => props.textBreakStrategy === 'balanced')[0];
+  return String(text.children[0]).replace(/\s/g, ' ');
+};
+const QUESTION = 'Dodirni gdje ima VIŠE!';
+const numbersShown = () => root.container.queryAll(({ type }) => type === 'Pop').length;
+
+test('after a miss the bubble shows what Timo says, also after the background', async () => {
+  await wait(1200);
+  expect(bubble()).toBe(QUESTION);
+  await press(SIDE.right);
+  await wait(6700);
+  expect(heard().at(-1)).toBe('help-shape');
+  expect(bubble()).toBe('Skoro! Probaj još jednom.');
+  await act(async () => toState('background'));
+  await act(async () => toState('active'));
+  await wait(200);
+  expect(heard()).toEqual(['who-more']);
+  expect(bubble()).toBe(QUESTION);
+
+  await wait(1200);
+  await press(SIDE.right);
+  await wait(6700);
+  expect(bubble()).toBe('Skoro! Probaj još jednom.');
+  await wait(1000);
+  expect(heard().slice(-2)).toEqual(['help-shape', 'who-more']);
+  expect(bubble()).toBe(QUESTION); // while he says it
+});
+
+test.each([SIDE.left, SIDE.right, 'Dosta brojanja'])(
+  'after a right answer a tap on "%s" ends the counting, and only in this round',
+  async (name) => {
+    await wait(1200);
+    await press(SIDE.left);
+    await wait(1500);
+    expect(numbersShown()).toBe(0);
+    await press(name);
+    expect(numbersShown()).toBe(2);
+    if (name !== 'Dosta brojanja') await press(name); // a double tap
+    expect(heard()).toEqual(['who-more', 'number-1', 'number-2', 'bravo']);
+    await wait(2300);
+    await press(SIDE.right); // the answer of the next round
+    await wait(7000);
+    const all = [1, 1, 2, 3, 4, 5].map((number) => `number-${number}`);
+    expect(heard().slice(0, 7)).toEqual(['who-more', ...all]);
+  },
+);
+
+test('after a wrong answer nothing ends the counting', async () => {
+  await wait(1200);
+  await press(SIDE.right);
+  await wait(1500);
+  expect(labelled('Dosta brojanja')[0].props.accessible).toBe(false);
+  await press(SIDE.left);
+  await press(SIDE.right);
+  await wait(5000);
+  const all = [1, 2, 3, 4, 1].map((number) => `number-${number}`);
+  expect(heard()).toEqual(['who-more', ...all, 'help-shape']);
+});
+
 test('in the background he is quiet, and then he counts on from the same ball', async () => {
   await wait(1200);
   await press(SIDE.left);

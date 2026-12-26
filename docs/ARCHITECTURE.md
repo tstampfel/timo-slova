@@ -333,9 +333,9 @@ They open one after the other when 10 is finished. The idea: a full box of ten a
 - "Dodirni gdje ima VIŠE!" Every third round asks "Dodirni gdje ima MANJE!".
 - The third button, "= Isto", is there only in the last two rounds, equal or not, so it does not give the answer away. Then Timo adds "Ako ih je isto, dodirni ISTO!", and the button pops once when he says its name.
 - The groups take taps when the question was heard, or after 3 seconds without speech. The speaker asks again, but not while Timo speaks. Without a tap for 8 seconds he asks once more, once in a round.
-- After a tap, right or wrong, Timo counts both groups aloud, first the left one. The balls glow one by one, and the number of each group comes below it with its last ball. More taps do nothing until then.
+- After a tap, right or wrong, Timo counts both groups aloud, first the left one. The balls glow one by one, and the number of each group comes below it with its last ball. More taps do nothing until then, but after a right answer a tap on a group or on Timo ends the counting: both numbers are there at once, and "Bravo!" follows. That works from the second ball on, so a double tap on the answer does not end it, and only in this round.
 - Right: "Bravo!", and the robot that was found raises an arm. The next round comes by itself. After the last one: "Još jednom" and the house.
-- Wrong: "Skoro! Probaj još jednom." and the question. The numbers stay, so a right tap after a miss is praised without counting again. After the 2nd miss the answer glows, also "Isto".
+- Wrong: "Skoro! Probaj još jednom." and the question, and the bubble shows what he says. The numbers stay, so a right tap after a miss is praised without counting again. After the 2nd miss the answer glows, also "Isto".
 - Only that it was played is saved. With reduced motion nothing shakes or pops, and the arm is up at once. After the background Timo asks again, or counts on from the ball he was at.
 
 ### Timo's machine

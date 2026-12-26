@@ -164,6 +164,28 @@ test('a double tap is one tap, also when it is wrong', () => {
   );
 });
 
+test('after a right answer a tap on a group or on Timo ends the counting', () => {
+  const counting = play(asked(), tap('left'), { type: 'counted' });
+  const whole = count(play(asked(), tap('left')));
+  for (const event of [tap('left'), tap('right'), { type: 'shorten' } as const]) {
+    expect(play(counting, event)).toEqual(whole); // the same as after all the balls
+    expect(play(counting, event, event)).toEqual(whole);
+  }
+  expect(play(counting, tap('same'))).toBe(counting);
+  const next = play(whole, said, said, tap('right'), tap('right'));
+  expect(next).toMatchObject({ at: 1, phase: 'count', lit: 1 }); // counted from the start again
+});
+
+test('the second tap of a double tap on the answer does not end the counting', () => {
+  const first = play(asked(), tap('left'));
+  expect(play(first, tap('left'), { type: 'shorten' })).toBe(first);
+});
+
+test('after a wrong answer the counting is not shortened', () => {
+  const counting = play(asked(), tap('right'), { type: 'counted' }, { type: 'counted' });
+  expect(play(counting, tap('left'), tap('right'), { type: 'shorten' })).toBe(counting);
+});
+
 test('the speaker asks again, but not while Timo speaks', () => {
   const again = play(asked(), { type: 'repeat' });
   expect(again).toMatchObject({ say: ['who-more'], open: true });

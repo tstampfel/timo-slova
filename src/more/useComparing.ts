@@ -1,7 +1,6 @@
 import { useEffect, useReducer, useState } from 'react';
 
 import {
-  ABOUT_SAME,
   endsGroup,
   mayRemind,
   type MoreRound,
@@ -25,7 +24,7 @@ export function useComparing(newGame: () => MoreRound[]) {
   const [game, dispatch] = useReducer(nextMore, newGame, (first) => startMore(first()));
   const { say, lit } = game;
   const away = useAway();
-  const [explains, setExplains] = useState<string[]>(); // the `say` whose line about "Isto" has begun
+  const [line, setLine] = useState<{ say: string[]; id: string }>(); // the last one that has begun
 
   useEffect(() => {
     if (away) dispatch({ type: 'left' }); // what is said then waits until the child is back
@@ -33,12 +32,11 @@ export function useComparing(newGame: () => MoreRound[]) {
 
   useEffect(() => {
     if (away || say.length === 0) return;
-    const said = sayAll(say, (id) => id === ABOUT_SAME && setExplains(say));
+    const said = sayAll(say, (id) => setLine({ say, id }));
     const cancel = afterSpeech(said, () => dispatch({ type: 'said' }));
     return () => {
       cancel();
       stop();
-      setExplains(undefined);
     };
   }, [say, away]);
 
@@ -68,5 +66,5 @@ export function useComparing(newGame: () => MoreRound[]) {
     return () => clearTimeout(quiet);
   }, [waits]);
 
-  return { game, dispatch, explains };
+  return { game, dispatch, saying: line?.say === say ? line.id : undefined };
 }

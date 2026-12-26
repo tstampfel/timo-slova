@@ -3,10 +3,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { voiceLines } from '../../content/voice-lines';
 import {
+  ABOUT_SAME,
   type Answer,
   answerOf,
   countedIn,
   isMoreWon,
+  mayShorten,
   type MoreGame,
   moreQuestion,
   type MoreRound,
@@ -39,8 +41,8 @@ const LABELS = { left: 'Lijeva skupina', right: 'Desna skupina' };
 
 /** The game "Tko ima više?": see docs/ARCHITECTURE.md. */
 export function WhoHasMoreScreen({ newGame, onDone, onHome }: Props) {
-  const { game, dispatch, explains } = useComparing(newGame);
-  const { rounds, at, phase, open, misses, picked } = game;
+  const { game, dispatch, saying } = useComparing(newGame);
+  const { rounds, at, phase, open, misses, picked, say } = game;
   const round = rounds[at];
   const won = isMoreWon(game);
   useEffect(() => {
@@ -63,12 +65,19 @@ export function WhoHasMoreScreen({ newGame, onDone, onHome }: Props) {
         Tko ima više?
       </Text>
       <View style={styles.bubble}>
-        <BubbleText style={styles.bubbleText} text={bubbleText(game)} />
+        <BubbleText style={styles.bubbleText} text={bubbleText(game, saying)} />
       </View>
-      <View style={styles.timo} pointerEvents="none">
+      <Pressable
+        disabled={!mayShorten(game)}
+        accessible={mayShorten(game)}
+        accessibilityRole="button"
+        accessibilityLabel="Dosta brojanja"
+        onPress={() => dispatch({ type: 'shorten' })}
+        style={styles.timo}
+      >
         {/* Not a number on his chest: it could look like the answer. */}
         <Timo mood={moodOf(game)} letter="?" />
-      </View>
+      </Pressable>
       {phase === 'ask' && open && (
         <Pressable
           accessibilityRole="button"
@@ -123,7 +132,7 @@ export function WhoHasMoreScreen({ newGame, onDone, onHome }: Props) {
             label="Isto"
             place={SAME}
             style={styles.same}
-            named={explains}
+            named={saying === ABOUT_SAME ? say : undefined}
             {...choice('same')}
           >
             <Text style={styles.sameText}>= Isto</Text>
@@ -143,10 +152,11 @@ export function WhoHasMoreScreen({ newGame, onDone, onHome }: Props) {
   );
 }
 
-function bubbleText(game: MoreGame): string {
-  const { phase, open, misses } = game;
+/** `saying` is the line that Timo says or has said last. */
+function bubbleText(game: MoreGame, saying?: string): string {
+  const { phase, say } = game;
   if (phase === 'praise' || phase === 'end') return voiceLines.bravo.text;
-  if (phase === 'ask' && !open && misses > 0) return voiceLines['help-shape'].text;
+  if ((saying ?? say[0]) === 'help-shape') return voiceLines['help-shape'].text;
   return moreQuestion(game)
     .map((id) => voiceLines[id].text)
     .join(' ');

@@ -63,6 +63,7 @@ export type MoreEvent =
   | { type: 'said' } // Timo has said everything, or there is no voice
   | { type: 'tap'; answer: Answer }
   | { type: 'counted' } // he has said the number of the last lit ball
+  | { type: 'shorten' } // a tap on Timo: see mayShorten
   | { type: 'repeat' } // the child wants to hear the question again
   | { type: 'remind' } // the child has not tapped for a while
   | { type: 'left' } // the app went to the background
@@ -100,7 +101,11 @@ export function nextMore(game: MoreGame, event: MoreEvent): MoreGame {
       if (phase === 'praise') return afterPraise(game);
       return phase === 'ask' ? { ...game, open: true, quiet: true } : game;
     case 'tap':
+      // While he counts, a tap on a group is like one on Timo.
+      if (phase === 'count' && event.answer !== 'same') return shorten(game);
       return phase === 'ask' && game.open ? afterTap(game, event.answer) : game;
+    case 'shorten':
+      return shorten(game);
     case 'counted':
       return phase === 'count' ? afterBall(game) : game;
     case 'repeat':
@@ -133,6 +138,16 @@ function afterBall(game: MoreGame): MoreGame {
   if (isAnswer(game, game.picked)) return praise(game);
   return { ...game, phase: 'ask', open: false, say: ['help-shape', ...moreQuestion(game)] };
 }
+
+/**
+ * The child has found the answer and need not wait for all the balls. After a wrong tap the counting
+ * is the help. Not at the first ball, so the second tap of a double tap does not end the counting.
+ */
+export const mayShorten = (game: MoreGame) =>
+  game.phase === 'count' && game.lit > 1 && isAnswer(game, game.picked);
+
+const shorten = (game: MoreGame) =>
+  mayShorten(game) ? praise({ ...game, lit: allBalls(game) }) : game;
 
 function afterPraise(game: MoreGame): MoreGame {
   const { rounds, at } = game;
