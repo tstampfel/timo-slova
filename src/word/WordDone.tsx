@@ -7,6 +7,7 @@ import { Confetti } from '../confetti/Confetti';
 import { Hills } from '../lesson/LessonScreen';
 import { Timo } from '../timo/Timo';
 import type { Point, Word } from '../types';
+import { AgainButton } from '../ui/AgainButton';
 import { HOUSE, Icon } from '../ui/Icon';
 import { NextButton } from '../ui/NextButton';
 import { useLeaving } from '../ui/useLeaving';
@@ -37,10 +38,20 @@ type Props = {
   ink: Point[][][]; // every letter as the child wrote it
   onLeave: () => void;
   onNext?: () => void; // "Dalje"; without it onLeave
+  // In "Složi riječ": the scene has its colour from the start, and the bubble never shows the word.
+  inGame?: boolean;
+  onNewGame?: () => void; // after the last word of a game: the round arrow instead of "Dalje"
 };
 
 /** The written word is sounded out, and then its scene comes alive. */
-export function WordDone({ word, ink, onLeave, onNext = onLeave }: Props) {
+export function WordDone({
+  word,
+  ink,
+  onLeave,
+  onNext = onLeave,
+  inGame = false,
+  onNewGame,
+}: Props) {
   const glyphs = useMemo(
     () => word.glyphs.map((id) => letters.find((letter) => letter.id === id)!),
     [word],
@@ -57,10 +68,10 @@ export function WordDone({ word, ink, onLeave, onNext = onLeave }: Props) {
     <View style={styles.screen}>
       <Hills />
       {alive && <Confetti size="big" around={MIDDLE} stars={STARS} hidden={leaving} />}
-      {whole && (
+      {(inGame ? alive : whole) && (
         <View style={styles.bubble}>
           <Text style={styles.bubbleText}>
-            {voiceLines[word.sound].text}
+            {!inGame && voiceLines[word.sound].text}
             {alive && ` ${voiceLines.bravo.text}`}
           </Text>
         </View>
@@ -70,7 +81,7 @@ export function WordDone({ word, ink, onLeave, onNext = onLeave }: Props) {
       </View>
       <View style={styles.main}>
         <View style={styles.scene}>
-          <WordScene word={word.id} finished={alive} />
+          <WordScene word={word.id} finished={alive || inGame} still={!alive} />
         </View>
         <Pressable
           accessibilityRole="button"
@@ -99,7 +110,12 @@ export function WordDone({ word, ink, onLeave, onNext = onLeave }: Props) {
       >
         <Icon paths={[HOUSE]} size={38} color="#12304A" />
       </Pressable>
-      {over && <NextButton onPress={go(onNext)} style={styles.next} />}
+      {over && !onNewGame && <NextButton onPress={go(onNext)} style={styles.next} />}
+      {over && onNewGame && (
+        <View style={styles.again}>
+          <AgainButton onPress={go(onNewGame)} />
+        </View>
+      )}
     </View>
   );
 }
@@ -141,4 +157,5 @@ const styles = StyleSheet.create({
   // Room for a card that pops, up to the scene and down to the navigation bar.
   word: { flexDirection: 'row', justifyContent: 'center', gap: GAP, marginTop: 30 },
   next: { position: 'absolute', right: 32, top: 24 },
+  again: { position: 'absolute', right: 32, top: 16 }, // above the scene
 });

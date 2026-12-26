@@ -197,3 +197,32 @@ test('a tap on the word sounds it out again, and the confetti does not come back
   await wait(5000);
   expect(mockOpened).not.toHaveBeenCalled();
 });
+
+describe('in the game "Složi riječ"', () => {
+  const onNewGame = jest.fn();
+  async function showGame(sounding: Sounding, last = false) {
+    mockSounding = sounding;
+    const again = last ? onNewGame : undefined;
+    await act(async () =>
+      root.render(<WordDone word={words[0]} ink={[]} onLeave={onLeave} inGame onNewGame={again} />),
+    );
+  }
+
+  test('the bubble never shows the word, only "Bravo!"', async () => {
+    await showGame(wholeWord);
+    expect(text(root.container)).not.toContain('Tata');
+    expect(text(root.container)).not.toContain('Bravo!');
+    await showGame(over);
+    expect(text(root.container)).not.toContain('Tata');
+    expect(text(root.container)).toContain('Bravo!');
+  });
+
+  test('after the last word the round arrow is there instead of "Dalje"', async () => {
+    await showGame(alive, true);
+    await showGame(over, true);
+    expect(text(root.container)).not.toContain('Dalje');
+    await press('Još jednom');
+    expect(onNewGame).toHaveBeenCalledTimes(1);
+    expect(onLeave).not.toHaveBeenCalled();
+  });
+});

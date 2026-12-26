@@ -56,7 +56,8 @@ function wrongLetters(letter: Glyph, all: Glyph[], random: () => number): Glyph[
   return shown.slice(1);
 }
 
-function areApart(a: string, b: string): boolean {
+/** Whether two letters must not be on the screen together. */
+export function areApart(a: string, b: string): boolean {
   const partOf = (one: string, two: string) => PARTS.includes(one) && TWO_SIGNS.includes(two);
   return soundNear(a, b) || partOf(a, b) || partOf(b, a);
 }

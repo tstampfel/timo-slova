@@ -173,6 +173,19 @@ The child builds one robot friend in each world. Every finished letter of the wo
 - After the background the question is asked again. A picture that was already given is not eaten again: the next round or the end is there.
 - Only that it was played is saved. With reduced motion nothing shakes, flies or hops.
 
+### Složi riječ
+
+- Which letters a word has, and in what order. Open with 2 finished magic words of 3 to 5 cards. A word counts only if all its letters are finished and there is a wrong letter for it. The private word never counts: it has no picture of its own that tells which word it is. LJ, NJ and DŽ are one card.
+- Two words in a game: first a shortest one, then a longer one, if there is one. "Još jednom" leaves out the words of the game before, as long as there are enough others, so the shortest of the others comes first then, and it may have more than 3 cards. Nothing of this is saved. See `buildRounds` in `src/engine/buildWord.ts`.
+- The scene is in colour and still. Below it are the empty places, and below them the letters, mixed, with one wrong one: a finished letter that is not in the word, has no near sound to one in it, and does not look like a part of LJ, NJ or DŽ, or the other way round (the rules of "Ulovi slovo!").
+- "Složi riječ! Dodirni prvo slovo!" The cards take taps when that was heard, or after 3 seconds without speech. The word is not said before the end, and the bubble never shows it.
+- A right card says its sound and flies into its place. Either card of a letter that is in the word twice is right. Until its sound is over, and for at least the 0.5 s of the flight, no other card takes a tap. A letter without a recording is silent.
+- Timo asks "Koje slovo ide dalje?" only when the child has not tapped for 2 seconds after the sound. A tap cuts the question off, but the question never cuts off a sound. Without a tap for 8 seconds he asks once more at each place, also at the first one.
+- A wrong card shakes and says its sound: "Skoro! Probaj još jednom." After the 2nd miss at a place the right card glows, or both of them, until one is there.
+- When the last card has said its sound, the word is sounded out as in "A magic word", on the same screen (`WordDone` with `inGame`), but the bubble says only "Bravo!". Then "Dalje", and after the second word "Još jednom" in its place.
+- After the background the question of now is asked again. A word that was finished is sounded out.
+- Only that it was played is saved. A wrong card makes no letter hard, and the word does not count as made again. With reduced motion nothing shakes or flies.
+
 ### Most za Timu
 
 - One screen for both sections, `/bridge/letters` and `/bridge/numbers`, each with its own ID for the star and the offer. Open when 5 letters, or 5 numbers without the 10, are finished. 10 is left out: it needs two digits on the card.
@@ -336,7 +349,7 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write, catch-letter, adding, taking, number-train, bus, bridge, hungry-robot
+app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write, catch-letter, adding, taking, number-train, bus, bridge, hungry-robot, build-word
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
@@ -348,6 +361,7 @@ src/bus/        the game Autobus
 src/bridge/     the game Most za Timu
 src/dots/       the game "Spoji točke": its canvas and pictures
 src/hungry/     the game Gladni robot
+src/build/      the game Složi riječ
 src/machine/    Timo's machine, the game after 10
 src/catch/      the game "Ulovi slovo!"
 src/timo/       robot drawing and moods
@@ -429,7 +443,7 @@ export type Progress = {
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
   numberSeen?: Record<string, string>; // when each was finished last, as lastSeen; from the first writing of 11 to 20 on
-  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'taking', 'number-train', 'bus', 'bridge-letters', 'bridge-numbers', 'connect-dots', 'hungry-robot', and 'words' once opened
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'taking', 'number-train', 'bus', 'bridge-letters', 'bridge-numbers', 'connect-dots', 'hungry-robot', 'build-word', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
   robotParts?: string[];              // letters whose part is on its robot; the part of any other finished letter waits
   robotsAwake?: string[];             // names of the worlds whose robot is awake

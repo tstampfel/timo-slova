@@ -354,7 +354,18 @@ test('"Gladni robot" has a card from the 5th letter on, also without recordings'
   await open('/letters', { glyphs: finished('ITAMO') });
   await press('Igre');
   expect(find('Gladni robot')).toHaveLength(1);
-  expect(GAMES.letters.at(-1)!.name).toBe('Gladni robot'); // the last card
+});
+
+test('"Složi riječ" is the last card, from the 2nd finished word on', async () => {
+  const BUILD = 'Složi riječ';
+  await open('/letters', { glyphs: finished('ITAMO'), words: ['TATA'] });
+  await press('Igre');
+  expect(find(BUILD)).toHaveLength(0);
+  await act(async () => root.unmount());
+  await open('/letters', { glyphs: finished('ITAMO'), words: ['TATA', 'MAMA'] });
+  await press('Igre');
+  expect(find(BUILD)).toHaveLength(1);
+  expect(GAMES.letters.at(-1)!.name).toBe(BUILD);
 });
 
 describe('the offer', () => {

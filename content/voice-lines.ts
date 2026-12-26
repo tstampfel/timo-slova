@@ -513,6 +513,11 @@ export const voiceLines: Record<string, VoiceLine> = {
   hungry: { text: 'Gladan sam! Što počinje na' },
   'hungry-yum': { text: 'Njam, njam! Bravo!' },
 
+  // The game "Složi riječ": at the first place, and at every other one when the child waits. They
+  // never tell the word.
+  'build-word': { text: 'Složi riječ! Dodirni prvo slovo!' },
+  'build-next': { text: 'Koje slovo ide dalje?' },
+
   // The workshop: the part of the robot that hangs on the rope
   'part-legs': { text: 'Dodirni noge!' },
   'part-body': { text: 'Dodirni tijelo!' },
