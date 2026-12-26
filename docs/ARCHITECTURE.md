@@ -67,6 +67,16 @@ Numbers follow the same rules, separately from letters and without a word. A num
 - A word left halfway starts again.
 - One private word can come from `content/private-word.json`, which git ignores. It comes after ATOM in the word list and has a general scene. Its ID is always `private`, also in the saved progress, so a changed word counts as made if the old one was. `metro.config.js` checks the file before every build; no message shows the word.
 
+### A robot wakes up
+
+- Each world has one robot friend with a name: `content/robots.ts`. A name has only letters of its own and earlier worlds.
+- `/robot/<world>` is for a robot with all its parts. The face lights up ("Robot je živ!"), it waves, dances for 3 seconds with the big confetti, and says "Bok, ja sam MIMI! Napiši mi ime!". Then the child writes the name on the screen of the magic words.
+- The robot is awake when it has danced: its world goes to `Progress.robotsAwake`. Leaving before that shows the waking again the next time. The name may stay unwritten.
+- For a robot that is awake the same address only opens the writing of the name.
+- A name is not a magic word: writing it saves nothing, it is not in the album and never behind the star.
+- The robots that are awake stand on the start screen on both sides of Timo. A tap: it hops and says its name.
+- With reduced motion the robot stands still, but its face lights up.
+
 ### Moje riječi
 
 - The album of the finished words, `/words`. Its button is in the top right corner of the letters map as soon as one word is finished; the card of "Slušaj i napiši" is then to the left of it.
@@ -145,7 +155,7 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Confetti
 
 - Small, 2 seconds and 40 pieces: a finished letter, or a number that is written and counted.
-- Big, 4 seconds and 120 pieces: a magic word, or the letter or number that completes its world or stage for the first time, or the take-off of Timo's rocket. It plays instead of the small one, never with it.
+- Big, 4 seconds and 120 pieces: a magic word, or the letter or number that completes its world or stage for the first time, the take-off of Timo's rocket, or the dance of a robot that wakes up. It plays instead of the small one, never with it.
 - None after a stroke, a step or a digit that still has to be counted.
 - It is behind everything that matters, takes no taps, makes no sound and delays nothing. It plays once and ends when the child goes on.
 - With reduced motion: a few still stars around the picture for 2 seconds.
@@ -155,7 +165,7 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, words (the album), number, how-many, which-missing, machine, listen-write
+app/            screens: start, letters map, numbers map, lesson, word, words (the album), number, how-many, which-missing, machine, listen-write, robot
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
@@ -164,6 +174,7 @@ src/timo/       robot drawing and moods
 src/canvas/     ink, guides
 src/reward/     the picture a finished letter turns into
 src/confetti/   the confetti, one component for all screens
+src/wake/       a robot wakes up, and the robots on the start screen
 src/word/       magic words: writing, sounding out, scenes
 src/voice/      line lookup and playback
 src/storage/    saved progress
