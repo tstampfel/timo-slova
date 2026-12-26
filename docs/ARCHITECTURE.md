@@ -85,13 +85,40 @@ Numbers follow the same rules, separately from letters and without a word. A num
 - A word left halfway starts again.
 - One private word can come from `content/private-word.json`, which git ignores. It comes after ATOM in the word list and has a general scene. Its ID is always `private`, also in the saved progress, so a changed word counts as made if the old one was. `metro.config.js` checks the file before every build; no message shows the word.
 
+### The workshop
+
+The child builds one robot friend in each world. Every finished letter of the world brings the next part.
+
+| Letters in the world | Parts, in this order |
+| --- | --- |
+| 5 | legs, body, arms, head, antenna |
+| 4 | legs, body, arms, head with antenna |
+| 3 | body with legs, arms, head with antenna |
+
+- After the reward of a new letter the workshop opens, and then the session goes on: the robot if it got its last part, the review letter, then the map. A repeated letter brings no part and opens no workshop.
+- The part hangs on a rope and its place on the robot is dashed. Timo names it, "Dodirni glavu!". A tap, and it flies there. The next waiting part comes down at once. After the last one Timo says "Bravo!", then Dalje comes.
+- `Progress.robotParts` has the letters whose part is on. It is saved with the tap, so leaving at any moment loses nothing: a finished letter that is not in the list has its part waiting. Progress from before the robots has no list, so all its parts wait.
+- The card on the letters map shows the robot of the shown world and how many parts it has. While something waits in the workshop it pulses, and the card of that world has a yellow dot: a part, or a complete robot that still sleeps. A tap opens the workshop with all waiting parts of the world, or the waking of the sleeping robot. Without either the child only looks: "Tvoj robot", and Timo says nothing.
+- `RobotFriend` in `src/robot/` draws the robot of a world with any of its parts. The rules are in `src/robot/parts.ts`.
+
+### A robot wakes up
+
+- Each world has one robot friend with a name: `content/robots.ts`. A name has only letters of its own and earlier worlds.
+- After the last part, Dalje in the workshop leads to `/robot/<world>`, if the robot is not awake yet. An address of a robot without all its parts leads to the map. The face lights up ("Robot je živ!"), it waves, dances for 3 seconds with the big confetti, and says "Bok, ja sam MIMI! Napiši mi ime!". Then the child writes the name on the screen of the magic words.
+- The robot is awake when it has danced: its world goes to `Progress.robotsAwake`. If the child leaves before that, a tap on the card of the map shows the waking again from its beginning. The name may stay unwritten. It is not offered again by itself, and one left in the middle starts again from its first letter.
+- When no part waits, a tap on a complete robot in the workshop opens the same address: one that sleeps wakes up, and one that is awake only gets its name written again. Its face is lit there and on the card of the map.
+- The ways out: after a new letter Dalje goes on with the session, so the review letter follows, and the house ends the session as in a lesson. After the last part in a workshop opened from the map both lead to the map, and after a tap on the robot both lead back to the workshop.
+- A name is not a magic word: writing it saves nothing, it is not in the album and never behind the star.
+- The robots that are awake stand on the start screen on both sides of Timo. A tap: it hops and says its name.
+- With reduced motion the robot stands still, but its face lights up.
+
 ### The page Igre
 
 - Each map has one button, "Igre", in the top right corner as soon as one of its games is open. It opens a page with one card for each open game, `/letter-games` or `/number-games`. A game that is not open has no card. Timo's machine stays on the numbers map.
 - All games are in one list, `src/games/games.ts`: a new game is one entry there, with its name, picture, route and the rule when it opens.
 - A game that was not played to the end yet has a star, and its card pops in. "Moje riječi" is an album: its star goes away once it was opened.
 - 6 cards on a page, with the arrows of "Moje riječi".
-- After the last round of a game there is "Dalje" and the round arrow "Još jednom", which starts a new game. "Dalje" and the house lead to the page, and the house there to the map.
+- After the last round of a game there is "Dalje" and the round arrow "Još jednom", which starts a new game (in "Most za Timu" only the arrow). "Dalje" and the house lead to the page, and the house there to the map.
 - "Idemo se igrati!": after 8 seconds on the map without a tap Timo offers one game, once in a visit, and the button bounces. Then he says nothing more in that visit. His speech bubble goes away, and the card of the offer pops in once and stays until the child taps it or leaves the map. It opens the game itself. While another world is shown he makes no offer. It is due when a game is open and at least 2 more letters (or numbers) are finished than at the last offer, saved in `Progress.lastOffer`. It counts as made when it is spoken.
 - He offers the first game that was not played yet; when all were played, they take turns. The same game never comes twice in a row while another one is open. The album is never offered.
 
@@ -113,6 +140,31 @@ Numbers follow the same rules, separately from letters and without a word. A num
 - The child writes on an empty card, without the dot and arrow. The place, the size and the direction are free: see Writing alone. Right: the sentence of the letter, "O kao OKO!", and Dalje.
 - The help after a miss is that of Writing alone.
 - No confetti and no reward screen. Only that it was played is saved, as in the number games: see Numbers. They share the screen, `src/count/GameScreen.tsx`.
+
+### Ulovi slovo!
+
+- Hearing a sound and finding its letter. Its card is the first one on the page "Igre" of the letters, and the house leads back there.
+- It opens with 4 finished letters, if Timo can say at least three of them. A letter he cannot say is on no balloon.
+- Three rounds with three different letters, hard ones first. Six balloons float 14 up and back, two of them with the right letter. With few letters a wrong one comes twice.
+- Never in one round: near sounds (`src/engine/nearSounds.ts`, for all games with sounds), and LJ, NJ or DŽ with L, N, J, D or Ž.
+- Timo says "Koje slovo čuješ?" and the sound. The bubble shows only the sentence. The loudspeaker says only the sound again; while Timo speaks it does nothing.
+- The balloons take taps when the question was heard, or after 3 seconds without speech. Every tapped balloon says its sound, and until that is over no other takes a tap.
+- A right one pops with the small confetti. After the second one: "Bravo!", and the next round comes by itself. The confetti plays to its end over the change of round. After the third round: the round arrow "Još jednom" and the house, also after the background.
+- A wrong one wobbles and says its own sound, then the asked one comes once more. After the 2nd wrong tap in a round the right balloons glow until the round ends.
+- Only that it was played is saved. A wrong tap makes no letter hard. With reduced motion the balloons stand still.
+
+### Most za Timu
+
+- One screen for both sections, `/bridge/letters` and `/bridge/numbers`, each with its own ID for the star and the offer. Open when 5 letters, or 5 numbers without the 10, are finished. 10 is left out: it needs two digits on the card.
+- The list: all finished ones, hard ones first, then the ones seen longest ago. A visit starts with the first five. "Još jednom" goes on with the next five, and the list goes round: at its end the five are filled up from the front, and the next game goes on after those. Never the same one twice in a game. Nothing of this is saved, so a new visit starts from the front.
+- The five are asked in a mixed order. One that is not hard comes first, if there is one. "Još jednom" never starts with the one that ended the game before; then another one that is not hard comes first, else any other. See `nextBridge` in `src/engine/bridge.ts`.
+- Timo stands on one side of a river, a robot friend on the other: the finished robot of the current world, with the numbers that of the first world.
+- Timo says "Napiši slovo, dobit ćeš dasku!" (or "broj") and the sound. The letter is big on the card until he has asked, and at least 2 s, but never in the bubble. So a consonant without a recording can be asked too.
+- The child may write while the letter is there: it goes away at the first touch, and that line counts. A resting hand is not a touch.
+- The speaker says the sound again and shows the letter for 2 s, as often as the child likes. It is no miss. Lines already written stay, and the letter is light behind them. It does nothing while Timo speaks or the child draws.
+- The writing and the help are those of Writing alone. Each letter, also one drawn together, flies from the card as a plank into the bridge. After "Bravo!" the next one comes by itself, without "Dalje".
+- After the fifth plank the card is hidden, but stays mounted. Timo walks over; each plank lights up and sounds when he is on it, in the order of writing. A missing sound is a pause of 0.6 s. Then the high-five, "Bravo!" and only "Još jednom"; the house leads to the page "Igre".
+- After the background he goes on from the plank he was on. With reduced motion he is at each place at once. See `src/bridge/useCrossing.ts`.
 
 ## Letter order
 
@@ -158,6 +210,19 @@ Each number is written with the same four steps, then counted: write 3, Timo say
 - After any miss Timo reads the row up to the gap and stops. Then comes the help of Writing alone.
 - The rest is as in "Koliko ih je?": the time for each number and what is saved. Neither game has confetti.
 
+### Stroj za zbrajanje
+
+- Open when 1-5 are done. Four sums in a game, never the same one twice; 2 + 3 and 3 + 2 never come in one game, but both orders come over time. No 0, and the numbers and the result are always finished ones. The rules are in `src/engine/adding.ts`.
+- "3 i još 2. Dodirni brojeve!" When a funnel is not tapped yet and nothing happens for 8 seconds, Timo says "Dodirni brojeve!" once more, at most once for each sum. The 8 seconds begin when he has finished talking or counting, and again after a tap. A tap anywhere on a funnel or its cogs drops its cogs one by one, and Timo counts. The other funnel counts on. Either may be first, and a tap while cogs fall is remembered. Until the last cog is counted the writing card is closed. Only then he asks "Koliko je to?".
+- The bubble does not show the numbers that Timo counts, so it never shows the result.
+- The child writes the result: see Writing alone. A result with two digits is written digit by digit on the same card, and the first one moves to the left, as in the lesson of 10. Right: "Tri plus dva je pet!", the machine rattles and gives out that many cogs.
+- After any miss the cogs show in a row and Timo counts them. Then comes the help of Writing alone.
+- The steps: results up to 5, up to 10, up to 20. 6 right sums of a step open the next one, over all games together. Above 10 the first 6 are all 10 + something. A step never closes again, and without the finished numbers for it the game goes on with the easier sums.
+- In the first step all four sums count. Later a game begins with an easier one from the step before, and the other three are new. If there are fewer than three new ones, because few numbers are finished, sums from the step before fill up. Only the new ones count for the next step.
+- A sum is right with at most one miss on each line. From the second miss on, the dot shows the answer: then the sum is done, but does not count.
+- Saved are that it was played and `Progress.addingRight`, the right sums: 6 for each step that is over. A broken one starts again from 0.
+- The sentences for all sums are made in `content/voice-lines.ts` from the words of the numbers, so new numbers bring their own.
+
 ### Spoji točke
 
 - Open when 1-5 are done. The child draws from dot to dot, and a picture appears. There are no misses.
@@ -183,8 +248,8 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 
 ## Confetti
 
-- Small, 2 seconds and 40 pieces: a finished letter, or a number that is written and counted.
-- Big, 4 seconds and 120 pieces: a magic word, or the letter or number that completes its world or stage for the first time, or the take-off of Timo's rocket. It plays instead of the small one, never with it.
+- Small, 2 seconds and 40 pieces: a finished letter, a number that is written and counted, or a popped balloon.
+- Big, 4 seconds and 120 pieces: a magic word, or the letter or number that completes its world or stage for the first time, the take-off of Timo's rocket, or the dance of a robot that wakes up. It plays instead of the small one, never with it.
 - None after a stroke, a step or a digit that still has to be counted.
 - It is behind everything that matters, takes no taps, makes no sound and delays nothing. It plays once and ends when the child goes on.
 - With reduced motion: a few still stars around the picture for 2 seconds.
@@ -194,17 +259,22 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, words (the album), letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write
+app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write, catch-letter, adding, bridge
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
 src/games/      the list of the games and the page Igre
+src/adding/     Stroj za zbrajanje
+src/bridge/     the game Most za Timu
 src/dots/       the game "Spoji točke": its canvas and pictures
 src/machine/    Timo's machine, the game after 10
+src/catch/      the game "Ulovi slovo!"
 src/timo/       robot drawing and moods
 src/canvas/     ink, guides
+src/robot/      the robot friends: parts, drawings, workshop, the card on the map
 src/reward/     the picture a finished letter turns into
 src/confetti/   the confetti, one component for all screens
+src/wake/       a robot wakes up, and the robots on the start screen
 src/word/       magic words: writing, sounding out, scenes
 src/voice/      line lookup and playback
 src/storage/    saved progress
@@ -277,8 +347,11 @@ export type Progress = {
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
-  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'connect-dots', 'machine', 'listen-write', and 'words' once opened
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'bridge-letters', 'bridge-numbers', 'connect-dots', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
+  robotParts?: string[];              // letters whose part is on its robot; the part of any other finished letter waits
+  robotsAwake?: string[];             // names of the worlds whose robot is awake
+  addingRight?: number;               // right sums that counted for the steps of 'adding'
   lastDots?: string;                  // the picture finished last in "Spoji točke"
   hand: 'left' | 'right';
 };
@@ -306,7 +379,7 @@ Without the dot, in Sam, the magic words and the games, the result should look l
 **Place and size**
 
 - The first line is moved and scaled back to the model, box to box, and then checked by the rules above. It is moved by the middle of the box. The size is the longer side of the drawn box / the longer side of the model box, and must be 0.6 to 1.4.
-- It may be anywhere, if the whole letter is on the card there: the line as the child drew it, and the model for the strokes that are still missing. The letter may stick out by up to 10 units on each side. The limits come from the real card of the screen (`cardBox`): it goes from -42 to 142 in a lesson and a word, from -66 to 166 below one row of cogs or numbers, and from -88 to 188 below two rows of cogs.
+- It may be anywhere, if the whole letter is on the card there: the line as the child drew it, and the model for the strokes that are still missing. The letter may stick out by up to 10 units on each side. The limits come from the real card of the screen (`cardBox`): it goes from -42 to 142 in a lesson, a word and "Most za Timu", from -66 to 166 below one row of cogs or numbers, from -88 to 188 below two rows of cogs, and from -75 to 175 on the adding machine.
 - A good line where the letter does not fit is not a miss: the line goes away, Timo says "Skoro! Probaj još jednom.", and nothing is counted. From the second one in a row on it counts as a miss, so the dot comes in the end. A good line or another miss ends the row.
 - The 0 of a 10 stands to the right of the finished 1. Its ink may touch the ink of the 1; only its centre line must not reach the centre line of the 1. If it does, it is like a letter that does not fit on the card.
 - A box that is too thin is a miss: at the size of the model, its shorter side is less than half of the model's and more than the tolerance too small. So an L needs about half of its foot.

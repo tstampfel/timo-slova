@@ -36,12 +36,13 @@ function parseProgress(text: string): Progress | undefined {
     // Progress saved before there were words has no list of them.
     const full = isRecord(data) ? { words: [], ...data } : data;
     if (!isProgress(full)) return undefined;
-    const { lastOffer, lastDots, ...rest } = full;
+    const { lastOffer, lastDots, addingRight, ...rest } = full;
     return {
       ...rest,
       ...(lastOffer !== undefined && { lastOffer: goodOffers(lastOffer) }),
       // A broken one counts as none.
       ...(typeof lastDots === 'string' && { lastDots }),
+      ...(isCount(addingRight) && { addingRight }), // a broken one starts again and costs nothing else
     };
   } catch {
     return undefined;
@@ -57,6 +58,8 @@ function isProgress(data: unknown): data is Progress {
     isListOf('string', data.words) &&
     isListOf('number', data.numbers) &&
     (data.games === undefined || isListOf('string', data.games)) &&
+    (data.robotParts === undefined || isListOf('string', data.robotParts)) &&
+    (data.robotsAwake === undefined || isListOf('string', data.robotsAwake)) &&
     (data.hand === 'left' || data.hand === 'right')
   );
 }
@@ -83,6 +86,10 @@ function goodOffers(data: unknown): Progress['lastOffer'] {
 
 function isOffer(data: unknown): data is Offer {
   return isRecord(data) && typeof data.at === 'number' && typeof data.game === 'string';
+}
+
+function isCount(data: unknown): data is number {
+  return typeof data === 'number' && Number.isInteger(data) && data >= 0;
 }
 
 function isRecord(data: unknown): data is Record<string, unknown> {

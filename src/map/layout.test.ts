@@ -13,6 +13,10 @@ import {
   PULSE_PEAK,
   ROAD,
   ROAD_PARTS,
+  ROAD_WIDTH,
+  ROBOT_CARD,
+  ROBOT_COUNT,
+  ROBOT_PEAK,
   SPOTS,
   STARS,
   START,
@@ -21,15 +25,21 @@ import {
   TIMO_SPOTS,
   TIMO_WIDTH,
   WHEEL_SIZE,
+  WORD_STAR,
   YELLOW_SIZE,
 } from './layout';
 
 const WORLD_CARDS = 656;
 const COUNT_BOTTOM = 134;
-const ROBOT_CARD = 1040; // its left side; it is the small card of the robot, beside the path
 const TIMO_HEIGHT = (TIMO_WIDTH * 300) / 240;
 const BOB = 8;
 const CLAWS = 12; // they reach past his box
+
+/** The robot card and its count in their pulse. Both grow together. */
+const ROBOT = boxOf(
+  { ...ROBOT_CARD, height: ROBOT_CARD.height + ROBOT_COUNT.gap + ROBOT_COUNT.height },
+  ROBOT_PEAK,
+);
 
 const start = START.top + START.height / 2;
 const startTop = start - (START.height / 2) * START_PEAK;
@@ -45,14 +55,14 @@ test.each(SPOTS)('the letter at $x, $y touches nothing at the top of its pop', (
   const radius = (YELLOW_SIZE / 2) * POP_PEAK;
   expect(y + radius).toBeLessThan(startTop);
   const right = Math.max(radius, ...STARS.map((star) => (star.x + star.reach) * POP_PEAK));
-  expect(x + right).toBeLessThan(ROBOT_CARD);
+  expect(x + right).toBeLessThan(ROBOT.left);
 });
 
 test.each([0, 1, 2, 3, 4])('Timo at letter %i is between the count and the pulsing letter', (i) => {
   const { x, y } = TIMO_SPOTS[i];
   expect(y - BOB).toBeGreaterThanOrEqual(COUNT_BOTTOM);
   expect(y + TIMO_HEIGHT).toBeLessThan(SPOTS[i].y - (YELLOW_SIZE / 2) * PULSE_PEAK);
-  expect(x + TIMO_WIDTH + CLAWS).toBeLessThan(ROBOT_CARD);
+  expect(x + TIMO_WIDTH + CLAWS).toBeLessThan(ROBOT.left);
 });
 
 test('the road goes through every letter, in order', () => {
@@ -61,6 +71,31 @@ test('the road goes through every letter, in order', () => {
   expect(ROAD_PARTS).toEqual([...ROAD_PARTS].sort((a, b) => a - b));
   expect(ROAD_PARTS[0]).toBeGreaterThan(0);
   expect(ROAD_PARTS[4]).toBeLessThan(1);
+});
+
+test('the yellow filling ends right at each letter, as Skia measures the road', async () => {
+  const init = jest.requireActual('canvaskit-wasm/bin/full/canvaskit');
+  const canvasKit = await init({});
+  const path = canvasKit.Path.MakeFromSVGString(ROAD);
+  const measure = new canvasKit.ContourMeasureIter(path, false, 1).next();
+  SPOTS.forEach((spot, i) => {
+    const [x, y] = measure.getPosTan(ROAD_PARTS[i] * measure.length());
+    expect(Math.hypot(x - spot.x, y - spot.y)).toBeLessThan(1);
+  });
+});
+
+test('the road ends under the star, and stays clear of the robot card and its count', () => {
+  const points = pathToPoints(ROAD);
+  const end = points[points.length - 1];
+  expect(end).toEqual({
+    x: WORD_STAR.left + WORD_STAR.width / 2,
+    y: WORD_STAR.top + WORD_STAR.height / 2,
+  });
+  for (const { x, y } of points) {
+    const beside = Math.max(ROBOT.left - x, 0);
+    const below = Math.max(y - ROBOT.bottom, 0);
+    expect(Math.hypot(beside, below)).toBeGreaterThan(ROAD_WIDTH / 2);
+  }
 });
 
 /** The middle of a wheel: rows of five, in the middle of the space right of Timo. */
@@ -111,11 +146,17 @@ const touch = (a: Box, b: Box) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 const HOUSE = boxOf({ left: 32, top: 24, width: 72, height: 72 });
 
-function expectApart(section: 'letters' | 'numbers', startLeft: number, timo: Box, yellow: Box[]) {
+function expectApart(
+  section: 'letters' | 'numbers',
+  startLeft: number,
+  timo: Box,
+  yellow: Box[],
+  others: Record<string, Box> = {},
+) {
   const offer = boxOf({ ...OFFER_PLACES[section], ...OFFER }, OFFER_PEAK);
   const games = boxOf(GAMES_BUTTON, GAMES_PEAK);
   const kreni = boxOf({ ...START, left: startLeft }, PULSE_PEAK);
-  const parts = { offer, games, kreni, timo, house: HOUSE };
+  const parts = { offer, games, kreni, timo, house: HOUSE, ...others };
   for (const [name, part] of Object.entries(parts)) {
     for (const [otherName, other] of Object.entries(parts)) {
       if (name < otherName) expect([name, otherName, touch(part, other)]).toContain(false);
@@ -130,7 +171,11 @@ function expectApart(section: 'letters' | 'numbers', startLeft: number, timo: Bo
 test.each([0, 1, 2, 3, 4])('with an offer nothing touches at letter %i', (i) => {
   const { x, y } = SPOTS[i];
   const yellow = yellowBoxes(x, y, YELLOW_SIZE / 2, PULSE_PEAK);
-  expectApart('letters', x - START.width / 2, timoBox(TIMO_SPOTS[i], TIMO_WIDTH), yellow);
+  expectApart('letters', x - START.width / 2, timoBox(TIMO_SPOTS[i], TIMO_WIDTH), yellow, {
+    robot: ROBOT,
+    star: boxOf(WORD_STAR),
+    worlds: { left: 32, top: WORLD_CARDS, right: 1248, bottom: 732 },
+  });
 });
 
 test.each([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])('with an offer nothing touches at number %i', (n) => {

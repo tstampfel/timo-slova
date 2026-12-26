@@ -50,6 +50,7 @@ jest.mock('react-native-worklets', () => ({ scheduleOnRN: jest.fn() }));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: ({ children }: { children: React.ReactNode }) => children },
+  cancelAnimation: jest.fn(),
   Easing: { in: jest.fn(), out: jest.fn(), inOut: jest.fn(), quad: jest.fn() },
   useAnimatedReaction: jest.fn(),
   useAnimatedStyle: jest.fn(),
@@ -181,13 +182,15 @@ test('the game is open only after 5 letters, and brings the button', async () =>
   expect(find('Igre')).toHaveLength(1);
 });
 
-test('there is no button while fewer than three finished letters can be said', async () => {
+test('it has no card while fewer than three finished letters can be said', async () => {
   await openMap(['I', 'T', 'M', 'S', 'L', 'A']);
-  expect(find('Igre')).toHaveLength(0);
+  await press('Igre');
+  expect(find(CARD)).toHaveLength(0);
   await act(async () => root.unmount());
   mockRecordings.set('sound-m', [1]);
   await openMap(['I', 'T', 'M', 'S', 'L', 'A']);
-  expect(find('Igre')).toHaveLength(1);
+  await press('Igre');
+  expect(find(CARD)).toHaveLength(1);
 });
 
 test('three rounds with three different letters, then the page, and only the game is saved', async () => {

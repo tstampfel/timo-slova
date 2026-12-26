@@ -291,6 +291,44 @@ export const voiceLines: Record<string, VoiceLine> = {
   'magic-dzip': { text: 'Džip!' },
   ...(privateGlyphs && privateLines(privateGlyphs.join(''))),
 
+  // The robot friends: when one wakes up, before the child writes its name, and the name
+  'robot-alive': { text: 'Robot je živ!' },
+  'name-mimi-start': {
+    text: 'Bok, ja sam MIMI! Napiši mi ime!',
+    spoken: 'Bok, ja sam Mimi! Napiši mi ime!',
+  },
+  'name-mimi': { text: 'Mimi!' },
+  'name-lulu-start': {
+    text: 'Bok, ja sam LULU! Napiši mi ime!',
+    spoken: 'Bok, ja sam Lulu! Napiši mi ime!',
+  },
+  'name-lulu': { text: 'Lulu!' },
+  'name-kiko-start': {
+    text: 'Bok, ja sam KIKO! Napiši mi ime!',
+    spoken: 'Bok, ja sam Kiko! Napiši mi ime!',
+  },
+  'name-kiko': { text: 'Kiko!' },
+  'name-robi-start': {
+    text: 'Bok, ja sam ROBI! Napiši mi ime!',
+    spoken: 'Bok, ja sam Robi! Napiši mi ime!',
+  },
+  'name-robi': { text: 'Robi!' },
+  'name-zigi-start': {
+    text: 'Bok, ja sam ZIGI! Napiši mi ime!',
+    spoken: 'Bok, ja sam Zigi! Napiši mi ime!',
+  },
+  'name-zigi': { text: 'Zigi!' },
+  'name-zuco-start': {
+    text: 'Bok, ja sam ŽUĆO! Napiši mi ime!',
+    spoken: 'Bok, ja sam Žućo! Napiši mi ime!',
+  },
+  'name-zuco': { text: 'Žućo!' },
+  'name-njonjo-start': {
+    text: 'Bok, ja sam NJONJO! Napiši mi ime!',
+    spoken: 'Bok, ja sam Njonjo! Napiši mi ime!',
+  },
+  'name-njonjo': { text: 'Njonjo!' },
+
   // Numbers
   'number-0': { text: 'nula' },
   'number-1': { text: 'jedan' },
@@ -375,6 +413,25 @@ export const voiceLines: Record<string, VoiceLine> = {
   // The game "Slušaj i napiši!". The sound of the letter follows.
   'listen-write': { text: 'Slušaj i napiši!' },
 
+  // The game "Stroj za zbrajanje". Its sums are added below.
+  'sum-tap': { text: 'Dodirni brojeve!' },
+  'sum-how-many': { text: 'Koliko je to?' },
+  'sum-next-digit': { text: 'Još jedna brojka!' },
+
+  // The game "Ulovi slovo!". The sound of the letter follows; it is only heard, never shown.
+  'catch-letter': { text: 'Koje slovo čuješ?' },
+
+  // The workshop: the part of the robot that hangs on the rope
+  'part-legs': { text: 'Dodirni noge!' },
+  'part-body': { text: 'Dodirni tijelo!' },
+  'part-arms': { text: 'Dodirni ruke!' },
+  'part-head': { text: 'Dodirni glavu!' },
+  'part-antenna': { text: 'Dodirni antenu!' },
+
+  // The game "Most za Timu". The sound of the letter or the number follows.
+  'bridge-letter': { text: 'Napiši slovo, dobit ćeš dasku!' },
+  'bridge-number': { text: 'Napiši broj, dobit ćeš dasku!' },
+
   // The game "Spoji točke". At each dot Timo says its number, and at the end what the picture is.
   'connect-dots': {
     text: 'Spoji točke! Kreni od broja 1!',
@@ -402,3 +459,35 @@ export const voiceLines: Record<string, VoiceLine> = {
   'machine-fly': { text: 'Polijećemo!' },
   'machine-landed': { text: 'Juhu! Bravo!' },
 };
+
+/** The ID of a sum. The word keeps 1 + 11 and 11 + 1 apart: Android drops every '-' from the names. */
+export const sumLine = (first: number, second: number) => `sum-${first}-plus-${second}`;
+
+/**
+ * The start and the answer for every sum of the game "Stroj za zbrajanje", with full sentences as
+ * above. `words` are the words of the numbers from 0 on. The same words fit both sentences: "jedan" is
+ * right for one cog and for the number 1.
+ */
+export function sumLines(words: string[]): Record<string, VoiceLine> {
+  const lines: Record<string, VoiceLine> = {};
+  for (let first = 1; first < words.length; first++) {
+    for (let second = 1; first + second < words.length; second++) {
+      const start = words[first][0].toUpperCase() + words[first].slice(1);
+      lines[`${sumLine(first, second)}-ask`] = {
+        text: `${first} i još ${second}. Dodirni brojeve!`,
+        spoken: `${start} i još ${words[second]}. Dodirni brojeve!`,
+      };
+      lines[sumLine(first, second)] = {
+        text: `${start} plus ${words[second]} je ${words[first + second]}!`,
+      };
+    }
+  }
+  return lines;
+}
+
+// From the numbers that have a word, so new numbers bring their sums.
+const numberWords: string[] = [];
+while (voiceLines[`number-${numberWords.length}`]) {
+  numberWords.push(voiceLines[`number-${numberWords.length}`].text);
+}
+Object.assign(voiceLines, sumLines(numberWords));

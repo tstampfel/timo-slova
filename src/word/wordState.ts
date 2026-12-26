@@ -11,10 +11,11 @@ export type WordState = {
   scene: Scene; // the letter on the card
 };
 
-export function startWord(word: Word, letters: Glyph[]): WordState {
+/** With `greeted` the start line has been said already. */
+export function startWord(word: Word, letters: Glyph[], greeted = false): WordState {
   const glyphs = word.glyphs.map((id) => letters.find((letter) => letter.id === id)!);
   const start = `${word.sound}-start`;
-  return { start, glyphs, written: [], scene: startLetter(glyphs[0], [start]) };
+  return { start, glyphs, written: [], scene: startLetter(glyphs[0], greeted ? [] : [start]) };
 }
 
 export function allWritten({ glyphs, written }: WordState): boolean {

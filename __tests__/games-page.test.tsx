@@ -1,9 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ExpoRoot, Stack } from 'expo-router';
 import { act, type ComponentProps } from 'react';
-import { AppState, type AppStateStatus } from 'react-native';
+import { AppState, type AppStateStatus, StyleSheet } from 'react-native';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
+import CatchLetterRoute from '../app/catch-letter';
 import HowManyRoute from '../app/how-many';
 import LetterGamesRoute from '../app/letter-games';
 import LettersScreen from '../app/letters';
@@ -11,6 +12,7 @@ import NumberGamesRoute from '../app/number-games';
 import NumbersScreen from '../app/numbers';
 import WhichMissingRoute from '../app/which-missing';
 import WordsScreen from '../app/words';
+import type { CatchLetterScreen } from '../src/catch/CatchLetterScreen';
 import type { HowManyScreen } from '../src/count/HowManyScreen';
 import { GAMES } from '../src/games/games';
 import type * as CurrentProgress from '../src/storage/currentProgress';
@@ -20,7 +22,8 @@ import { LETTER_ORDER } from '../src/engine/session';
 import { sayAll, stop } from '../src/voice';
 
 // The real maps, pages, router and storage. Only the games, the drawings and the voice are
-// replaced. The games are played in number-games.test.tsx and listen-write.test.tsx.
+// replaced. The games are played in number-games.test.tsx, listen-write.test.tsx
+// and catch-letter.test.tsx.
 let mockGame: ComponentProps<typeof HowManyScreen> | undefined;
 const mockOpened = jest.fn();
 jest.mock('../src/count/HowManyScreen', () => ({
@@ -33,11 +36,23 @@ jest.mock('../src/count/HowManyScreen', () => ({
 jest.mock('../src/count/WhichMissingScreen', () => ({
   WhichMissingScreen: () => 'game:which-missing',
 }));
+let mockCatch: ComponentProps<typeof CatchLetterScreen>;
+jest.mock('../src/catch/CatchLetterScreen', () => ({
+  CatchLetterScreen: (props: typeof mockCatch) => {
+    mockCatch = props;
+    return 'game:catch-letter';
+  },
+}));
 jest.mock('../src/word/WordScene', () => ({ WordScene: () => null }));
 jest.mock('../src/timo/BobbingTimo', () => ({ BobbingTimo: () => null }));
 jest.mock('../src/map/MachineCard', () => ({ MachineCard: () => 'machine' }));
 jest.mock('../src/voice', () => ({ sayAll: jest.fn(async () => {}), stop: jest.fn() }));
-jest.mock('../src/voice/recordings', () => ({ recordings: new Map() }));
+const mockRecordings = new Map<string, number[]>();
+jest.mock('../src/voice/recordings', () => ({
+  get recordings() {
+    return mockRecordings;
+  },
+}));
 jest.mock('@shopify/react-native-skia', () => ({
   Canvas: () => null,
   Circle: () => null,
@@ -48,6 +63,7 @@ jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: ({ children }: { children?: React.ReactNode }) => children },
   Easing: { in: jest.fn(), out: jest.fn(), inOut: jest.fn(), quad: jest.fn() },
+  cancelAnimation: jest.fn(),
   useAnimatedStyle: jest.fn(),
   useReducedMotion: () => false,
   useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),
@@ -75,6 +91,7 @@ const routes: Record<string, { default: () => React.ReactNode }> = {
   './number-games.tsx': { default: NumberGamesRoute },
   './how-many.tsx': { default: HowManyRoute },
   './which-missing.tsx': { default: WhichMissingRoute },
+  './catch-letter.tsx': { default: CatchLetterRoute },
   './words.tsx': { default: WordsScreen },
 };
 const context = Object.assign((id: string) => routes[id], {
@@ -120,12 +137,15 @@ const finished = (letters: string) =>
 const FIVE = [1, 2, 3, 4, 5];
 const TO_ZERO = [...FIVE, 6, 7, 8, 9, 0];
 const LAST = { at: 5, game: 'how-many' };
-/** Every number game but this one was played. */
-const playedBut = (left: string) => GAMES.numbers.map(({ id }) => id).filter((id) => id !== left);
 const NEW = 'Nova igra';
 const OFFER = 'Idemo se igrati!';
 const HOW_MANY = 'Koliko ih je?';
 const WHICH_MISSING = 'Koji nedostaje?';
+const CATCH = 'Ulovi slovo!';
+const LISTEN = 'Slušaj i napiši';
+/** The number games that were played: all but these. */
+const allBut = (...ids: string[]) =>
+  GAMES.numbers.map(({ id }) => id).filter((id) => !ids.includes(id));
 const offers = () =>
   jest.mocked(sayAll).mock.calls.filter(([[line]]) => line === 'offer-game').length;
 
@@ -133,6 +153,7 @@ beforeEach(async () => {
   jest.useFakeTimers();
   jest.clearAllMocks();
   mockGame = undefined;
+  mockRecordings.clear();
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await AsyncStorage.clear();
   mockAppState = [];
@@ -148,7 +169,7 @@ afterEach(async () => {
 
 describe('the page', () => {
   test('a game that was not played yet has a star, until it was played once', async () => {
-    await open('/numbers', { numbers: TO_ZERO, games: playedBut('how-many') });
+    await open('/numbers', { numbers: TO_ZERO, games: allBut('how-many') });
     await press('Igre');
     expect(find(HOW_MANY)).toHaveLength(1);
     expect(find(WHICH_MISSING)).toHaveLength(1);
@@ -180,22 +201,60 @@ describe('the page', () => {
     expect((await loadProgress()).games).toEqual(['words']);
   });
 
+  test('all five number games fit on one page, in their order, each new one with its star', async () => {
+    const names = [HOW_MANY, WHICH_MISSING, 'Stroj za zbrajanje', 'Most za Timu', 'Spoji točke'];
+    expect(GAMES.numbers.map(({ name }) => name)).toEqual(names);
+    await open('/numbers', { numbers: TO_ZERO });
+    await press('Igre');
+    const isCard = ({ props }: TestInstance) => names.includes(props.accessibilityLabel);
+    const cards = root.container.queryAll(isCard);
+    expect(cards.map(({ props }) => props.accessibilityLabel)).toEqual(names);
+    for (const card of cards) {
+      const stars = card.queryAll(({ props }) => props.accessibilityLabel === NEW);
+      expect(stars).toHaveLength(1);
+    }
+    expect(find('Sljedeća stranica')).toHaveLength(0);
+
+    // Where the cards and their stars are, by the styles they really have.
+    const styleOf = (node: TestInstance) => StyleSheet.flatten(node.props.style);
+    const page = styleOf(root.container.queryAll((n) => styleOf(n)?.flexWrap === 'wrap')[0]);
+    const { width, height } = styleOf(cards[0]);
+    const star = styleOf(find(NEW)[0]);
+    const inRow = Math.floor((page.width + page.columnGap) / (width + page.columnGap));
+    expect(inRow).toBe(3);
+    const rows = Math.ceil(cards.length / inRow);
+    expect(page.left + page.width - star.right).toBeLessThanOrEqual(1280);
+    expect(page.top + rows * height + (rows - 1) * page.rowGap).toBeLessThanOrEqual(800);
+    expect(page.top + star.top).toBeGreaterThanOrEqual(26 + 66); // below the title
+  });
+
+  test.each(GAMES.numbers.map(({ id }) => id))(
+    'only %s is new when the others were played',
+    async (id) => {
+      await open('/numbers', { numbers: TO_ZERO, games: allBut(id) });
+      await press('Igre');
+      const { name } = GAMES.numbers.find((game) => game.id === id)!;
+      expect(find(NEW)).toHaveLength(1);
+      expect(find(name)[0].queryAll((n) => n.props.accessibilityLabel === NEW)).toHaveLength(1);
+    },
+  );
+
   test('with more than six games there are arrows', async () => {
-    const all = GAMES.numbers.splice(0);
-    const eight = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
-    GAMES.numbers.push(...eight.map((id) => ({ ...all[0], id, name: id })));
+    const real = GAMES.numbers.splice(0);
+    const eight = ['1', '2', 'a', 'b', 'c', 'd', 'e', 'f'];
+    GAMES.numbers.push(...eight.map((id) => ({ ...real[0], id, name: id })));
     await open('/numbers', { numbers: TO_ZERO });
     await press('Igre');
     expect(find('Prethodna stranica')).toHaveLength(0);
-    expect(find('f')).toHaveLength(1);
-    expect(find('g')).toHaveLength(0);
+    expect(find('d')).toHaveLength(1);
+    expect(find('e')).toHaveLength(0);
     await press('Sljedeća stranica');
     expect(find('Sljedeća stranica')).toHaveLength(0);
-    expect(find('f')).toHaveLength(0);
-    expect(find('h')).toHaveLength(1);
-    await press('Prethodna stranica');
+    expect(find('d')).toHaveLength(0);
     expect(find('f')).toHaveLength(1);
-    GAMES.numbers.splice(0, eight.length, ...all);
+    await press('Prethodna stranica');
+    expect(find('d')).toHaveLength(1);
+    GAMES.numbers.splice(0, eight.length, ...real);
   });
 
   test('a double tap opens a game once, and a tap just after the page has opened does nothing', async () => {
@@ -221,6 +280,62 @@ describe('the page', () => {
     expect(mockGame!.tasks).toHaveLength(3);
     expect(mockGame!.tasks).not.toBe(tasks);
     expect(mockOpened).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('"Ulovi slovo!"', () => {
+  beforeEach(() => ['sound-t', 'sound-m'].forEach((sound) => mockRecordings.set(sound, [1])));
+
+  test('has a card from the 4th letter on, before "Slušaj i napiši"', async () => {
+    await open('/letters', { glyphs: finished('ITA') });
+    expect(find('Igre')).toHaveLength(0);
+    await act(async () => root.unmount());
+    await open('/letters', { glyphs: finished('ITAM') });
+    await press('Igre');
+    expect(find(CATCH)).toHaveLength(1);
+    expect(find(LISTEN)).toHaveLength(0);
+  });
+
+  test('is the first card', async () => {
+    await open('/letters', { glyphs: finished('ITAMO') });
+    await press('Igre');
+    expect(shown().indexOf(CATCH)).toBeGreaterThan(-1);
+    expect(shown().indexOf(CATCH)).toBeLessThan(shown().indexOf(LISTEN));
+  });
+
+  test('has no card while fewer than three finished letters can be said', async () => {
+    mockRecordings.clear();
+    await open('/letters', { glyphs: finished('ITAM'), words: ['TATA'] }); // the album is open
+    await press('Igre');
+    expect(find('Moje riječi')).toHaveLength(1);
+    expect(find(CATCH)).toHaveLength(0);
+  });
+
+  test('has the star until it was played once, and its house leads to the page', async () => {
+    await open('/letters', { glyphs: finished('ITAM') });
+    await press('Igre');
+    await press(CATCH);
+    await act(async () => mockCatch.onHome());
+    await wait(500);
+    expect(shown()).toContain('Igre sa slovima');
+    expect(shown()).not.toContain('game:');
+    expect(find(NEW)).toHaveLength(1); // left halfway
+
+    await press(CATCH);
+    await act(async () => mockCatch.onDone());
+    await act(async () => mockCatch.onHome());
+    expect(find(CATCH)).toHaveLength(1);
+    expect(find(NEW)).toHaveLength(0);
+  });
+
+  test('is offered by Timo, and a tap on the offer opens it', async () => {
+    await open('/letters', { glyphs: finished('ITAM') });
+    await wait(8000);
+    expect(offers()).toBe(1);
+    expect((await loadProgress()).lastOffer).toEqual({ letters: { at: 4, game: 'catch-letter' } });
+    await press(`${OFFER} ${CATCH}`);
+    expect(shown()).toContain('game:catch-letter');
+    expect(mockCatch.newGame()).toHaveLength(3);
   });
 });
 
@@ -271,7 +386,8 @@ describe('the offer', () => {
   });
 
   test('a game that was offered and not played gives way to another one', async () => {
-    const saved = { numbers: TO_ZERO, games: playedBut('how-many') };
+    const played = allBut('how-many', 'which-missing');
+    const saved = { numbers: TO_ZERO, games: played };
     await open('/numbers', { ...saved, lastOffer: { numbers: LAST } });
     await wait(8000);
     expect(find(`${OFFER} ${WHICH_MISSING}`)).toHaveLength(1);
@@ -314,10 +430,10 @@ describe('the offer', () => {
     await act(async () => root.unmount());
     await open('/letters', { glyphs: finished('ITAMO'), lastOffer: { numbers: LAST } });
     await wait(8000);
-    expect(find(`${OFFER} Slušaj i napiši`)).toHaveLength(1);
+    expect(find(`${OFFER} ${CATCH}`)).toHaveLength(1);
     expect((await loadProgress()).lastOffer).toEqual({
       numbers: LAST,
-      letters: { at: 5, game: 'listen-write' },
+      letters: { at: 5, game: 'catch-letter' },
     });
   });
 

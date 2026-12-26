@@ -3,7 +3,13 @@ import type { ComponentType } from 'react';
 
 import { letters } from '../../content/letters';
 import { words } from '../../content/words';
+import { TwoAndOne } from '../adding/picture';
+import { BridgePicture } from '../bridge/BridgePicture';
+import { CatchPicture } from '../catch/CatchPicture';
 import { HouseOfDots } from '../dots/HouseOfDots';
+import { addingOpen } from '../engine/adding';
+import { bridgeOpen } from '../engine/bridge';
+import { catchLetterOpen } from '../engine/catchLetter';
 import { connectDotsOpen } from '../engine/dots';
 import { gameToOffer, offerDue } from '../engine/gameOffer';
 import { howManyOpen } from '../engine/howMany';
@@ -29,6 +35,13 @@ export type Section = 'letters' | 'numbers';
 export const GAMES: Record<Section, Game[]> = {
   letters: [
     {
+      id: 'catch-letter',
+      name: 'Ulovi slovo!',
+      href: '/catch-letter',
+      Picture: CatchPicture,
+      isOpen: (progress) => catchLetterOpen(progress, letters, canSay),
+    },
+    {
       id: 'listen-write',
       name: 'Slušaj i napiši',
       href: '/listen-write',
@@ -42,6 +55,13 @@ export const GAMES: Record<Section, Game[]> = {
       Picture: Whale,
       isOpen: (progress) => madeWords(progress, words).length > 0,
       neverOffered: true, // an album, not a game
+    },
+    {
+      id: 'bridge-letters',
+      name: 'Most za Timu',
+      href: '/bridge/letters',
+      Picture: BridgePicture,
+      isOpen: (progress) => bridgeOpen('letters', progress),
     },
   ],
   numbers: [
@@ -58,6 +78,20 @@ export const GAMES: Record<Section, Game[]> = {
       href: '/which-missing',
       Picture: RowWithGap,
       isOpen: whichMissingOpen,
+    },
+    {
+      id: 'adding',
+      name: 'Stroj za zbrajanje',
+      href: '/adding',
+      Picture: TwoAndOne,
+      isOpen: addingOpen,
+    },
+    {
+      id: 'bridge-numbers',
+      name: 'Most za Timu',
+      href: '/bridge/numbers',
+      Picture: BridgePicture,
+      isOpen: (progress) => bridgeOpen('numbers', progress),
     },
     {
       id: 'connect-dots',

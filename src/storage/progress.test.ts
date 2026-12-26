@@ -50,6 +50,20 @@ test('a broken offer on one map leaves the one on the other', async () => {
   expect((await loadProgress()).lastOffer).toEqual({ numbers });
 });
 
+test('the right sums are optional, so progress from before them stays valid', async () => {
+  expect(saved).not.toHaveProperty('addingRight');
+  await saveProgress({ ...saved, addingRight: 7 });
+  expect(await loadProgress()).toEqual({ ...saved, addingRight: 7 });
+});
+
+test.each([['7'], [null], [-1], [1.5], [{}]])(
+  'the broken count of right sums %j counts as none and costs no other progress',
+  async (addingRight) => {
+    await store({ ...saved, addingRight });
+    expect(await loadProgress()).toEqual(saved);
+  },
+);
+
 test('the played games are optional, so progress from before them stays valid', async () => {
   expect(saved).not.toHaveProperty('games');
   await saveProgress({ ...saved, games: ['how-many'] });
@@ -108,6 +122,8 @@ test.each<[string, unknown]>([
   ['damaged words', { ...saved, words: [1] }],
   ['damaged numbers', { ...saved, numbers: ['1'] }],
   ['damaged games', { ...saved, games: [1] }],
+  ['damaged robot parts', { ...saved, robotParts: [1] }],
+  ['damaged awake robots', { ...saved, robotsAwake: 'Raketa' }],
   ['an unknown hand', { ...saved, hand: 'both' }],
 ])('starts fresh with %s', async (_name, value) => {
   await store(value);
@@ -141,4 +157,12 @@ test('a failed read is an error, not fresh progress, and the saved data stays', 
   jest.mocked(AsyncStorage.getItem).mockRejectedValueOnce(new Error('unreadable'));
   await expect(loadProgress()).rejects.toThrow('unreadable');
   expect(await loadProgress()).toEqual(saved);
+});
+
+test('progress from before the robots loads unchanged, and with robots it keeps them', async () => {
+  await store(saved);
+  expect(await loadProgress()).toEqual(saved);
+  const withRobots = { ...saved, robotParts: ['I'], robotsAwake: ['Raketa'] };
+  await saveProgress(withRobots);
+  expect(await loadProgress()).toEqual(withRobots);
 });
