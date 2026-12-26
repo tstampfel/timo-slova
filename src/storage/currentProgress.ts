@@ -56,6 +56,14 @@ export function gameOffered(section: 'letters' | 'numbers', offer: Offer) {
   });
 }
 
+/** Remembers that the part of this letter is on its robot, also when it cannot be saved. Never rejects. */
+export function addRobotPart(letter: string) {
+  return change((progress) => {
+    progress.robotParts ??= [];
+    if (!progress.robotParts.includes(letter)) progress.robotParts.push(letter);
+  });
+}
+
 async function change(edit: (progress: Progress) => void) {
   const { progress, readable } = await currentRun();
   edit(progress);

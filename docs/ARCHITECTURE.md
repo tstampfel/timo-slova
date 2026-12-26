@@ -249,6 +249,8 @@ export type Progress = {
   numbers: number[];                  // values counted correctly
   games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
+  robotParts?: string[];              // letters whose part is on its robot; the part of any other finished letter waits
+  robotsAwake?: string[];             // names of the worlds whose robot is awake
   hand: 'left' | 'right';
 };
 ```
