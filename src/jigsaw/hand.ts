@@ -8,6 +8,7 @@ import { LOOSE, PICKED, PICTURE_WIDTH, SCREEN, toPicture } from './layout';
 const DRAG_FROM = 20; // px from where the finger landed; before that it is a tap
 const SNAP = 0.25; // of the width of a piece
 const NEAR = 22; // px beside a loose piece that still take it
+const RESTED_MS = 700; // a finger that is down for longer is a resting hand, and no tap
 const EDGE = 40; // px that the middle of a piece keeps from the edge of the screen
 
 type Finger = {
@@ -15,6 +16,7 @@ type Finger = {
   from: Point;
   at: Point;
   dragging: boolean; // stays true
+  since: number; // when it landed, in ms
 };
 type Touch = Finger & { piece: number };
 
@@ -75,13 +77,13 @@ function pieceAt(table: Table, { pieces, homes, tilts }: On, at: Point): number 
 
 /**
  * Only one piece is moved at a time, and then no other finger counts. Of the fingers that hold none,
- * such as those of a resting hand, none is in the way of another.
+ * such as those of a resting hand, none is in the way of another. `now` is in ms, on the clock of `lift`.
  */
-export function press(table: Table, on: On, id: number, at: Point): Table {
+export function press(table: Table, on: On, id: number, at: Point, now = 0): Table {
   'worklet';
   if (table.touch) return table;
   const piece = pieceAt(table, on, at);
-  const finger = { id, from: at, at, dragging: false };
+  const finger = { id, from: at, at, dragging: false, since: now };
   if (piece === null) return { ...table, taps: [...table.taps, finger] };
   const straight = table.straight.includes(piece) ? table.straight : [...table.straight, piece];
   return { ...table, touch: { ...finger, piece }, taps: [], picked: null, straight };
@@ -111,13 +113,13 @@ export function heldAt({ piece, from, at }: Touch, homes: Point[]): Point {
   };
 }
 
-/** The place of the board that a finger taps, if it does not slide. */
-function placeUnder({ at, dragging }: Finger, cut: Cut): number | undefined {
+/** The place of the board that a finger taps, if it does not slide and has not rested for long. */
+function placeUnder({ at, dragging, since }: Finger, cut: Cut, now: number): number | undefined {
   'worklet';
-  return dragging ? undefined : placeAt(cut, toPicture(at));
+  return dragging || now - since > RESTED_MS ? undefined : placeAt(cut, toPicture(at));
 }
 
-export function lift(table: Table, { cut, homes, places }: On, id: number): After {
+export function lift(table: Table, { cut, homes, places }: On, id: number, now = 0): After {
   'worklet';
   const { touch, picked, placed } = table;
   if (touch?.id === id) {
@@ -136,7 +138,7 @@ export function lift(table: Table, { cut, homes, places }: On, id: number): Afte
   if (!tap) return { table };
   const taps = table.taps.filter((one) => one.id !== id);
   const free = { ...table, taps };
-  const place = placeUnder(tap, cut);
+  const place = placeUnder(tap, cut, now);
   if (picked === null || place === undefined || placed.includes(place)) return { table: free };
   if (place === picked) {
     return {
@@ -144,8 +146,8 @@ export function lift(table: Table, { cut, homes, places }: On, id: number): Afte
       let: { piece: picked, how: 'in' },
     };
   }
-  // It is no miss while another finger is on the right place.
-  if (taps.some((one) => placeUnder(one, cut) === picked)) return { table: free };
+  // It is no miss while another finger, that landed at about the same time, is on the right place.
+  if (taps.some((one) => placeUnder(one, cut, now) === picked)) return { table: free };
   return { table: { ...free, picked: null }, let: { piece: picked, how: 'miss', to: place } };
 }
 

@@ -176,6 +176,51 @@ describe('two fingers with a picked piece', () => {
   });
 });
 
+describe('a hand that has rested for long, with a picked piece', () => {
+  const picked = { ...EMPTY_TABLE, picked: 4 };
+  const RESTED = 701; // ms
+
+  test('is no tap when it is lifted, a slow tap is one', () => {
+    for (const place of [places[4], places[7]]) {
+      const table = press(picked, on, 1, place, 1000);
+      expect(lift(table, on, 1, 1000 + RESTED)).toEqual({ table: picked });
+      expect(lift(table, on, 1, 1700).let).toBeDefined();
+    }
+  });
+
+  test('is no tap after another tap either', () => {
+    const resting = press(picked, on, 1, places[7], 0);
+    const beside = press(resting, on, 2, { x: 200, y: 700 }, 2000);
+    const { table } = lift(beside, on, 2, 2100);
+    expect(lift(table, on, 1, 2200)).toEqual({ table: picked });
+  });
+
+  test('on the right place does not answer for a tap on a wrong one', () => {
+    const resting = press(picked, on, 1, places[4], 0);
+    const tapped = lift(press(resting, on, 2, places[7], 2000), on, 2, 2100);
+    expect(tapped.let).toEqual({ piece: 4, how: 'miss', to: 7 });
+    expect(lift(tapped.table, on, 1, 2200).let).toBeUndefined();
+  });
+
+  test('does not block a tap on the right place', () => {
+    const resting = press(picked, on, 1, places[7], 0);
+    const tapped = lift(press(resting, on, 2, places[4], 2000), on, 2, 2100);
+    expect(tapped.let).toEqual({ piece: 4, how: 'in' });
+  });
+
+  test('two fingers that land at about the same time still belong together', () => {
+    const both = press(press(picked, on, 1, places[4], 2000), on, 2, places[7], 2100);
+    const second = lift(both, on, 2, 2200);
+    expect(second.let).toBeUndefined();
+    expect(lift(second.table, on, 1, 2300).let).toEqual({ piece: 4, how: 'in' });
+  });
+
+  test('a piece that is held for long is still picked when it is lifted', () => {
+    const held = press(EMPTY_TABLE, on, 1, homes[4], 0);
+    expect(lift(held, on, 1, 5000).let).toEqual({ piece: 4, how: 'picked' });
+  });
+});
+
 describe('when Android cancels the touches', () => {
   test.each([
     ['a dragged piece', () => drag(places[4])],
