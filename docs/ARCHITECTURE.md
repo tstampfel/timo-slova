@@ -94,7 +94,7 @@ Numbers follow the same rules, separately from letters and without a word. A num
 - Never in one round: near sounds (`src/engine/nearSounds.ts`, for all games with sounds), and LJ, NJ or DŽ with L, N, J, D or Ž.
 - Timo says "Koje slovo čuješ?" and the sound. The bubble shows only the sentence. The loudspeaker says only the sound again; while Timo speaks it does nothing.
 - The balloons take taps when the question was heard, or after 3 seconds without speech. Every tapped balloon says its sound, and until that is over no other takes a tap.
-- A right one pops with the small confetti. After the second one: "Bravo!", and the next round comes by itself. After the third round: "Još jednom" and the house.
+- A right one pops with the small confetti. After the second one: "Bravo!", and the next round comes by itself. The confetti plays to its end over the change of round. After the third round: "Još jednom" and the house, also after the background.
 - A wrong one wobbles and says its own sound, then the asked one comes once more. After the 2nd wrong tap in a round the right balloons glow until the round ends.
 - Only that it was played is saved. A wrong tap makes no letter hard. With reduced motion the balloons stand still.
 

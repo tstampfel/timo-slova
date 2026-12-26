@@ -2,6 +2,7 @@ import { letters } from '../../content/letters';
 import { freshProgress } from '../storage/progress';
 import type { Glyph } from '../types';
 import {
+  allPopped,
   BALLOONS,
   catchLetterOpen,
   type CatchGame,
@@ -158,6 +159,17 @@ describe('playing', () => {
     const second = nextCatchRound(tap(start(), 1, 3));
     expect(second).toMatchObject({ at: 1, popped: [], say: ['catch-letter', 'sound-a'] });
     expect(second.tapped).toBeUndefined();
+  });
+
+  test('the popped balloons of the rounds before are still known', () => {
+    expect(allPopped(start())).toEqual([]);
+    expect(allPopped(tap(start(), 0, 3))).toEqual([{ round: 0, balloon: 3 }]);
+    const second = tap(nextCatchRound(tap(start(), 3, 1)), 3);
+    expect(allPopped(second)).toEqual([
+      { round: 0, balloon: 1 },
+      { round: 0, balloon: 3 },
+      { round: 1, balloon: 3 },
+    ]);
   });
 
   test('the game is over after the last round', () => {

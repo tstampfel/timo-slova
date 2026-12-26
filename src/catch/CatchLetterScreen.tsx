@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { voiceLines } from '../../content/voice-lines';
 import { Confetti } from '../confetti/Confetti';
-import { type CatchRound, glows, isOver, isRoundDone } from '../engine/catchLetter';
+import { allPopped, type CatchRound, glows, isOver, isRoundDone } from '../engine/catchLetter';
 import { Timo } from '../timo/Timo';
 import type { Mood } from '../types';
 import { Hills } from '../ui/Hills';
@@ -24,7 +24,7 @@ type Props = {
 
 /** The game "Ulovi slovo!": see docs/ARCHITECTURE.md. */
 export function CatchLetterScreen({ newGame, onDone, onHome }: Props) {
-  const { game, open, allSaid, tap, repeat, again } = useCatching(newGame);
+  const { game, open, ready, tap, repeat, again } = useCatching(newGame);
   const { rounds, at, popped, tapped, say } = game;
   const { leaving, go } = useLeaving();
   const done = isRoundDone(game);
@@ -37,8 +37,9 @@ export function CatchLetterScreen({ newGame, onDone, onHome }: Props) {
   return (
     <View style={styles.screen}>
       <Hills />
-      {popped.map((i) => (
-        <Confetti key={`${at} ${i}`} size="small" {...BURSTS[i]} hidden={leaving} />
+      {/* Also of the rounds before: each plays to its end and then takes itself away. */}
+      {allPopped(game).map(({ round, balloon }) => (
+        <Confetti key={`${round} ${balloon}`} size="small" {...BURSTS[balloon]} hidden={leaving} />
       ))}
       <Text accessibilityRole="header" style={styles.title}>
         Ulovi slovo!
@@ -64,7 +65,7 @@ export function CatchLetterScreen({ newGame, onDone, onHome }: Props) {
         <Icon paths={LOUDSPEAKER} size={56} color="#FFFFFF" />
       </Pressable>
 
-      {over && allSaid ? (
+      {ready ? (
         <Pressable accessibilityRole="button" onPress={again} style={styles.again}>
           <Icon paths={AGAIN} size={48} color="#FFFFFF" />
           <Text style={styles.againText}>Još jednom</Text>

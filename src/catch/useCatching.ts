@@ -17,7 +17,9 @@ import { useAway } from '../voice/useAway';
 export function useCatching(newGame: () => CatchRound[]) {
   const [game, setGame] = useState<CatchGame>(() => startCatching(newGame()));
   const { say, tapped } = game;
-  const round = game.rounds[game.at];
+  const { rounds } = game;
+  const round = rounds[game.at];
+  const over = isOver(game);
   const away = useAway();
 
   // The sound is the question itself, so nobody can tap before it was heard. That also keeps out
@@ -26,8 +28,10 @@ export function useCatching(newGame: () => CatchRound[]) {
   const [first, setFirst] = useState<string[]>(); // the first of the last lines is said
   const [ended, setEnded] = useState<string[]>(); // the last lines that are said
   const [heard, setHeard] = useState<string[]>(); // the same, or there is no voice: see afterSpeech
+  const [finished, setFinished] = useState<CatchRound[]>(); // the game whose end was heard
+  const ready = finished === rounds; // for another game; Timo has nothing more to say
   useEffect(() => {
-    if (away) return; // said again when the child comes back
+    if (away || ready) return; // said again when the child comes back
     let lines = 0;
     const said = sayAll(say, () => lines++ > 0 && setFirst(say));
     let waiting = true;
@@ -35,6 +39,7 @@ export function useCatching(newGame: () => CatchRound[]) {
     const cancel = afterSpeech(said, () => {
       setHeard(say);
       setAsked(round);
+      if (over) setFinished(rounds);
       setGame(nextCatchRound);
     });
     return () => {
@@ -45,7 +50,7 @@ export function useCatching(newGame: () => CatchRound[]) {
       setEnded(undefined); // the same lines may be said again
       setHeard(undefined);
     };
-  }, [say, round, away]);
+  }, [say, round, rounds, over, ready, away]);
 
   const open = asked === round;
   // Not by `heard` alone: a short recording can be over before it.
@@ -58,9 +63,9 @@ export function useCatching(newGame: () => CatchRound[]) {
   return {
     game,
     open,
-    allSaid: heard === say,
+    ready,
     tap: (balloon: number) => mayTap && change((now) => tapBalloon(now, balloon)),
     repeat: () => open && quiet && change(sayAgain), // not while he speaks
-    again: () => isOver(game) && change(() => startCatching(newGame())),
+    again: () => ready && change(() => startCatching(newGame())),
   };
 }

@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ExpoRoot, Stack } from 'expo-router';
-import { act, useState as mockUseState } from 'react';
+import { act, useEffect as mockUseEffect, useState as mockUseState } from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
 import CatchLetterRoute from '../app/catch-letter';
@@ -11,7 +12,13 @@ import { isSpeaking, sayAll, stop } from '../src/voice';
 
 // The real game, router and storage. Only the drawings, the voice and the map are replaced.
 jest.mock('../src/timo/Timo', () => ({ Timo: ({ mood }: { mood: string }) => `timo:${mood}` }));
-jest.mock('../src/confetti/Confetti', () => ({ Confetti: () => 'confetti' }));
+const mockConfettiStart = jest.fn();
+jest.mock('../src/confetti/Confetti', () => ({
+  Confetti: () => {
+    mockUseEffect(() => mockConfettiStart(), []);
+    return 'confetti';
+  },
+}));
 jest.mock('../src/voice', () => ({
   sayAll: jest.fn(),
   stop: jest.fn(),
@@ -64,6 +71,9 @@ const context = Object.assign((id: string) => routes[id], {
 });
 
 let root: Root;
+let appState: ((state: AppStateStatus) => void)[];
+const turn = (state: AppStateStatus) =>
+  act(async () => appState.forEach((change) => change(state)));
 // Every line that Timo says waits here. finishLine() ends the one that is said now.
 let finishLine = async () => {};
 
@@ -116,6 +126,11 @@ beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await AsyncStorage.clear();
   jest.clearAllMocks();
+  appState = [];
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
+    appState.push(listener);
+    return { remove: () => appState.splice(appState.indexOf(listener), 1) } as never;
+  });
   mockStill = false;
   mockRecordings.clear();
   for (const { sound } of letters) mockRecordings.set(sound, [1]);
@@ -280,6 +295,68 @@ test('"Još jednom" starts a new game, also with a double tap', async () => {
   await finishAll();
   for (let round = 1; round <= 3; round++) await playRound();
   expect((await loadProgress()).games).toEqual(['catch-letter']);
+});
+
+test('the confetti of a round goes on in the next one, and does not start again', async () => {
+  await openGame();
+  await playRound();
+  expect(balloons().length).toBe(6); // the next round is there
+  expect(count('confetti')).toBe(2);
+  await tap(right()[0]);
+  expect(count('confetti')).toBe(3);
+  expect(mockConfettiStart).toHaveBeenCalledTimes(3);
+});
+
+test('after the background a finished game still has its button, no balloons and nothing to say', async () => {
+  await openGame();
+  for (let round = 1; round <= 3; round++) await playRound();
+  const soFar = said().length;
+  for (const state of ['background', 'active'] as const) {
+    await turn(state);
+    await wait(5000);
+    expect(!!button(AGAIN)).toBe(true);
+    expect(balloons().length).toBe(0);
+  }
+  expect(said().length).toBe(soFar);
+  await tap(button(AGAIN)!);
+  expect(balloons().length).toBe(6);
+  expect(said().length).toBe(soFar + 1);
+});
+
+test('the background during the last "Bravo!": it is said again, and then the button comes', async () => {
+  await openGame();
+  await playRound();
+  await playRound();
+  await tap(right()[0]);
+  await finishAll();
+  await tap(right()[0]);
+  await turn('background');
+  await wait(5000);
+  expect(!!button(AGAIN)).toBe(false);
+  await turn('active');
+  expect(said().at(-1)).toEqual([asked(), 'bravo']);
+  await finishAll();
+  expect(!!button(AGAIN)).toBe(true);
+});
+
+test('a question cut off by the background is asked again, and no balloon opens before', async () => {
+  await openGame(undefined, false);
+  await finishLine();
+  jest.mocked(stop).mockClear();
+  await turn('background');
+  expect(stop).toHaveBeenCalled();
+  await wait(5000);
+  await tap(right()[0]);
+  expect(said().length).toBe(1);
+  await turn('active');
+  expect(said().length).toBe(2);
+  expect(said()[1]).toEqual(said()[0]);
+  await wait(500);
+  await tap(right()[0]);
+  expect(balloons().length).toBe(6);
+  await finishAll();
+  await tap(right()[0]);
+  expect(balloons().length).toBe(5);
 });
 
 test('the house stops Timo, leads to the map and saves nothing', async () => {

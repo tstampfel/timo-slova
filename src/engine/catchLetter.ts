@@ -87,6 +87,17 @@ export const isRoundDone = ({ popped }: CatchGame) => popped.length === RIGHT;
 
 export const isOver = (game: CatchGame) => isRoundDone(game) && game.at === game.rounds.length - 1;
 
+/** Every balloon popped so far in this game. */
+export function allPopped({ rounds, at, popped }: CatchGame) {
+  return rounds
+    .slice(0, at + 1)
+    .flatMap(({ letter, balloons }, round) =>
+      balloons.flatMap((one, balloon) =>
+        one === letter && (round < at || popped.includes(balloon)) ? [{ round, balloon }] : [],
+      ),
+    );
+}
+
 /** Whether this balloon shows that it is a right one. */
 export const glows = (game: CatchGame, balloon: number) =>
   game.misses >= GLOW_AFTER && isRight(game, balloon);
