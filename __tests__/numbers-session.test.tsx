@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ExpoRoot, Stack } from 'expo-router';
 import { act, type ComponentProps } from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
 import NumberRoute from '../app/number/[value]';
@@ -10,6 +11,7 @@ import { cardBox } from '../src/canvas/ink';
 import type { LessonCanvas } from '../src/canvas/LessonCanvas';
 import { digits } from '../content/numbers';
 import type { Pegboard } from '../src/count/Pegboard';
+import type { TensBoxes } from '../src/count/TensBoxes';
 import type * as CurrentProgress from '../src/storage/currentProgress';
 import { freshProgress, loadProgress, saveProgress } from '../src/storage/progress';
 import { pathToPoints } from '../src/strokes/path';
@@ -28,6 +30,13 @@ let mockBoard: ComponentProps<typeof Pegboard> | undefined;
 jest.mock('../src/count/Pegboard', () => ({
   Pegboard: (props: typeof mockBoard) => {
     mockBoard = props;
+    return null;
+  },
+}));
+let mockBoxes: ComponentProps<typeof TensBoxes>;
+jest.mock('../src/count/TensBoxes', () => ({
+  TensBoxes: (props: typeof mockBoxes) => {
+    mockBoxes = props;
     return null;
   },
 }));
@@ -73,6 +82,7 @@ let mockRun: typeof CurrentProgress;
 jest.mock('../src/storage/currentProgress', () => ({
   currentProgress: () => mockRun.currentProgress(),
   finishNumber: (value: number) => mockRun.finishNumber(value),
+  gameOffered: async () => {},
   finishGlyph: (...args: Parameters<typeof mockRun.finishGlyph>) => mockRun.finishGlyph(...args),
 }));
 
@@ -428,4 +438,175 @@ test('a second tap where the last "Dalje" was opens nothing on the map', async (
   await settle();
   await press('Broj 3');
   expect(isMap()).toBe(false);
+});
+
+describe('11 to 20', () => {
+  const TO_TEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 10];
+  /** All numbers before this one. */
+  const before = (value: number) => [
+    ...TO_TEN,
+    ...[11, 12, 13, 14, 15, 16, 17, 18, 19].filter((one) => one < value),
+  ];
+  /** In small steps, so the screen can start new timers on the way. */
+  async function wait(ms: number) {
+    for (let left = ms; left > 0; left -= 50) {
+      await act(async () => jest.advanceTimersByTimeAsync(Math.min(left, 50)));
+    }
+  }
+  async function tapCogs(...cogs: number[]) {
+    for (const cog of cogs) await act(async () => mockBoxes.onTap(cog));
+  }
+
+  test.each([
+    [11, ['number-11', 'tens-11'], 'small'],
+    [13, ['number-13', 'tens-13'], 'small'],
+    [15, ['number-15', 'tens-15'], 'big'],
+    [20, ['number-20', 'tens-20'], 'big'],
+  ])('%i is counted, then written, then saved', async (value, end, size) => {
+    await openMap(before(value));
+    await press(`Broj ${value}`);
+    await settle();
+    expect(text(root.container)).toContain(`Broj ${value}`);
+    expect(said()).toEqual([[`count-${value}`, 'number-10']]);
+
+    const taps = value === 20 ? [4] : Array.from({ length: value - 10 }, (_, i) => i).reverse();
+    for (const [i, cog] of taps.entries()) {
+      expect(find('Dalje')).toHaveLength(0);
+      await tapCogs(cog);
+      if (i < taps.length - 1) expect(said().at(-1)).toEqual([`number-${11 + i}`]);
+    }
+    expect(said().at(-1)).toEqual(end);
+    await wait(1000);
+    expect((await loadProgress()).numbers).not.toContain(value); // counted, but not written
+    expect(text(root.container)).not.toContain('confetti');
+
+    await press('Dalje', 2);
+    const [first, second] = String(value);
+    expect(mockCanvas.glyph.id).toBe(first);
+    expect(mockCanvas.lesson).toMatchObject({ step: 'help', done: false });
+    await write();
+    expect(said().at(-1)).toEqual([`number-${first}`, 'letter-done']);
+    await press('Dalje', 2);
+    expect(mockCanvas.glyph.id).toBe(second);
+    expect(mockCanvas.lesson).toMatchObject({ step: 'help', done: false });
+    const [ink] = mockCanvas.lines;
+    const right = Math.max(...ink.map(({ x }) => x));
+    const points = mockCanvas.glyph.strokes.flatMap(({ path }) => pathToPoints(path));
+    expect(right).toBeLessThan(Math.min(...points.map(({ x }) => x)));
+    expect((await loadProgress()).numbers).not.toContain(value);
+
+    await write();
+    expect(said().at(-1)).toEqual([`tens-${value}`, 'letter-done']);
+    expect(text(root.container)).toContain(`confetti ${size}`);
+    // Saved before "Dalje", so the house loses nothing now.
+    const saved = await loadProgress();
+    expect(saved.numbers).toContain(value);
+    expect(saved.numberSeen?.[value]).toMatch(/^2030-02-01/);
+    await press('Dalje');
+    expect(mockBoard).toBeUndefined(); // it is not counted a second time
+  });
+
+  test('the session goes on with the review number, then the map', async () => {
+    await openMap(before(12));
+    await press('Kreni!');
+    await settle();
+    await tapCogs(0, 1);
+    await wait(1000);
+    await press('Dalje');
+    await write();
+    await press('Dalje');
+    await write();
+    await press('Dalje');
+    expect(isMap()).toBe(false);
+    expect((await loadProgress()).numbers).toContain(12);
+  });
+
+  test('leaving before the end saves nothing of the number', async () => {
+    await openMap(before(13));
+    await press('Broj 13');
+    await settle();
+    await tapCogs(0, 1, 2);
+    await wait(1000);
+    await press('Natrag na brojeve');
+    expect(isMap()).toBe(true);
+    await settle();
+    await press('Broj 13');
+    await settle();
+    expect(mockBoxes.tapped).toEqual([]); // from the start again
+    await tapCogs(0, 1, 2);
+    await wait(1000);
+    await press('Dalje');
+    await write();
+    await press('Natrag');
+    const { numbers, numberSeen } = await loadProgress();
+    expect(numbers).not.toContain(13);
+    expect(numberSeen).toBeUndefined();
+  });
+
+  test('late taps, taps on a counted cog and extra taps say nothing', async () => {
+    await openMap(before(12));
+    await press('Broj 12');
+    await tapCogs(0); // the second tap of a double tap on the map
+    expect(mockBoxes.tapped).toEqual([]);
+    await settle();
+    await tapCogs(1, 1);
+    expect(mockBoxes.tapped).toEqual([1]);
+    expect(said()).toHaveLength(2);
+    await tapCogs(0, 0, 1);
+    expect(said()).toHaveLength(3);
+  });
+
+  test.each([
+    [11, 'tap-one'],
+    [13, 'tap-others'],
+    [20, 'tap-box'],
+  ])('%i: after 8 quiet seconds he asks once more, and only once', async (value, line) => {
+    await openMap(before(value));
+    await press(`Broj ${value}`);
+    await wait(7900);
+    expect(said()).toHaveLength(1);
+    await wait(1000);
+    expect(said().slice(1)).toEqual([[line]]);
+    await wait(60_000);
+    expect(said()).toHaveLength(2);
+    if (value !== 13) return;
+    await tapCogs(0);
+    expect(text(root.container)).toContain('Jedanaest… Još!');
+    await wait(60_000);
+    expect(said()).toHaveLength(3);
+  });
+
+  test('after the background the lines are said again, and the counted cogs stay', async () => {
+    let change = (_: AppStateStatus) => {};
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
+      change = listener;
+      return { remove: jest.fn() } as never;
+    });
+    await openMap(before(12));
+    await press('Broj 12');
+    await settle();
+    await tapCogs(0, 1);
+    await wait(1000);
+    expect(find('Dalje')).toHaveLength(1);
+    await act(async () => change('background'));
+    await wait(20_000);
+    expect(said()).toHaveLength(3);
+    await act(async () => change('active'));
+    expect(find('Dalje')).toHaveLength(0);
+    expect(said().slice(3)).toEqual([['number-12', 'tens-12']]);
+    expect(mockBoxes.tapped).toEqual([0, 1]);
+    await wait(1000);
+    expect(find('Dalje')).toHaveLength(1);
+  });
+
+  test('a tap starts the 8 seconds again', async () => {
+    await openMap(before(13));
+    await press('Broj 13');
+    await wait(6000);
+    await tapCogs(0);
+    await wait(7900);
+    expect(said().at(-1)).toEqual(['number-11']);
+    await wait(1000);
+    expect(said().at(-1)).toEqual(['tap-others']);
+  });
 });

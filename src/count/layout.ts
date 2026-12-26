@@ -1,4 +1,4 @@
-import { boxOf } from '../strokes/free';
+import { boxOf, placeStroke } from '../strokes/free';
 import { bringHome } from '../strokes/home';
 import { pathToPoints } from '../strokes/path';
 import type { Glyph, Point } from '../types';
@@ -22,6 +22,19 @@ export function sideBySide(glyphs: Glyph[]): number[] {
     next += right - left + GAP;
     return shift;
   });
+}
+
+/**
+ * The second digit of a number, further to the right if the first one does not fit beside it in its
+ * full size. That is only the 0 of 20: beside it the 2 would be less than half as big.
+ */
+export function besideFirst(first: Glyph, second: Glyph): Glyph {
+  const box = ({ strokes }: Glyph) => boxOf(strokes.flatMap(({ path }) => pathToPoints(path)));
+  const { left, right } = box(first);
+  const by = right - left - (box(second).left - GAP - CARD_LEFT);
+  if (by <= 0) return second;
+  const place = { x: by, y: 0, scale: 1 };
+  return { ...second, strokes: second.strokes.map((stroke) => placeStroke(stroke, place)) };
 }
 
 /**

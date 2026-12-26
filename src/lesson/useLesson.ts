@@ -13,10 +13,14 @@ const FINISHED_MS = 1000;
 export type LessonOptions = {
   start?: Step; // the first step, watch without it
   doneSound?: string; // said in place of the sound of the glyph when the lesson is done
+  onWritten?: () => void; // the glyph is finished, before "Dalje"; keep it stable
 };
 
 /** Runs a lesson and saves the finished letter or digit. */
-export function useLesson(glyph: Glyph, { start, doneSound = glyph.sound }: LessonOptions = {}) {
+export function useLesson(
+  glyph: Glyph,
+  { start, doneSound = glyph.sound, onWritten }: LessonOptions = {},
+) {
   const [scene, dispatch] = useReducer(nextScene, null, () => startScene(glyph, start));
   const { busy, lesson } = scene;
   const played = usePlay(scene, dispatch, lesson.done ? doneSound : glyph.sound);
@@ -26,6 +30,9 @@ export function useLesson(glyph: Glyph, { start, doneSound = glyph.sound }: Less
   useEffect(() => {
     if (written) finishGlyph(glyph.id, missesPerStroke, new Date());
   }, [written, glyph, missesPerStroke]);
+  useEffect(() => {
+    if (written) onWritten?.();
+  }, [written, onWritten]);
 
   return { scene, dispatch, ...played };
 }

@@ -1,5 +1,6 @@
 import { numbers } from '../../content/numbers';
 import { voiceLines } from '../../content/voice-lines';
+import { restOf } from '../engine/tens';
 
 // Every text and line of the counting screen. `placed` is the number of cogs on the board.
 
@@ -40,4 +41,26 @@ export function countLines(value: number, placed: number): string[] {
   if (placed === 0) return [`count-${value}`];
   const { sound } = numbers[placed];
   return placed === value ? [sound, 'bravo'] : [sound];
+}
+
+/** As countLines, for 11 to 20: the full box counts as ten at once. `tapped` are the others. */
+export function tensLines(value: number, tapped: number): string[] {
+  const { sound } = numbers[value - restOf(value) + tapped];
+  if (tapped === 0) return [`count-${value}`, sound];
+  return tapped === restOf(value) ? [sound, tensDone(value)] : [sound];
+}
+
+/** "Deset i još tri: trinaest!" */
+export const tensDone = (value: number) => `tens-${value}`;
+
+/** What Timo says once more when nothing is tapped. */
+export function tensReminder(value: number): string {
+  if (value === 11) return 'tap-one';
+  return value === 20 ? 'tap-box' : 'tap-others';
+}
+
+export function tensBubble(value: number, tapped: number): string {
+  if (tapped === 0) return voiceLines[`count-${value}`].text;
+  if (tapped === restOf(value)) return voiceLines[tensDone(value)].text;
+  return `${readWords([value - restOf(value) + tapped])}… Još!`;
 }

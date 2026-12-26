@@ -20,6 +20,7 @@ jest.mock('./CountingScreen', () => ({
     return null;
   },
 }));
+jest.mock('./TensScreen', () => ({ TensScreen: () => null })); // see numbers-session.test.tsx
 jest.mock('../storage/currentProgress', () => ({ currentProgress: jest.fn() }));
 
 let root: Root;
