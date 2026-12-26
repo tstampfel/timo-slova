@@ -85,7 +85,12 @@ async function wait(ms: number) {
 const said = () => jest.mocked(sayAll).mock.calls.map(([ids]) => ids);
 const button = (label: string) =>
   root.container.queryAll((node) => node.props.accessibilityLabel === label)[0];
-const press = (label: string) => act(async () => button(label).props.onClick());
+/** The start button is no Pressable: a screen reader presses it with an action. */
+const press = (label: string) =>
+  act(async () => {
+    const { onClick, onAccessibilityAction } = button(label).props;
+    (onClick ?? onAccessibilityAction)();
+  });
 const text = (node: TestInstance | string): string =>
   typeof node === 'string' ? node : node.children.map(text).join('');
 
@@ -213,6 +218,28 @@ test('placing cogs keeps the same gesture config', async () => {
   await tap(loosePlace(0));
   expect(mockConfigs.length).toBeGreaterThan(1);
   expect(new Set(mockConfigs).size).toBe(1);
+});
+
+test('the start button reacts when a finger lands on it, also while another one rests', async () => {
+  await place(9);
+  await land(pegs[9]); // it never lifts
+  const [, startConfig] = new Set(mockConfigs); // the first one is that of the cogs
+  expect(button('Pokreni raketu').props.accessibilityState).toEqual({ disabled: false });
+  await act(async () =>
+    startConfig.onTouchesDown({
+      changedTouches: [{ x: 9, y: 9 }],
+      numberOfTouches: 2,
+      handlerTag: 2,
+    }),
+  );
+  expect(said().at(-1)).toEqual(['number-10']);
+  expect(mockBoard.machine.stage).toBe('countdown');
+  expect(button('Pokreni raketu').props.accessibilityState).toEqual({ disabled: true });
+  expect(new Set(mockConfigs).size).toBe(2); // both stay the same
+
+  const { machine } = mockBoard;
+  await press('Pokreni raketu'); // once more
+  expect(mockBoard.machine).toBe(machine);
 });
 
 test('the countdown goes on after 0.7 seconds when a word is missing', async () => {
