@@ -176,54 +176,45 @@ describe('two fingers with a picked piece', () => {
   });
 });
 
-describe('a finger that is down for long, with a picked piece', () => {
+// Only the landing of a finger has a time. How long it is down is tested in __tests__/jigsaw.test.tsx.
+describe('a hand that rests, with a picked piece', () => {
   const picked = { ...EMPTY_TABLE, picked: 4 };
 
-  test.each([200, 2000, 5000])('alone on the board it is a tap, after %i ms too', (ms) => {
-    const on4 = press(picked, on, 1, places[4], 1000);
-    expect(lift(on4, on, 1, 1000 + ms).let).toEqual({ piece: 4, how: 'in' });
-    const on7 = press(picked, on, 1, places[7], 1000);
-    expect(lift(on7, on, 1, 1000 + ms).let).toEqual({ piece: 4, how: 'miss', to: 7 });
-  });
-
-  test.each([4, 7])('it rests on place %i while another one taps a wrong place', (place) => {
+  test.each([4, 7])('on place %i, while another finger taps a wrong place', (place) => {
     const resting = press(picked, on, 1, places[place], 0);
-    const tapped = lift(press(resting, on, 2, places[8], 1800), on, 2, 1900);
+    const tapped = lift(press(resting, on, 2, places[8], 2000), on, 2);
     expect(tapped.let).toEqual({ piece: 4, how: 'miss', to: 8 });
     // Also when the piece was picked again in the meantime.
     const again = { ...tapped.table, picked: 4 };
-    expect(lift(again, on, 1, 2000)).toEqual({ table: picked });
+    expect(lift(again, on, 1)).toEqual({ table: picked });
   });
 
-  test.each([4, 7])('it rests on place %i while another one taps beside the board', (place) => {
+  test.each([4, 7])('on place %i, while another finger taps beside the board', (place) => {
     const resting = press(picked, on, 1, places[place], 0);
-    const { table } = lift(press(resting, on, 2, { x: 200, y: 700 }, 1800), on, 2, 1900);
+    const { table } = lift(press(resting, on, 2, { x: 200, y: 700 }, 2000), on, 2);
     expect(table.picked).toBe(4);
-    expect(lift(table, on, 1, 2000)).toEqual({ table: picked });
-  });
-
-  test('beside a resting hand a long press is still a tap', () => {
-    const resting = press(picked, on, 1, places[7], 0);
-    const pressed = press(resting, on, 2, places[4], 2000);
-    expect(lift(pressed, on, 2, 5000).let).toEqual({ piece: 4, how: 'in' });
+    expect(lift(table, on, 1)).toEqual({ table: picked });
   });
 
   test('does not block a tap on the right place', () => {
     const resting = press(picked, on, 1, places[7], 0);
-    const tapped = lift(press(resting, on, 2, places[4], 2000), on, 2, 2100);
+    const tapped = lift(press(resting, on, 2, places[4], 2000), on, 2);
     expect(tapped.let).toEqual({ piece: 4, how: 'in' });
   });
 
-  test('two fingers that land at about the same time still belong together', () => {
-    const both = press(press(picked, on, 1, places[4], 2000), on, 2, places[7], 2100);
-    const second = lift(both, on, 2, 2200);
-    expect(second.let).toBeUndefined();
-    expect(lift(second.table, on, 1, 2300).let).toEqual({ piece: 4, how: 'in' });
+  test('stays a resting hand when more fingers land', () => {
+    const resting = press(picked, on, 1, places[4], 0);
+    const two = press(resting, on, 2, places[7], 2000);
+    const three = press(two, on, 3, { x: 200, y: 700 }, 2100);
+    expect(lift(three, on, 2).let).toEqual({ piece: 4, how: 'miss', to: 7 });
   });
 
-  test('a piece that is held for long is still picked when it is lifted', () => {
-    const held = press(EMPTY_TABLE, on, 1, homes[4], 0);
-    expect(lift(held, on, 1, 5000).let).toEqual({ piece: 4, how: 'picked' });
+  test.each([
+    [700, 'belongs to', undefined],
+    [701, 'rests before', { piece: 4, how: 'miss', to: 7 }],
+  ])('a finger that landed %i ms earlier %s the later one', (ms, _, answer) => {
+    const both = press(press(picked, on, 1, places[4], 1000), on, 2, places[7], 1000 + ms);
+    expect(lift(both, on, 2).let).toEqual(answer);
   });
 });
 

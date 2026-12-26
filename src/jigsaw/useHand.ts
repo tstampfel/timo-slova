@@ -165,7 +165,7 @@ export function useHand({ on, open, onTake, onLetGo }: Props) {
       onTouchesUp: ({ changedTouches, numberOfTouches, handlerTag }) => {
         'worklet';
         for (const touch of changedTouches) {
-          const after = lift(table.get(), on, touch.id, performance.now());
+          const after = lift(table.get(), on, touch.id);
           table.set(after.table);
           if (after.let) land(after.let);
         }

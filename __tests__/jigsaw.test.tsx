@@ -490,13 +490,48 @@ test('a second finger takes no second piece, and lifting it lets nothing go', as
   expect(pieceAt(0)).toEqual(near(placeOf(0)));
 });
 
-test('a long press on the place of a picked piece puts it there', async () => {
+test.each([200, 2000, 5000])('a finger alone is a tap on a place, after %i ms too', async (ms) => {
+  await openGame(['I', 'T', 'A']);
+  const press = async (to: number) => {
+    await tap(pieceAt(1));
+    await down(placeOf(to));
+    await wait(ms);
+    await up();
+  };
+  await press(2);
+  expect(mockLog).toEqual(['jigsaw', 'help-shape']);
+  await press(1);
+  expect(pieceAt(1)).toEqual(near(placeOf(1)));
+});
+
+describe.each([800, 2000, 5000])('two fingers that land together and lift after %i ms', (ms) => {
+  test.each([
+    ['right', 0, 1],
+    ['wrong', 1, 0],
+  ])('the one on the %s place first: the piece goes in, and it is no miss', async (_, ...order) => {
+    await openGame(['I', 'T', 'A']);
+    await tap(pieceAt(1));
+    await down(placeOf(1), 0);
+    await wait(100);
+    await down(placeOf(2), 1);
+    await wait(ms - 100);
+    for (const finger of order) await up(finger);
+    expect(pieceAt(1)).toEqual(near(placeOf(1)));
+    expect(mockLog).not.toContain('help-shape');
+  });
+});
+
+test('beside a resting hand a long press is still a tap', async () => {
   await openGame(['I', 'T', 'A']);
   await tap(pieceAt(1));
-  await down(placeOf(1));
-  await wait(2000);
-  await up();
+  await down(placeOf(2), 0);
+  await wait(1000);
+  await down(placeOf(1), 1);
+  await wait(3000);
+  await up(1);
   expect(pieceAt(1)).toEqual(near(placeOf(1)));
+  await up(0);
+  expect(mockLog).not.toContain('help-shape');
 });
 
 test('a hand that rests on the right place does not take the answer of a tap on a wrong one', async () => {
