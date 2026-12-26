@@ -1,4 +1,5 @@
 import type { Point, Progress } from '../types';
+import { lastInRow } from './session';
 
 // The rules of the game "Spoji točke" are described under "Numbers" in docs/ARCHITECTURE.md.
 // The worklets run on the UI thread, and are not hoisted: define each one above its callers.
@@ -18,9 +19,7 @@ export const NO_WAY: Way = { reached: 0, lines: [] };
 
 /** How many dots a picture may have: the finished numbers from 1 on, without a gap. */
 export function howManyDots({ numbers }: Progress): number {
-  let count = 0;
-  while (count < MOST && numbers.includes(count + 1)) count++;
-  return count;
+  return Math.min(lastInRow(numbers), MOST);
 }
 
 export function connectDotsOpen(progress: Progress): boolean {

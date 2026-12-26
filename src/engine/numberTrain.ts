@@ -1,4 +1,5 @@
 import type { Progress } from '../types';
+import { lastInRow } from './session';
 import type { MissingRow } from './whichMissing';
 
 // The rules of the game "Vlak do 20" are described under "Numbers" in docs/ARCHITECTURE.md.
@@ -11,13 +12,6 @@ const WAGONS = 6;
 const NEAR_THE_END = [4, 5]; // places of the gap, counted from 0
 const ANYWHERE = [0, 1, 2, 3, 4, 5];
 const GAPS = [NEAR_THE_END, NEAR_THE_END, ANYWHERE, ANYWHERE]; // one for each train
-
-/** The last finished number from 1 on, without a gap before it. */
-function lastInRow(numbers: number[]): number {
-  let last = 0;
-  while (numbers.includes(last + 1)) last++;
-  return last;
-}
 
 export function numberTrainOpen({ numbers }: Progress): boolean {
   return lastInRow(numbers) >= FEWEST;
