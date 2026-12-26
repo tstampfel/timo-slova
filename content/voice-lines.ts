@@ -369,9 +369,42 @@ export const voiceLines: Record<string, VoiceLine> = {
   // The game "Slušaj i napiši!". The sound of the letter follows.
   'listen-write': { text: 'Slušaj i napiši!' },
 
+  // The game "Stroj za zbrajanje". Its sums are added below.
+  'sum-how-many': { text: 'Koliko je to?' },
+  'sum-next-digit': { text: 'Još jedna brojka!' },
+
   // Timo's machine
   'machine-start': { text: 'Stavi deset kotačića!' },
   'machine-button': { text: 'Pritisni gumb!' },
   'machine-fly': { text: 'Polijećemo!' },
   'machine-landed': { text: 'Juhu! Bravo!' },
 };
+
+/**
+ * The question and the answer for every sum of the game "Stroj za zbrajanje", with full sentences as
+ * above. `words` are the words of the numbers from 0 on. The same words fit both sentences: "jedan" is
+ * right for one cog and for the number 1.
+ */
+export function sumLines(words: string[]): Record<string, VoiceLine> {
+  const lines: Record<string, VoiceLine> = {};
+  for (let first = 1; first < words.length; first++) {
+    for (let second = 1; first + second < words.length; second++) {
+      const start = words[first][0].toUpperCase() + words[first].slice(1);
+      lines[`sum-${first}-${second}-ask`] = {
+        text: `${first} i još ${second}. Koliko je to?`,
+        spoken: `${start} i još ${words[second]}. Koliko je to?`,
+      };
+      lines[`sum-${first}-${second}`] = {
+        text: `${start} plus ${words[second]} je ${words[first + second]}!`,
+      };
+    }
+  }
+  return lines;
+}
+
+// From the numbers that have a word, so new numbers bring their sums.
+const numberWords: string[] = [];
+while (voiceLines[`number-${numberWords.length}`]) {
+  numberWords.push(voiceLines[`number-${numberWords.length}`].text);
+}
+Object.assign(voiceLines, sumLines(numberWords));
