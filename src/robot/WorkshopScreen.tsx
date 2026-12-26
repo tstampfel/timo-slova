@@ -37,12 +37,14 @@ type Build = {
 
 type Props = {
   world: World;
+  awake?: boolean; // the robot
+  onRobot?: () => void; // a tap on a complete robot, when no part waited
   onDone: () => void; // after the last waiting part: the only way on from here
   onLeave: () => void; // the house
 };
 
 /** The child taps the waiting parts of a world's robot, one after another, and they fly to it. */
-export function WorkshopScreen({ world, onDone, onLeave }: Props) {
+export function WorkshopScreen({ world, awake, onRobot, onDone, onLeave }: Props) {
   const { width } = useWindowDimensions();
   const [build, setBuild] = useState<Build>();
   const [flying, setFlying] = useState(false);
@@ -103,6 +105,7 @@ export function WorkshopScreen({ world, onDone, onLeave }: Props) {
           <Workshop
             world={world}
             parts={partsOf(world).slice(0, build.on.length)}
+            awake={awake}
             next={part}
             flying={flying}
             width={width}
@@ -148,6 +151,14 @@ export function WorkshopScreen({ world, onDone, onLeave }: Props) {
         ))}
       </View>
 
+      {onRobot && build && !build.began && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Robot"
+          onPress={onRobot}
+          style={styles.robot}
+        />
+      )}
       {part && !flying && (
         <Pressable
           accessibilityRole="button"
@@ -223,6 +234,8 @@ const styles = StyleSheet.create({
   letterText: { ...text, fontSize: 38, lineHeight: 50 },
   longLetter: { fontSize: 30, lineHeight: 40 },
   onLetterText: { color: '#FFFFFF' },
+  // The white wall behind the robot.
+  robot: { position: 'absolute', left: 380, top: 120, width: 560, height: 530 },
   // The whole part on the rope and its name, also around a small one such as the antenna.
   part: {
     position: 'absolute',

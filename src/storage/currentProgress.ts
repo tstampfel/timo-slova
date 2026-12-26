@@ -57,6 +57,14 @@ export function addRobotPart(letter: string) {
   });
 }
 
+/** Remembers that the robot of this world is awake, also when it cannot be saved. Never rejects. */
+export function wakeRobot(world: string) {
+  return change((progress) => {
+    progress.robotsAwake ??= [];
+    if (!progress.robotsAwake.includes(world)) progress.robotsAwake.push(world);
+  });
+}
+
 /** Remembers the game Timo offered on a map, also when it cannot be saved. Never rejects. */
 export function gameOffered(section: 'letters' | 'numbers', offer: Offer) {
   return change((progress) => {

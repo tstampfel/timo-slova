@@ -6,14 +6,14 @@ import { Bounce } from './Moves';
 type Props = {
   map: LettersMap;
   shown: World;
-  waiting: string[]; // names of the worlds with a robot part that waits
+  waiting: string[]; // names of the worlds with a robot part or a sleeping robot that waits
   bounces: boolean; // the card of the current world, before the map moves there
   onShow: (world: World) => void;
 };
 
 /**
  * All seven worlds with their letters. The shown world is dark, the current one has a yellow frame
- * and finished letters are green. A yellow dot means that a robot part waits there. A tap shows a
+ * and finished letters are green. A yellow dot means that something waits in its workshop. A tap shows a
  * world, if it is open.
  */
 export function WorldCards({ map, shown, waiting, bounces, onShow }: Props) {

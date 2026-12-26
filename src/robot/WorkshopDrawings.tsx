@@ -25,12 +25,13 @@ const DOWN_MS = 400;
 type WorkshopProps = {
   world: World;
   parts: PartName[]; // on the robot
+  awake?: boolean;
   next?: PartName; // hangs on the rope
   flying: boolean; // the next part is on its way to the robot
   width: number; // of the screen
 };
 
-export function Workshop({ world, parts, next, flying, width }: WorkshopProps) {
+export function Workshop({ world, parts, awake, next, flying, width }: WorkshopProps) {
   return (
     <>
       <Rect x={0} y={640} width={width} height={160} color="#C98A4B" />
@@ -38,7 +39,7 @@ export function Workshop({ world, parts, next, flying, width }: WorkshopProps) {
       <RoundedRect x={380} y={120} width={560} height={530} r={40} color="#FFFFFF" />
       <Path path="M480 650H840" style="stroke" strokeWidth={16} strokeCap="round" color="#34495A" />
       <Group transform={[{ translateX: ROBOT_AT.x }, { translateY: ROBOT_AT.y }, { scale: SCALE }]}>
-        <RobotFriend world={world} parts={parts} />
+        <RobotFriend world={world} parts={parts} awake={awake} />
       </Group>
       {next && !flying && <Arrow part={next} />}
       {next && <HangingPart key={next} world={world} part={next} flying={flying} />}
