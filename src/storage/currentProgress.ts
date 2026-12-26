@@ -1,4 +1,4 @@
-import type { Progress } from '../types';
+import type { Offer, Progress } from '../types';
 import { freshProgress, loadProgress, saveProgress } from './progress';
 
 // The progress of this run of the app. It is read once; after that, memory is the truth.
@@ -62,6 +62,13 @@ export function wakeRobot(world: string) {
   return change((progress) => {
     progress.robotsAwake ??= [];
     if (!progress.robotsAwake.includes(world)) progress.robotsAwake.push(world);
+  });
+}
+
+/** Remembers the game Timo offered on a map, also when it cannot be saved. Never rejects. */
+export function gameOffered(section: 'letters' | 'numbers', offer: Offer) {
+  return change((progress) => {
+    progress.lastOffer = { ...progress.lastOffer, [section]: offer };
   });
 }
 

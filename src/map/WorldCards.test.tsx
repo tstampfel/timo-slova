@@ -6,6 +6,10 @@ import { createRoot } from 'test-renderer'; // comes with jest-expo
 import { type LettersMap, WORLDS } from './lettersMap';
 import { WorldCards } from './WorldCards';
 
+jest.mock('./Moves', () => ({
+  Bounce: ({ children }: { children: React.ReactNode }) => children,
+}));
+
 const FONT_FILE = 'node_modules/@expo-google-fonts/baloo-2/700Bold/Baloo2_700Bold.ttf';
 const CARD_WIDTH = (1280 - 2 * 32 - 6 * 12) / 7;
 
@@ -26,7 +30,13 @@ test('the yellow dot touches no name, also on the current world', async () => {
       const map: LettersMap = { session: [], world: current, done: world.letters };
       await act(async () =>
         root.render(
-          <WorldCards map={map} shown={world} waiting={[world.name]} onShow={() => {}} />,
+          <WorldCards
+            map={map}
+            shown={world}
+            waiting={[world.name]}
+            bounces={false}
+            onShow={() => {}}
+          />,
         ),
       );
       const [dot] = root.container

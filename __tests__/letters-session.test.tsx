@@ -1,8 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ExpoRoot, Stack } from 'expo-router';
 import { act, type ComponentProps } from 'react';
+import { StyleSheet } from 'react-native';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
+import StartScreen from '../app/index';
 import LessonRoute from '../app/lesson/[glyph]';
 import LettersScreen from '../app/letters';
 import RobotRoute from '../app/robot/[world]';
@@ -13,8 +15,10 @@ import { LETTER_WORLDS } from '../src/engine/session';
 import type * as CurrentProgress from '../src/storage/currentProgress';
 import type { Progress } from '../src/types';
 import { freshProgress, loadProgress, saveProgress } from '../src/storage/progress';
+import { WORLDS } from '../src/map/lettersMap';
+import { isAsleep } from '../src/robot/parts';
 import { pathToPoints } from '../src/strokes/path';
-import { say, sayAll } from '../src/voice';
+import { say, sayAll, stop } from '../src/voice';
 
 // The real map, lessons, router and storage. Only the drawings, the voice and the writing hand
 // are replaced.
@@ -47,13 +51,14 @@ jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: ({ children }: { children: React.ReactNode }) => children },
   cancelAnimation: jest.fn(),
-  Easing: { inOut: jest.fn(), quad: jest.fn() },
+  Easing: { in: jest.fn(), out: jest.fn(), inOut: jest.fn(), quad: jest.fn() },
   useAnimatedReaction: jest.fn(),
   useAnimatedStyle: jest.fn(),
   useDerivedValue: jest.fn(),
   useFrameCallback: () => ({ setActive: jest.fn() }),
   useReducedMotion: () => false,
   useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),
+  withDelay: jest.fn(),
   withRepeat: jest.fn(),
   withSequence: jest.fn(),
   withTiming: jest.fn(),
@@ -74,6 +79,7 @@ jest.mock('../src/storage/currentProgress', () => ({
 const routes: Record<string, { default: () => React.ReactNode }> = {
   // Like app/_layout.tsx: the map stays open below a lesson.
   './_layout.tsx': { default: () => <Stack screenOptions={{ headerShown: false }} /> },
+  './index.tsx': { default: StartScreen },
   './letters.tsx': { default: LettersScreen },
   './lesson/[glyph].tsx': { default: LessonRoute },
   './workshop/[world].tsx': { default: WorkshopRoute },
@@ -87,7 +93,12 @@ const context = Object.assign((id: string) => routes[id], {
 
 let root: Root;
 
-async function openMap(done: string[], hard: string[] = [], robots: Partial<Progress> = {}) {
+async function openMap(
+  done: string[],
+  hard: string[] = [],
+  robots: Partial<Progress> = {},
+  location = '/letters',
+) {
   const progress: Progress = { ...freshProgress(), ...robots };
   done.forEach((id, day) => {
     const lastSeen = new Date(Date.UTC(2030, 0, 1 + day)).toISOString();
@@ -99,7 +110,7 @@ async function openMap(done: string[], hard: string[] = [], robots: Partial<Prog
     mockRun = jest.requireActual('../src/storage/currentProgress');
   });
   root = createRoot();
-  await act(async () => root.render(<ExpoRoot context={context} location="/letters" />));
+  await act(async () => root.render(<ExpoRoot context={context} location={location} />));
 }
 
 const text = (node: TestInstance | string): string =>
@@ -115,7 +126,9 @@ function find(name: string) {
   );
 }
 
+const settle = () => act(async () => jest.advanceTimersByTime(500)); // see useJustOpened
 async function press(name: string, times = 1) {
+  if (/^(Slovo|Timo)/.test(name)) await settle();
   const button = find(name).at(-1)!; // of the screen on top
   await act(async () => {
     for (let i = 0; i < times; i++) button.props.onClick();
@@ -134,6 +147,12 @@ async function write() {
   }
 }
 
+/** The colour of the circle of a letter on the map. */
+const circle = (letter: string) =>
+  find(`Slovo ${letter}`)[0]
+    .queryAll((node) => !!StyleSheet.flatten(node.props.style)?.backgroundColor)
+    .map((node) => StyleSheet.flatten(node.props.style).backgroundColor)[0];
+
 /** The part on the rope of the workshop. */
 const hanging = () =>
   ['NOGE', 'TIJELO', 'RUKE', 'GLAVA', 'ANTENA'].filter((part) => find(part).length > 0);
@@ -150,6 +169,12 @@ async function until(isTrue: () => boolean) {
   for (let i = 0; i < 100 && !isTrue(); i++) {
     await act(async () => jest.advanceTimersByTimeAsync(100));
   }
+}
+
+/** How many robots are complete and still sleep. */
+async function sleeping() {
+  const progress = await loadProgress();
+  return WORLDS.filter((world) => isAsleep(world, progress)).length;
 }
 
 const isWaking = () => text(root.container).includes('Robot je živ!');
@@ -172,10 +197,10 @@ async function writeName() {
 async function goOn() {
   await press('Dalje');
   if (!hanging().length) return;
+  const before = await sleeping();
   while (hanging().length) await putOn();
   await leaveWorkshop();
-  await act(async () => jest.advanceTimersByTime(900)); // a robot opens its eyes
-  if (!isWaking()) return;
+  if ((await sleeping()) === before) return; // no robot got its last part
   await writeName();
   await press('Dalje');
 }
@@ -315,7 +340,6 @@ test('an unchecked J is passed over, and after the last checked letter there is 
 
 describe('a finished letter of an earlier world', () => {
   const NINE = [...'ITAMOEUSL'];
-  const settle = () => act(async () => jest.advanceTimersByTime(500)); // see useJustOpened
   beforeEach(async () => {
     await openMap(NINE);
     await settle();
@@ -493,6 +517,41 @@ describe('the workshop', () => {
     expect(text(root.container)).toContain('4 od 5 dijelova');
   });
 
+  test.each([
+    ['right after the workshop', [], 'I', 'T'],
+    ['after the review letter', ['I'], 'T', 'A'],
+  ])('%s the map plays its show for the new letter', async (_, before, letter, next) => {
+    await openMap(before);
+    await press(`Slovo ${letter}`);
+    await write();
+    await goOn();
+    if (before.length) {
+      await write();
+      await press('Dalje');
+    }
+    expect(isLesson()).toBe(false);
+    expect([circle(letter), circle(next)]).toEqual(['#FFC533', '#D9ECF5']);
+    await act(async () => jest.advanceTimersByTime(400));
+    expect([circle(letter), circle(next)]).toEqual(['#1F8A6D', '#D9ECF5']);
+    await act(async () => jest.advanceTimersByTime(800));
+    expect([circle(letter), circle(next)]).toEqual(['#1F8A6D', '#FFC533']);
+    expect(find('Kreni!')).toHaveLength(0);
+    await act(async () => jest.advanceTimersByTime(950));
+    expect(find('Kreni!')).toHaveLength(1);
+  });
+
+  test('after the last letter of a world its whole robot is seen before the map moves on', async () => {
+    await openMap([...'ITAM']);
+    await press('Slovo O');
+    await write();
+    await goOn();
+    await write();
+    await press('Dalje');
+    expect(text(root.container)).toContain('5 od 5 dijelova');
+    await act(async () => jest.advanceTimersByTime(1100));
+    expect(text(root.container)).toContain('0 od 4 dijela');
+  });
+
   test('a part that was not tapped waits, and the letter stays finished', async () => {
     await openMap([]);
     await press('Slovo I');
@@ -541,8 +600,28 @@ describe('the robot', () => {
     await settle();
   }
 
-  test('new letter, reward, workshop, robot, review letter, map', async () => {
-    await openMap(['I', 'T', 'A', 'M'], [], { robotParts: ['I', 'T', 'A', 'M'] });
+  const pass = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
+  /** The map shows O turn green, and then it moves on to the next world, where E pops up. */
+  async function seeShow() {
+    expect(circle('O')).toBe('#FFC533');
+    await pass(400);
+    expect(circle('O')).toBe('#1F8A6D');
+    expect(text(root.container)).toContain('5 od 5 dijelova');
+    expect(find('Slovo E')).toHaveLength(0);
+    await pass(700);
+    expect(text(root.container)).toContain('0 od 4 dijela');
+    expect(circle('E')).toBe('#FFC533');
+    expect(find('Kreni!')).toHaveLength(0);
+    await pass(950);
+    expect(find('Kreni!')).toHaveLength(1);
+    await pass(1); // his line begins one timer later
+  }
+
+  test('start, new letter, reward, workshop, robot, review letter, map with its show, start', async () => {
+    const robots = { robotParts: ['I', 'T', 'A', 'M'] };
+    await openMap(['I', 'T', 'A', 'M'], [], robots, '/');
+    expect(find('MIMI')).toHaveLength(0);
+    await press('SLOVA');
     await press('Slovo O');
     await write();
     await press('Dalje');
@@ -559,6 +638,36 @@ describe('the robot', () => {
     await press('Dalje');
     expect(isLesson()).toBe(false);
     expect((await saved()).I.lastSeen).toMatch(/^2030-02-01/);
+    await seeShow();
+    await press('Natrag na početak');
+    expect(find('MIMI')).toHaveLength(1);
+    await settle();
+    await press('MIMI');
+    expect(said().at(-1)).toBe('name-mimi');
+  });
+
+  test.each([
+    ['during its dance', false],
+    ['before its name is written', true],
+  ])('the map plays its show also when the child leaves the robot %s', async (_, danced) => {
+    await openMap(['I', 'T', 'A', 'M'], [], { robotParts: ['I', 'T', 'A', 'M'] });
+    await press('Slovo O');
+    await write();
+    await press('Dalje');
+    await putOn();
+    await leaveWorkshop();
+    await until(() => (danced ? find('Poslušaj glas').length > 0 : isWaking()));
+    jest.mocked(sayAll).mockClear();
+    jest.mocked(stop).mockClear();
+    await press('Natrag');
+    expect(isLesson()).toBe(false);
+    expect(await awake()).toEqual(danced ? ['Raketa'] : undefined);
+    await seeShow();
+    // Timo invites the child, and nothing of the robot stops him.
+    expect(saidLast()).toEqual(['next-letter']);
+    const [invited] = jest.mocked(sayAll).mock.invocationCallOrder.slice(-1);
+    const stops = jest.mocked(stop).mock.invocationCallOrder;
+    expect(stops.every((order) => order < invited)).toBe(true);
   });
 
   test('the house of the robot ends the session, as in a lesson', async () => {
@@ -574,6 +683,7 @@ describe('the robot', () => {
     expect((await saved()).O.done).toBe(true);
     expect((await saved()).I.lastSeen).toMatch(/^2030-01-01/);
     expect(await awake()).toBeUndefined();
+    await until(() => find('Slovo E').length > 0);
     await press('Slovo E');
     await write();
     await goOn();

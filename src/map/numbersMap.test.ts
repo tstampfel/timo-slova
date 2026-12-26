@@ -1,6 +1,6 @@
 import { checkedGlyphs } from '../../content/stroke-order';
 import type { Progress } from '../types';
-import { numbersMap, ROWS } from './numbersMap';
+import { numbersMap, numbersShow, ROWS } from './numbersMap';
 
 const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 10];
 
@@ -106,20 +106,21 @@ describe('when 4 and 5 are not checked', () => {
   });
 });
 
-test('the game "Koliko ih je?" is there when 1-5 are done, and stays', () => {
-  expect(numbersMap(progress([1, 2, 3, 4])).howMany).toBe(false);
-  expect(numbersMap(progress([1, 2, 3, 4, 5])).howMany).toBe(true);
-  expect(numbersMap(progress(ALL)).howMany).toBe(true);
-});
-
-test('the game "Koji nedostaje?" is there when 0 is done too, and stays', () => {
-  expect(numbersMap(progress(ALL.slice(0, 9))).whichMissing).toBe(false);
-  expect(numbersMap(progress(ALL.slice(0, 10))).whichMissing).toBe(true);
-  expect(numbersMap(progress(ALL)).whichMissing).toBe(true);
-});
-
 test("Timo's machine is open only after 10, and stays when 10 is hard again", () => {
   expect(numbersMap(progress(ALL.slice(0, 10))).machine).toBe(false);
   expect(numbersMap(progress(ALL)).machine).toBe(true);
   expect(numbersMap(progress(ALL, ['1'])).machine).toBe(true);
+});
+
+test('the show after a lesson has no path, and no next number after the last one', () => {
+  const show = (numbers: number[], finished?: number) =>
+    numbersShow(
+      numbersMap(
+        progress(numbers),
+        numbersMap(progress(numbers.filter((value) => value !== finished))),
+      ),
+    );
+  expect(show([1, 2], 2)).toEqual(['open', 'bounce', 'pop', 'hop']);
+  expect(show([1, 2])).toEqual([]);
+  expect(show(ALL, 10)).toEqual(['open', 'bounce']);
 });
