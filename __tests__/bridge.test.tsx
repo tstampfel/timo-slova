@@ -15,6 +15,8 @@ import { freshProgress, loadProgress, saveProgress } from '../src/storage/progre
 import { pathToPoints } from '../src/strokes/path';
 import type { Point } from '../src/types';
 
+jest.setTimeout(30_000); // whole games, also on a busy computer
+
 // The real page, game, router and storage. Only the drawings, the voice and the writing hand are
 // replaced.
 let mockCanvas: ComponentProps<typeof LessonCanvas>;

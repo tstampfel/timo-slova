@@ -36,6 +36,20 @@ jest.mock('../src/map/MapGames', () => ({
     return <Pressable accessibilityLabel="Igre" onPress={() => onOpen(`/${section}`)} />;
   },
 }));
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: ({ children }: { children: React.ReactNode }) => children },
+  Easing: { in: jest.fn(), out: jest.fn(), inOut: jest.fn(), quad: jest.fn() },
+  useAnimatedStyle: jest.fn(),
+  useReducedMotion: () => false,
+  useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),
+  withDelay: jest.fn(),
+  withRepeat: jest.fn(),
+  withSequence: jest.fn(),
+  withTiming: jest.fn(),
+}));
+jest.mock('../src/voice', () => ({ sayAll: jest.fn(async () => {}), stop: jest.fn() }));
+jest.mock('../src/voice/recordings', () => ({ recordings: new Map() }));
 jest.mock('../src/timo/BobbingTimo', () => ({ BobbingTimo: () => null }));
 jest.mock('@shopify/react-native-skia', () => ({
   Canvas: () => null,
@@ -98,7 +112,9 @@ test('all numbers are shown, but only done ones and the next one are buttons', (
 });
 
 test('nothing else is written on the map, so nothing looks like a button that does nothing', () => {
-  expect(text(root.container)).toBe('Timova radionica brojeva' + '12345' + '678910' + '0');
+  expect(text(root.container)).toBe(
+    'Timova radionica brojeva' + 'Novi broj! Dodirni ga!' + 'Kreni!' + '12345' + '678910' + '0',
+  );
 });
 
 test.each([1, 2])('one tap opens %i', async (value) => {

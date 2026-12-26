@@ -1,13 +1,25 @@
 import { type Href, useIsFocused } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { voiceLines } from '../content/voice-lines';
+import { Bubble, MapTimo, StartButton } from '../src/map/Invitation';
+import { NUMBERS, NUMBERS_START_LEFT, NUMBERS_TIMO, START } from '../src/map/layout';
 import { MachineCard } from '../src/map/MachineCard';
 import { MapGames } from '../src/map/MapGames';
-import { numbersMap, ROWS } from '../src/map/numbersMap';
+import {
+  numbersMap,
+  type NumbersMap,
+  numbersShow,
+  type NumberStatus,
+  ROWS,
+} from '../src/map/numbersMap';
 import { NumberWheel } from '../src/map/NumberWheel';
+import { useGameOffer } from '../src/map/useGameOffer';
+import { useInvitation } from '../src/map/useInvitation';
 import { useLeaveFor } from '../src/map/useLeaveFor';
 import { useMap } from '../src/map/useMap';
-import { BobbingTimo } from '../src/timo/BobbingTimo';
+import { useShow } from '../src/map/useShow';
 import { HomeButton } from '../src/ui/HomeButton';
 import { useJustOpened } from '../src/ui/useJustOpened';
 
@@ -19,6 +31,21 @@ export default function NumbersScreen() {
   const justOpened = useJustOpened(useIsFocused()); // the counting screen has its "Dalje" over the wheels
 
   const { leaveFor } = useLeaveFor();
+  const begun = useShow(useMemo(() => (map ? numbersShow(map) : []), [map]));
+  const fresh = map?.finished !== undefined;
+  const hasNext = map?.yellow !== undefined;
+  const again = hasNext && map.done.includes(map.yellow!);
+  const line = hasNext ? (again ? 'again-number' : 'next-number') : undefined;
+  const games = useGameOffer('numbers');
+  const [taps, setTaps] = useState(0);
+  const waving = useInvitation({
+    visit: map,
+    line,
+    ready: !!map && begun('hop'),
+    repeat: fresh,
+    offer: games.makeOffer,
+    taps,
+  });
 
   function open(href: Href) {
     if (!justOpened()) leaveFor(href);
@@ -28,7 +55,7 @@ export default function NumbersScreen() {
     open({ pathname: '/number/[value]', params: { value, rest: rest.join() } });
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.screen} onTouchStart={() => setTaps((count) => count + 1)}>
       <View style={styles.floor} />
       <Text accessibilityRole="header" style={styles.title}>
         Timova radionica brojeva
@@ -36,14 +63,30 @@ export default function NumbersScreen() {
       {map && (
         <>
           {/* As on the letters map, Timo starts the session, also when no number is yellow. */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Timo"
+          <MapTimo
+            at={NUMBERS_TIMO}
+            width={NUMBERS_TIMO.width}
+            letter={String(map.session[0])}
+            hops={fresh && begun('hop')}
+            waving={waving}
             onPress={() => openNumbers(map.session)}
-            style={({ pressed }) => [styles.timo, pressed && styles.pressed]}
-          >
-            <BobbingTimo mood="show" letter={String(map.session[0])} />
-          </Pressable>
+          />
+          {/* Not before the hop: he would jump into his bubble. */}
+          {line && begun('start') && (
+            <>
+              {/* The card of an offered game takes its place. */}
+              {!games.offered && (
+                <View style={styles.bubblePlace}>
+                  <Bubble text={voiceLines[line].text} style={styles.bubble} />
+                </View>
+              )}
+              <StartButton
+                fresh={fresh}
+                onPress={() => openNumbers(map.session)}
+                style={styles.start}
+              />
+            </>
+          )}
           <View style={styles.numbers}>
             {ROWS.map((row) => (
               <View key={row[0]} style={styles.row}>
@@ -52,6 +95,10 @@ export default function NumbersScreen() {
                     key={value}
                     value={value}
                     status={map.status(value)}
+                    look={lookOf(value, map, begun)}
+                    popped={value === map.yellow && begun('pop')}
+                    fresh={fresh}
+                    bounces={value === map.finished && begun('bounce')}
                     onOpen={() => openNumbers(map.status(value) === 'next' ? map.session : [value])}
                   />
                 ))}
@@ -61,10 +108,17 @@ export default function NumbersScreen() {
           </View>
         </>
       )}
-      <MapGames section="numbers" onOpen={open} />
+      <MapGames section="numbers" games={games} onOpen={open} />
       <HomeButton />
     </View>
   );
+}
+
+/** During the show after a lesson a number looks as before until its step comes. */
+function lookOf(value: number, map: NumbersMap, begun: ReturnType<typeof useShow>): NumberStatus {
+  if (value === map.finished && !begun('bounce')) return 'next';
+  if (value === map.yellow && !begun('pop')) return map.done.includes(value) ? 'done' : 'later';
+  return map.status(value);
 }
 
 const styles = StyleSheet.create({
@@ -88,19 +142,18 @@ const styles = StyleSheet.create({
     lineHeight: 66,
     color: '#12304A',
   },
-  // His raised claws reach past this box, so nothing here may clip.
-  timo: { position: 'absolute', left: 36, top: 366, width: 250 },
-  pressed: { transform: [{ scale: 0.96 }] },
-  // The free space: right of Timo, from below the title down to the floor.
+  // Timo's column: his bubble, he, and "Kreni!", all left of the numbers.
+  bubblePlace: { position: 'absolute', left: 15, top: 100, width: 280, height: 154 },
+  bubble: { left: 0, right: 0, bottom: 0 },
+  start: { left: NUMBERS_START_LEFT, top: START.top },
+  // The free space: right of Timo, from below the button "Igre" down to the floor.
   numbers: {
     position: 'absolute',
-    left: 286,
+    left: NUMBERS.left,
     right: 0,
-    top: 94,
-    height: 586,
+    top: NUMBERS.top,
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
+    gap: NUMBERS.rowGap,
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 35 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: NUMBERS.gap },
 });

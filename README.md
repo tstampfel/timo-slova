@@ -70,13 +70,13 @@ The app hides the navigation bar, but a swipe from the edge brings it back for a
 1. **Turn off the taskbar**, so the bar holds no app icons: Settings > Display > **Taskbar**, off.
 2. **Turn off the palm swipe that takes a screenshot**: Settings > Advanced features > Motions and gestures. Otherwise a hand that slides over the screen can take pictures.
 3. **Set a PIN** as the screen lock, if the tablet has none: Settings > Lock screen.
-4. **Turn on app pinning**: search for **Pin app** in Settings, turn it on, then also turn on **Ask for PIN before unpinning**.
+4. **Turn on app pinning**: Settings > Security and privacy > More security settings > **Allow apps to be pinned**, on. Leave **Lock tablet after unpinning** on, so that leaving Timo needs the PIN. In Croatian: Postavke > Sigurnost i privatnost > Više sigurnosnih postavki > **Dopusti prikvačivanje aplikacija** and **Zaključaj tablet nakon otkvačivanja**.
 5. **Open Timo once**. If Android shows a message about viewing full screen, tap **Got it**; it comes only the first time.
-6. **Pin Timo**: in Timo, swipe up from the bottom edge and open the recent apps. Tap the Timo icon above its picture, then **Pin this app**.
+6. **Pin Timo**: in Timo, swipe up from the bottom edge and open the recent apps. Tap the Timo icon above its picture, then **Pin this app** (**Prikvači ovu aplikaciju**), and confirm with **OK** (**U redu**).
 7. Check that Timo still speaks while pinned.
 8. **Set the media volume** to about 12 of 15, so Timo is loud enough.
 
-To unpin, follow the hint the tablet shows when you pin the app, then enter the PIN. Pin Timo again after a restart.
+To unpin, swipe up from the bottom edge and hold. The tablet locks itself, then enter the PIN. Pin Timo again after a restart.
 
 Writing with the hand resting on the glass does not work: the tablet ignores all touches while it feels a palm. Put a folded dry cloth under the hand, or use a drawing glove that covers the little finger and the side of the hand. The cloth was tested, the glove was not.
 
