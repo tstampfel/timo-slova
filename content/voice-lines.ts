@@ -508,6 +508,14 @@ export const voiceLines: Record<string, VoiceLine> = {
   // The game "Autobus". Who gets in and out is added below.
   'bus-how-many': { text: 'Koliko ih je sad?' },
 
+  // The game "Nahrani Timu". How many cogs he wants is added below. He praises with 'hungry-yum'.
+  'feed-hungry': { text: 'Još sam gladan!' },
+  'feed-too-many': {
+    text: 'Ha-ha! Ne mogu više! Brojimo opet!',
+    spoken: 'Ha ha! Ne mogu više! Brojimo opet!',
+  },
+  'feed-tap-done': { text: 'Kad završiš, dodirni Gotovo!' },
+
   // The game "Ulovi slovo!". The sound of the letter follows; it is only heard, never shown.
   'catch-letter': { text: 'Koje slovo čuješ?' },
 
@@ -625,12 +633,31 @@ export function busLines(words: string[]): Record<string, VoiceLine> {
   return lines;
 }
 
+/** What Timo asks for in "Nahrani Timu": 1 zupčanik, and the same form for every other number. */
+export function feedLines(words: string[]): Record<string, VoiceLine> {
+  const lines: Record<string, VoiceLine> = {};
+  for (let count = 1; count < words.length; count++) {
+    const cogs = count === 1 ? 'zupčanik' : 'zupčanika';
+    lines[`feed-${count}`] = {
+      text: `Daj mi ${count} ${cogs}!`,
+      spoken: `Daj mi ${words[count]} ${cogs}!`,
+    };
+  }
+  return lines;
+}
+
 // From the numbers that have a word, so new numbers bring their sums and what the mouse takes.
 const numberWords: string[] = [];
 while (voiceLines[`number-${numberWords.length}`]) {
   numberWords.push(voiceLines[`number-${numberWords.length}`].text);
 }
-Object.assign(voiceLines, sumLines(numberWords), takingLines(numberWords), busLines(numberWords));
+Object.assign(
+  voiceLines,
+  sumLines(numberWords),
+  takingLines(numberWords),
+  busLines(numberWords),
+  feedLines(numberWords),
+);
 
 // Only the word of each letter, "Torta!", for the game "Gladni robot": "T kao TORTA!" would tell the
 // sound. A magic word has such a line already.

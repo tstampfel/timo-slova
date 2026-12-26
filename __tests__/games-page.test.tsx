@@ -207,7 +207,7 @@ describe('the page', () => {
   test('the first six number games fit on one page, in their order, each new one with its star', async () => {
     const names = [HOW_MANY, WHICH_MISSING, 'Stroj za zbrajanje', 'Most za Timu'];
     names.push('Spoji točke', 'Miš i sir');
-    const secondPage = ['Vlak do 20', 'Autobus'];
+    const secondPage = ['Vlak do 20', 'Autobus', 'Nahrani Timu'];
     expect(GAMES.numbers.map(({ name }) => name)).toEqual([...names, ...secondPage]);
     await open('/numbers', { numbers: TO_ZERO, addingRight: 6 });
     await press('Igre');
@@ -218,7 +218,7 @@ describe('the page', () => {
       const stars = card.queryAll(({ props }) => props.accessibilityLabel === NEW);
       expect(stars).toHaveLength(1);
     }
-    expect(find('Sljedeća stranica')).toHaveLength(0);
+    expect(find('Sljedeća stranica')).toHaveLength(1); // "Nahrani Timu" is open too
 
     // Where the cards and their stars are, by the styles they really have.
     const styleOf = (node: TestInstance) => StyleSheet.flatten(node.props.style);
@@ -382,6 +382,18 @@ describe('the offer', () => {
     expect((await loadProgress()).lastOffer).toEqual({ numbers: { at: 5, game: 'how-many' } });
     await wait(60_000);
     expect(offers()).toBe(1);
+  });
+
+  test('is "Nahrani Timu" with 1, 2 and 3 finished, and there is none before', async () => {
+    await open('/numbers', { numbers: [1, 2] });
+    await wait(60_000);
+    expect(offers()).toBe(0);
+    await act(async () => root.unmount());
+    await open('/numbers', { numbers: [1, 2, 3] });
+    await wait(8000);
+    expect(offers()).toBe(1);
+    expect(find(`${OFFER} Nahrani Timu`)).toHaveLength(1);
+    expect((await loadProgress()).lastOffer).toEqual({ numbers: { at: 3, game: 'feed-timo' } });
   });
 
   test('a tap on it opens that game, first the one that was not played yet', async () => {

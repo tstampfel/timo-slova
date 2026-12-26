@@ -16,6 +16,7 @@ import { buildWordOpen } from '../engine/buildWord';
 import { busOpen } from '../engine/bus';
 import { catchLetterOpen } from '../engine/catchLetter';
 import { connectDotsOpen } from '../engine/dots';
+import { feedOpen } from '../engine/feedTimo';
 import { gameToOffer, offerDue } from '../engine/gameOffer';
 import { howManyOpen } from '../engine/howMany';
 import { hungryOpen } from '../engine/hungryRobot';
@@ -25,6 +26,7 @@ import { isDone, LETTER_ORDER, madeWords } from '../engine/session';
 import { numberTrainOpen } from '../engine/numberTrain';
 import { takingOpen } from '../engine/taking';
 import { whichMissingOpen } from '../engine/whichMissing';
+import { FeedPicture } from '../feeding/FeedPicture';
 import { FOODS } from '../hungry/foods';
 import { HungryPicture } from '../hungry/HungryPicture';
 import { MouseAndCheese } from '../taking/picture';
@@ -154,6 +156,13 @@ export const GAMES: Record<Section, Game[]> = {
       href: '/bus',
       Picture: BusPicture,
       isOpen: busOpen,
+    },
+    {
+      id: 'feed-timo',
+      name: 'Nahrani Timu',
+      href: '/feed-timo',
+      Picture: FeedPicture,
+      isOpen: feedOpen,
     },
   ],
 };

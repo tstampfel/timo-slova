@@ -61,6 +61,7 @@ export type Progress = {
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
   addingRight?: number; // right sums that counted for the steps of 'adding': see src/engine/adding.ts
   takingRight?: number; // the same for 'taking': see src/engine/taking.ts
+  feedingRight?: number; // rounds of "Nahrani Timu" without a miss, up to 3: see src/engine/feedTimo.ts
   robotParts?: string[]; // letters whose part is on its robot; the part of any other finished letter waits
   robotsAwake?: string[]; // names of the worlds whose robot is awake
   lastDots?: string; // the picture finished last in "Spoji točke"

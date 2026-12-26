@@ -253,7 +253,7 @@ They open one after the other when 10 is finished. The idea: a full box of ten a
 - They are hard when one of their digits is hard, as 10 is. Their dates for review are under "What a session contains".
 - The numbers map has a second page for them, with an arrow, as soon as 10 is finished. The map opens on the page of the next number; without a new one, on the page of the number that Timo starts with. After a lesson it turns when the next number pops up. After a number played alone it stays on its page.
 - On the other page Timo and "Kreni!" still start the session, but he does not say "Dodirni ga!" and offers no game.
-- Koliko ih je?, Koji nedostaje? and Most za Timu stay at one digit, and Timo's machine at ten cogs. Stroj za zbrajanje, Miš i sir and Vlak do 20 use 11 to 20 as soon as they are finished, for all their numbers. Autobus stays at 10 passengers. Spoji točke stays at 10 dots.
+- Koliko ih je?, Koji nedostaje? and Most za Timu stay at one digit, and Timo's machine at ten cogs. Stroj za zbrajanje, Miš i sir and Vlak do 20 use 11 to 20 as soon as they are finished, for all their numbers. Autobus stays at 10 passengers, and Nahrani Timu at 10 cogs. Spoji točke stays at 10 dots.
 
 ### Koliko ih je?
 
@@ -314,6 +314,20 @@ They open one after the other when 10 is finished. The idea: a full box of ten a
 - The writing is shared with the other two: `src/count/result.ts` and `src/count/ResultGame.tsx`.
 - With reduced motion the bus and the passengers are at each place at once, and the raised arms stand still. After the background the current way takes its whole time again.
 
+### Nahrani Timu
+
+- Giving an amount, the other way round from "Koliko ih je?". Open when 1, 2 and 3 are done. The rules are in `src/engine/feedTimo.ts`.
+- Three rounds with three different finished numbers from 1 to 10. More cogs would be too small for a finger, so it stays at 10 when 11 to 20 are finished too.
+- "Daj mi 5 zupčanika!" and the big number. In the box are always 3 more cogs than needed. Each tapped one flies into his mouth and he says the next number; a new number cuts off the one before. Every finger works at once.
+- A cog counts from the tap on, so nothing is lost or counted twice while it flies. The box takes no taps in the first half second of a round.
+- "Gotovo" comes with the first cog. Too few: "Još sam gladan!", he keeps the cogs, and the button comes back with the next one, so a double tap is one miss. It works while other fingers are on the box: `src/feeding/FinishButton.tsx`.
+- Too many: "Ha-ha! Ne mogu više! Brojimo opet!" The extra ones fly back, and he counts the others, at least 1 second for each. Then the amount is right, and the round is over without another tap.
+- Right: the big number lights up, "Njam, njam! Bravo!", and the next round comes by itself. After the last one: "Još jednom" and the house.
+- After the 2nd miss in a round as many cogs glow as are still needed.
+- The small circles below the number fill with the cogs. They are gone after 3 rounds without a miss, over all games together, and come back only while he counts again. Saved are that it was played and `Progress.feedingRight`, up to 3. A broken one starts again from 0.
+- Without a tap for 8 seconds he says once more what he wants, or "Kad završiš, dodirni Gotovo!" when he has got something.
+- After the background he asks again, and the given cogs stay given. He does not laugh again, but goes on with counting, and a round that was over does not come back. With reduced motion the cogs are at each place at once.
+
 ### Spoji točke
 
 - Open when 1-5 are done. The child draws from dot to dot, and a picture appears. There are no misses.
@@ -362,7 +376,7 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write, catch-letter, adding, taking, number-train, bus, bridge, hungry-robot, build-word, magic-door
+app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write, catch-letter, adding, taking, number-train, bus, feed-timo, bridge, hungry-robot, build-word, magic-door
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
@@ -371,6 +385,7 @@ src/adding/     Stroj za zbrajanje
 src/taking/     the game Miš i sir
 src/train/      the game Vlak do 20
 src/bus/        the game Autobus
+src/feeding/    the game Nahrani Timu
 src/bridge/     the game Most za Timu
 src/dots/       the game "Spoji točke": its canvas and pictures
 src/hungry/     the game Gladni robot
@@ -457,12 +472,13 @@ export type Progress = {
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
   numberSeen?: Record<string, string>; // when each was finished last, as lastSeen; from the first writing of 11 to 20 on
-  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'taking', 'number-train', 'bus', 'bridge-letters', 'bridge-numbers', 'connect-dots', 'hungry-robot', 'build-word', 'magic-door', and 'words' once opened
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'taking', 'number-train', 'bus', 'feed-timo', 'bridge-letters', 'bridge-numbers', 'connect-dots', 'hungry-robot', 'build-word', 'magic-door', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
   robotParts?: string[];              // letters whose part is on its robot; the part of any other finished letter waits
   robotsAwake?: string[];             // names of the worlds whose robot is awake
   addingRight?: number;               // right sums that counted for the steps of 'adding'
   takingRight?: number;               // the same for 'taking'
+  feedingRight?: number;              // rounds of 'feed-timo' without a miss, up to 3
   lastDots?: string;                  // the picture finished last in "Spoji točke"
   hand: 'left' | 'right';
 };
