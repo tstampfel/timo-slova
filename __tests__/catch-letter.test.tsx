@@ -10,7 +10,8 @@ import type * as CurrentProgress from '../src/storage/currentProgress';
 import { freshProgress, loadProgress, saveProgress } from '../src/storage/progress';
 import { isSpeaking, sayAll, stop } from '../src/voice';
 
-// The real game, router and storage. Only the drawings, the voice and the map are replaced.
+// The real game, router and storage. Only the drawings, the voice and the page "Igre" are
+// replaced. How the game is reached is tested in games-page.test.tsx.
 jest.mock('../src/timo/Timo', () => ({ Timo: ({ mood }: { mood: string }) => `timo:${mood}` }));
 const mockConfettiStart = jest.fn();
 jest.mock('../src/confetti/Confetti', () => ({
@@ -61,7 +62,7 @@ jest.mock('../src/storage/currentProgress', () => ({
 
 const routes: Record<string, { default: () => React.ReactNode }> = {
   './_layout.tsx': { default: () => <Stack screenOptions={{ headerShown: false }} /> },
-  './letters.tsx': { default: () => 'the map' },
+  './letter-games.tsx': { default: () => 'the page' },
   './catch-letter.tsx': { default: CatchLetterRoute },
 };
 const context = Object.assign((id: string) => routes[id], {
@@ -149,7 +150,7 @@ afterEach(async () => {
   jest.useRealTimers();
 });
 
-const MAP = 'the map';
+const PAGE = 'the page';
 const LISTEN = 'Poslušaj opet';
 const AGAIN = 'Još jednom';
 
@@ -359,13 +360,13 @@ test('a question cut off by the background is asked again, and no balloon opens 
   expect(balloons().length).toBe(5);
 });
 
-test('the house stops Timo, leads to the map and saves nothing', async () => {
+test('the house stops Timo, leads to the page "Igre" and saves nothing', async () => {
   await openGame();
   const before = await loadProgress();
   await playRound();
   jest.mocked(stop).mockClear();
-  await tap(button('Natrag')!);
-  expect(shown()).toContain(MAP);
+  await tap(button('Natrag na igre')!);
+  expect(shown()).toContain(PAGE);
   expect(stop).toHaveBeenCalled();
   expect(await loadProgress()).toEqual(before);
 });

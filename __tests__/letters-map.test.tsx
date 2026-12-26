@@ -21,8 +21,27 @@ jest.mock('@shopify/react-native-skia', () => ({
   Group: () => null,
   Path: () => null,
 }));
+jest.mock('../src/map/MapGames', () => ({
+  MapGames: ({ section, onOpen }: { section: string; onOpen: (href: string) => void }) => {
+    const { Pressable } = jest.requireActual('react-native');
+    return <Pressable accessibilityLabel="Igre" onPress={() => onOpen(`/${section}`)} />;
+  },
+}));
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: ({ children }: { children: React.ReactNode }) => children },
+  Easing: { in: jest.fn(), out: jest.fn(), inOut: jest.fn(), quad: jest.fn() },
+  useAnimatedStyle: jest.fn(),
+  useReducedMotion: () => false,
+  useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),
+  withDelay: jest.fn(),
+  withRepeat: jest.fn(),
+  withSequence: jest.fn(),
+  withTiming: jest.fn(),
+}));
+jest.mock('../src/voice', () => ({ sayAll: jest.fn(async () => {}), stop: jest.fn() }));
+jest.mock('../src/voice/recordings', () => ({ recordings: new Map() }));
 jest.mock('../src/timo/BobbingTimo', () => ({ BobbingTimo: () => 'timo' }));
-jest.mock('../src/voice/canSay', () => ({ canSay: () => true }));
 jest.mock('../src/storage/currentProgress', () => ({ currentProgress: jest.fn() }));
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -175,7 +194,7 @@ test('an earlier world shows only its finished letters', async () => {
 
 test('with all letters finished Timo starts the session and the letter below him opens alone', async () => {
   await open(LETTER_ORDER.length);
-  expect(buttons()).toEqual(['Slovo I', 'Timo', 'Slovo T', 'Slovo A', 'Slovo M', 'Slovo O']);
+  expect(buttons()).toEqual(['Slovo I', 'Slovo T', 'Slovo A', 'Slovo M', 'Slovo O', 'Timo']);
   await tap('Slovo I');
   expect(mockNavigate).toHaveBeenLastCalledWith(lesson('I'));
   await playAndReturn();
@@ -183,14 +202,13 @@ test('with all letters finished Timo starts the session and the letter below him
   expect(mockNavigate).toHaveBeenLastCalledWith(lesson('I', 'T'));
 });
 
-test.each(['Slovo T', 'Timo', 'Čarobna riječ', 'Moje riječi', 'Slušaj i napiši'])(
+test.each(['Slovo T', 'Timo', 'Čarobna riječ', 'Igre'])(
   'after a tap on %s the map takes no other tap until it is shown again',
   async (first) => {
     await open(LETTER_ORDER.length, () => {
       progress.words.push('TATA');
     });
-    const games = ['Čarobna riječ', 'Moje riječi', 'Slušaj i napiši'];
-    const others = ['Slovo A', 'Timo', ...games, 'Svijet Garaža'];
+    const others = ['Slovo A', 'Timo', 'Čarobna riječ', 'Igre', 'Svijet Garaža'];
     await tap(first);
     for (const other of others) await tap(other);
     expect(mockNavigate).toHaveBeenCalledTimes(1);

@@ -1,9 +1,10 @@
-import { Canvas, Group, Path } from '@shopify/react-native-skia';
+import { Group, Path } from '@shopify/react-native-skia';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { StillCanvas } from '../ui/StillCanvas';
+import { NEXT_WHEEL, starsOfNumber, WHEEL_SIZE } from './layout';
+import { Bounce, Pop } from './Moves';
 import type { NumberStatus } from './numbersMap';
-
-const WHEEL_SIZE = 160;
 
 /** Twelve teeth around 0, 0. */
 const WHEEL =
@@ -15,27 +16,43 @@ const COLORS: Record<NumberStatus, { wheel: string; number: string }> = {
   later: { wheel: '#D3DEE4', number: '#4A6070' },
 };
 
-type Props = { value: number; status: NumberStatus; onOpen: () => void };
+type Props = {
+  value: number;
+  status: NumberStatus;
+  look?: NumberStatus; // during the show after a lesson it may still look as before
+  popped?: boolean; // the next number: it is big, with stars, and pulses
+  fresh?: boolean; // and it pops up
+  bounces?: boolean; // just finished
+  onOpen: () => void;
+};
 
 /** A number on its cog wheel. A later one is only a picture. */
-export function NumberWheel({ value, status, onOpen }: Props) {
+export function NumberWheel(props: Props) {
+  const { value, status, look = status, popped, fresh = false, bounces = false, onOpen } = props;
   const label = `Broj ${value}`;
-  const { wheel, number } = COLORS[status];
-  const picture = (
-    <>
-      <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+  const { wheel, number } = COLORS[look];
+  const drawing = (
+    <View style={styles.wheel}>
+      <StillCanvas style={StyleSheet.absoluteFill} pointerEvents="none">
         <Group transform={[{ translateX: WHEEL_SIZE / 2 }, { translateY: WHEEL_SIZE / 2 }]}>
           <Path path={WHEEL} color={wheel} />
           <Path path={WHEEL} color="#34495A" style="stroke" strokeWidth={5} strokeJoin="round" />
         </Group>
-      </Canvas>
+      </StillCanvas>
       <Text style={[styles.number, { color: number }]}>{value}</Text>
-    </>
+    </View>
+  );
+  const picture = popped ? (
+    <Pop fresh={fresh} size={NEXT_WHEEL} stars={starsOfNumber(value)}>
+      {drawing}
+    </Pop>
+  ) : (
+    <Bounce on={bounces}>{drawing}</Bounce>
   );
 
   if (status === 'later') {
     return (
-      <View accessible accessibilityLabel={label} style={styles.wheel}>
+      <View accessible accessibilityLabel={label}>
         {picture}
       </View>
     );
@@ -45,7 +62,7 @@ export function NumberWheel({ value, status, onOpen }: Props) {
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onOpen}
-      style={({ pressed }) => [styles.wheel, pressed && styles.pressed]}
+      style={({ pressed }) => pressed && styles.pressed}
     >
       {picture}
     </Pressable>

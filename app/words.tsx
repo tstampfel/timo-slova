@@ -1,15 +1,15 @@
-import { useIsFocused, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { words } from '../content/words';
 import { madeWords } from '../src/engine/session';
 import { useMap } from '../src/map/useMap';
+import { finishGame } from '../src/storage/currentProgress';
 import type { Progress, Word } from '../src/types';
-import { Arrow } from '../src/ui/Arrow';
 import { Hills } from '../src/ui/Hills';
 import { HomeButton } from '../src/ui/HomeButton';
-import { SETTLE_MS, useJustOpened } from '../src/ui/useJustOpened';
+import { usePages } from '../src/ui/usePages';
 import { WordScene } from '../src/word/WordScene';
 
 // Sizes on the 1280 x 800 screen. Everything ends above 732, as on the letters map.
@@ -21,28 +21,16 @@ const toAlbum = (progress: Progress) => madeWords(progress, words);
 export default function WordsScreen() {
   const router = useRouter();
   const made = useMap(toAlbum) ?? [];
-  const [page, setPage] = useState(0);
-  // The button of the map and the "Dalje" of a word are where the right arrow is.
-  const justOpened = useJustOpened(useIsFocused());
-  const justTapped = useRef(false);
-
-  /** One tap at a time: the second tap of a double tap must not turn another page or open a word. */
-  function takesTap(): boolean {
-    if (justOpened() || justTapped.current) return false;
-    justTapped.current = true;
-    setTimeout(() => (justTapped.current = false), SETTLE_MS);
-    return true;
-  }
-
-  function turnTo(next: number) {
-    if (takesTap()) setPage(next);
-  }
+  const { shown, arrows, takesTap } = usePages(made, ON_PAGE);
+  // Opening the album is all there is to play, so its card on the page "Igre" is no longer new.
+  useEffect(() => {
+    finishGame('words');
+  }, []);
 
   function openWord(id: string) {
     if (takesTap()) router.navigate({ pathname: '/word/[id]', params: { id, from: 'album' } });
   }
 
-  const start = page * ON_PAGE;
   return (
     <View style={styles.screen}>
       <Hills />
@@ -50,33 +38,12 @@ export default function WordsScreen() {
         Moje riječi
       </Text>
       <View style={styles.cards}>
-        {made.slice(start, start + ON_PAGE).map((word) => (
+        {shown.map((word) => (
           <WordCard key={word.id} word={word} onOpen={() => openWord(word.id)} />
         ))}
       </View>
-      {page > 0 && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Prethodna stranica"
-          onPress={() => turnTo(page - 1)}
-          style={({ pressed }) => [styles.arrow, styles.back, pressed && styles.pressed]}
-        >
-          <View style={styles.toLeft}>
-            <Arrow color="#12304A" />
-          </View>
-        </Pressable>
-      )}
-      {start + ON_PAGE < made.length && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Sljedeća stranica"
-          onPress={() => turnTo(page + 1)}
-          style={({ pressed }) => [styles.arrow, styles.next, pressed && styles.pressed]}
-        >
-          <Arrow color="#12304A" />
-        </Pressable>
-      )}
-      <HomeButton to="/letters" label="Natrag na slova" />
+      {arrows}
+      <HomeButton to="/letter-games" label="Natrag na igre" />
     </View>
   );
 }
@@ -144,17 +111,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     color: '#12304A',
   },
-  arrow: {
-    position: 'absolute',
-    top: 24,
-    width: 80,
-    height: 80,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-  },
-  back: { left: 1056 },
-  next: { left: 1152 },
-  toLeft: { transform: [{ rotate: '180deg' }] },
 });

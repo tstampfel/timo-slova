@@ -1,49 +1,69 @@
 import { type Href, useIsFocused } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { letters } from '../content/letters';
 import { words } from '../content/words';
-import { listenWriteOpen } from '../src/engine/listenWrite';
-import { LETTER_ORDER, madeWords } from '../src/engine/session';
-import { AlbumButton } from '../src/map/AlbumButton';
-import { GameCard } from '../src/map/GameCard';
+import { LETTER_ORDER } from '../src/engine/session';
 import { LetterPath } from '../src/map/LetterPath';
-import { lettersMap, type LettersMap, type World } from '../src/map/lettersMap';
+import { ROAD_PARTS } from '../src/map/layout';
+import {
+  lettersMap,
+  type LettersMap,
+  lettersShow,
+  type World,
+  WORLDS,
+} from '../src/map/lettersMap';
+import { MapGames } from '../src/map/MapGames';
 import { Scenery } from '../src/map/Scenery';
+import { useGameOffer } from '../src/map/useGameOffer';
+import { useInvitation } from '../src/map/useInvitation';
 import { useLeaveFor } from '../src/map/useLeaveFor';
 import { useMap } from '../src/map/useMap';
+import { useShow } from '../src/map/useShow';
 import { WordStar } from '../src/map/WordStar';
 import { WorldCards } from '../src/map/WorldCards';
 import type { Progress } from '../src/types';
 import { HomeButton } from '../src/ui/HomeButton';
-import { LOUDSPEAKER } from '../src/ui/ListenButton';
 import { useJustOpened } from '../src/ui/useJustOpened';
-import { canSay } from '../src/voice/canSay';
 
 // Sizes and colours from docs/design/Home.dc.html, on its 1280 x 800 screen.
 
 const available = letters.map(({ id }) => id);
-const toMap = (progress: Progress) => ({
-  ...lettersMap(progress, available, words),
-  album: madeWords(progress, words).length > 0,
-  listenWrite: listenWriteOpen(progress, letters, canSay), // the game has its card
-});
+const toMap = (progress: Progress, last?: LettersMap) =>
+  lettersMap(progress, available, words, last);
 
 export default function LettersScreen() {
   const map = useMap(toMap);
   const justOpened = useJustOpened(useIsFocused()); // a late tap of the child must not open anything
   const { leaving, leaveFor } = useLeaveFor();
+  const [taps, setTaps] = useState(0);
   // The world the child has picked, also while its letter is played. Without one, the current world.
   const [picked, setPicked] = useState<World>();
-  const shown = picked ?? map?.world;
+  // After a lesson, the map moves to the current world only when the next letter pops up.
+  const begun = useShow(useMemo(() => (map ? lettersShow(map) : []), [map]));
+  const finished = begun('pop') ? undefined : map?.finished;
+  const lastWorld = finished && WORLDS.find((world) => world.letters.includes(finished));
+  const shown = picked ?? (lastWorld || map?.world);
 
-  /** Not for a late tap. For everything on the map except Timo and the yellow letter. */
+  const yellow = map?.yellow;
+  const line = yellow && (map.done.includes(yellow) ? 'again-letter' : 'next-letter');
+  const games = useGameOffer('letters');
+  const waving = useInvitation({
+    visit: map,
+    line,
+    ready: !!map && begun('hop') && shown?.name === map.world.name,
+    repeat: !!map?.finished,
+    offer: games.makeOffer,
+    taps,
+  });
+
+  /** Not for a late tap. */
   const open = (href: Href) => !justOpened() && leaveFor(href);
 
   function startSession([glyph, ...rest]: string[]) {
     const params = { glyph, rest: rest.join() };
-    if (leaveFor({ pathname: '/lesson/[glyph]', params })) setPicked(undefined);
+    if (open({ pathname: '/lesson/[glyph]', params })) setPicked(undefined);
   }
 
   /** A finished letter alone. Its lesson may change the current world, but not the shown one. */
@@ -52,45 +72,56 @@ export default function LettersScreen() {
   }
 
   function showWorld(world: World) {
+    if (world.name === shown?.name) return; // picked, it would stop the move to the next world
     if (!leaving.current && !justOpened()) setPicked(world);
   }
 
   return (
-    <View style={styles.screen}>
-      <Scenery rocket={shown?.name === 'Raketa'} />
+    <View style={styles.screen} onTouchStart={() => setTaps((count) => count + 1)}>
+      <Scenery
+        world={shown?.name ?? ''}
+        filled={map && shown ? filledRoad(map, shown, begun('path')) : 0}
+      />
       <Text accessibilityRole="header" style={styles.title}>
         Pomozi Timu pronaći slova!
       </Text>
       {map && shown && (
         <>
           <Count map={map} shown={shown} />
-          <WorldCards map={map} shown={shown} onShow={showWorld} />
+          <WorldCards
+            map={map}
+            shown={shown}
+            bounces={!!lastWorld && begun('card')}
+            onShow={showWorld}
+          />
           {map.word && (
             <WordStar
               onPress={() => open({ pathname: '/word/[id]', params: { id: map.word!.id } })}
             />
           )}
-          {map.album && <AlbumButton onOpen={() => open('/words')} />}
-          {map.listenWrite && (
-            <View style={[styles.game, map.album && styles.besideAlbum]}>
-              <GameCard
-                name="Slušaj i napiši"
-                icon={LOUDSPEAKER}
-                onOpen={() => open('/listen-write')}
-              />
-            </View>
-          )}
           <LetterPath
             map={map}
             shown={shown}
+            begun={begun}
+            line={games.offered ? undefined : line}
+            waving={waving}
             onStart={() => startSession(map.session)}
             onPick={openLetter}
           />
         </>
       )}
+      <MapGames section="letters" games={games} onOpen={open} />
       <HomeButton />
     </View>
   );
+}
+
+/** The road is filled up to the last finished letter, and then up to the yellow one. */
+function filledRoad(map: LettersMap, shown: World, toYellow: boolean): number {
+  const last = shown.letters.findLastIndex(
+    (letter) => map.done.includes(letter) || (toYellow && letter === map.yellow),
+  );
+  return ROAD_PARTS[last] ?? 0;
 }
 
 /** One dot for each letter of the shown world, and the number of all finished letters. */
@@ -128,8 +159,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 14,
   },
-  game: { position: 'absolute', right: 32, top: 24 }, // beside the title, above the path
-  besideAlbum: { right: 144 },
   dots: { flexDirection: 'row', gap: 8 },
   dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 3, borderColor: '#12304A' },
   doneDot: { borderColor: '#F0563F', backgroundColor: '#F0563F' },

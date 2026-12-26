@@ -6,7 +6,7 @@ const BALLOONS = [
   { letter: 'O', left: 226, top: 40, color: '#7FB9DC' },
 ];
 
-/** The picture of "Ulovi slovo!" on its card, 340 x 180: see docs/design/Igre.dc.html. */
+/** The picture of "Ulovi slovo!" on its card: see docs/design/Igre.dc.html. */
 export function CatchPicture() {
   return (
     <View style={styles.picture}>
@@ -23,7 +23,7 @@ export function CatchPicture() {
 }
 
 const styles = StyleSheet.create({
-  picture: { width: 340, height: 180, borderRadius: 22, backgroundColor: '#EAF3EC' },
+  picture: { width: 340, height: 180 },
   place: { position: 'absolute', alignItems: 'center' },
   balloon: {
     width: 73,

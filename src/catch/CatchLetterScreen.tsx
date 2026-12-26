@@ -6,6 +6,7 @@ import { Confetti } from '../confetti/Confetti';
 import { allPopped, type CatchRound, glows, isOver, isRoundDone } from '../engine/catchLetter';
 import { Timo } from '../timo/Timo';
 import type { Mood } from '../types';
+import { AgainButton } from '../ui/AgainButton';
 import { Hills } from '../ui/Hills';
 import { HOUSE, Icon } from '../ui/Icon';
 import { LOUDSPEAKER } from '../ui/ListenButton';
@@ -66,10 +67,9 @@ export function CatchLetterScreen({ newGame, onDone, onHome }: Props) {
       </Pressable>
 
       {ready ? (
-        <Pressable accessibilityRole="button" onPress={again} style={styles.again}>
-          <Icon paths={AGAIN} size={48} color="#FFFFFF" />
-          <Text style={styles.againText}>Još jednom</Text>
-        </Pressable>
+        <View style={styles.again}>
+          <AgainButton onPress={again} />
+        </View>
       ) : (
         PLACES.map((place, i) =>
           popped.includes(i) ? null : (
@@ -87,7 +87,7 @@ export function CatchLetterScreen({ newGame, onDone, onHome }: Props) {
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Natrag"
+        accessibilityLabel="Natrag na igre"
         onPress={go(onHome)}
         style={styles.home}
       >
@@ -96,8 +96,6 @@ export function CatchLetterScreen({ newGame, onDone, onHome }: Props) {
     </View>
   );
 }
-
-const AGAIN = ['M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8', 'M21 3v5h-5'];
 
 const text = { fontFamily: 'Baloo2_700Bold', color: '#12304A' };
 
@@ -142,18 +140,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#12304A',
   },
-  again: {
-    position: 'absolute',
-    left: 640,
-    top: 330,
-    width: 370,
-    height: 120,
-    borderRadius: 60,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 18,
-    backgroundColor: '#F0563F',
-  },
-  againText: { ...text, fontSize: 44, lineHeight: 56, color: '#FFFFFF' },
+  again: { position: 'absolute', left: 785, top: 340 }, // the middle of the balloons
 });

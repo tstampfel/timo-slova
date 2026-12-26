@@ -8,7 +8,7 @@ import { currentProgress, finishGame } from '../src/storage/currentProgress';
 import type { Progress } from '../src/types';
 import { canSay } from '../src/voice/canSay';
 
-/** The game "Ulovi slovo!". Until the page "Igre" is there, its house leads to the letters map. */
+/** The game "Ulovi slovo!": three rounds, then again or back to the page "Igre". */
 export default function CatchLetterRoute() {
   const router = useRouter();
   const [progress, setProgress] = useState<Progress>();
@@ -21,7 +21,7 @@ export default function CatchLetterRoute() {
     <CatchLetterScreen
       newGame={() => catchRounds(progress, letters, canSay)}
       onDone={finishCatchLetter}
-      onHome={() => router.dismissTo('/letters')}
+      onHome={() => router.dismissTo('/letter-games')}
     />
   );
 }
