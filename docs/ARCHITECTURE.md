@@ -241,7 +241,7 @@ They open one after the other when 10 is finished. The idea: a full box of ten a
 - They are hard when one of their digits is hard, as 10 is. Their dates for review are under "What a session contains".
 - The numbers map has a second page for them, with an arrow, as soon as 10 is finished. The map opens on the page of the next number; without a new one, on the page of the number that Timo starts with. After a lesson it turns when the next number pops up. After a number played alone it stays on its page.
 - On the other page Timo and "Kreni!" still start the session, but he does not say "Dodirni ga!" and offers no game.
-- Koliko ih je?, Koji nedostaje? and Most za Timu stay at one digit, and Timo's machine at ten cogs. Stroj za zbrajanje, Miš i sir and Vlak do 20 use 11 to 20 as soon as they are finished, for all their numbers. Autobus stays at 10 passengers. Spoji točke stays at 10 dots.
+- Koliko ih je?, Koji nedostaje? and Most za Timu stay at one digit, Tko ima više? at ten balls, and Timo's machine at ten cogs. Stroj za zbrajanje, Miš i sir and Vlak do 20 use 11 to 20 as soon as they are finished, for all their numbers. Autobus stays at 10 passengers. Spoji točke stays at 10 dots.
 
 ### Koliko ih je?
 
@@ -325,6 +325,19 @@ They open one after the other when 10 is finished. The idea: a full box of ten a
 - The next train comes by itself. After the last one there are only "Još jednom" and the house. The card is hidden then, but stays mounted.
 - Only that it was played is saved. With reduced motion a train is there, or away, at once. After the background it goes on where it was.
 
+### Tko ima više?
+
+- Comparing amounts. Open when 1-5 are done. The rules are in `src/engine/whoHasMore.ts`.
+- Two robot friends, Garaža and Selo kapa, each with 1 to 10 balls, only finished numbers. All balls have the same size and lie equally close, in rows of three, so a group is never bigger only because it is spread wider.
+- Five rounds, never the same two amounts twice. In the first three one group has at least 3 more. In the last two it has 1 more, or both are equal: at most one round of a game, and some games have none.
+- "Dodirni gdje ima VIŠE!" Every third round asks "Dodirni gdje ima MANJE!".
+- The third button, "= Isto", is there only in the last two rounds, equal or not, so it does not give the answer away. Then Timo adds "Ako ih je isto, dodirni ISTO!", and the button pops once when he says its name.
+- The groups take taps when the question was heard, or after 3 seconds without speech. The speaker asks again, but not while Timo speaks. Without a tap for 8 seconds he asks once more, once in a round.
+- After a tap, right or wrong, Timo counts both groups aloud, first the left one. The balls glow one by one, and the number of each group comes below it with its last ball. More taps do nothing until then.
+- Right: "Bravo!", and the robot that was found raises an arm. The next round comes by itself. After the last one: "Još jednom" and the house.
+- Wrong: "Skoro! Probaj još jednom." and the question. The numbers stay, so a right tap after a miss is praised without counting again. After the 2nd miss the answer glows, also "Isto".
+- Only that it was played is saved. With reduced motion nothing shakes or pops, and the arm is up at once. After the background Timo asks again, or counts on from the ball he was at.
+
 ### Timo's machine
 
 Ten cogs start Timo's rocket. Its card is on the numbers map as soon as 10 is done, and stays. Only that it was played is saved.
@@ -350,7 +363,7 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write, catch-letter, adding, taking, number-train, bus, bridge, hungry-robot, build-word
+app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write, catch-letter, adding, taking, number-train, bus, who-has-more, bridge, hungry-robot, build-word
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
@@ -359,6 +372,7 @@ src/adding/     Stroj za zbrajanje
 src/taking/     the game Miš i sir
 src/train/      the game Vlak do 20
 src/bus/        the game Autobus
+src/more/       the game Tko ima više?
 src/bridge/     the game Most za Timu
 src/dots/       the game "Spoji točke": its canvas and pictures
 src/hungry/     the game Gladni robot
@@ -444,7 +458,7 @@ export type Progress = {
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
   numberSeen?: Record<string, string>; // when each was finished last, as lastSeen; from the first writing of 11 to 20 on
-  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'taking', 'number-train', 'bus', 'bridge-letters', 'bridge-numbers', 'connect-dots', 'hungry-robot', 'build-word', and 'words' once opened
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'taking', 'number-train', 'bus', 'who-has-more', 'bridge-letters', 'bridge-numbers', 'connect-dots', 'hungry-robot', 'build-word', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
   robotParts?: string[];              // letters whose part is on its robot; the part of any other finished letter waits
   robotsAwake?: string[];             // names of the worlds whose robot is awake
