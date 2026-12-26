@@ -9,20 +9,21 @@ const FILL_MS = 500; // the step 'path' of useShow
 const road = { path: ROAD, style: 'stroke', strokeCap: 'round' } as const;
 
 type Props = {
-  rocket: boolean;
+  world: string; // the name of the shown world
   filled: number; // the part of the road that is yellow, from 0 to 1
 };
 
 /** The land behind the letters. Only the first world has something of its own: the rocket. */
-export function Scenery({ rocket, filled }: Props) {
+export function Scenery({ world, filled }: Props) {
   return (
     <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
       <Circle cx={1120} cy={170} r={66} color="#FFE08A" />
       <Path path="M0 420 Q200 300 440 390 T900 350 T1280 400 V800 H0 Z" color="#9BD6BC" />
       <Path path="M0 520 Q300 420 640 500 T1280 470 V800 H0 Z" color="#7CC7A6" />
       <Path {...road} color="#F6E7B8" strokeWidth={54} />
-      {filled > 0 && <Filled part={filled} />}
-      {rocket && <Rocket />}
+      {/* The key: another world shows its own length at once. */}
+      {filled > 0 && <Filled key={world} part={filled} />}
+      {world === 'Raketa' && <Rocket />}
     </Canvas>
   );
 }

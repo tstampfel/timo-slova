@@ -83,7 +83,7 @@ export default function LettersScreen() {
   return (
     <View style={styles.screen} onTouchStart={() => setTaps((count) => count + 1)}>
       <Scenery
-        rocket={shown?.name === 'Raketa'}
+        world={shown?.name ?? ''}
         filled={map && shown ? filledRoad(map, shown, begun('path')) : 0}
       />
       <Text accessibilityRole="header" style={styles.title}>

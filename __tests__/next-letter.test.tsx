@@ -37,7 +37,12 @@ jest.mock('react-native-reanimated', () => ({
   useSharedValue: (start: number) =>
     mockUseState(() => {
       let value = start;
-      return { get: () => value, set: (next: number) => (value = next) };
+      let from = start;
+      const set = (next: number) => {
+        from = value;
+        value = next;
+      };
+      return { get: () => value, set, from: () => from };
     })[0],
   withDelay: (_: number, to: number) => to,
   withRepeat: (to: number) => to,
@@ -45,6 +50,15 @@ jest.mock('react-native-reanimated', () => ({
   withTiming: (to: number) => to,
 }));
 jest.mock('../src/voice', () => ({ sayAll: jest.fn(async () => {}), stop: jest.fn() }));
+// The maps do not pass an offer yet, so the tests put one in.
+let mockOffer: (() => void) | undefined;
+jest.mock('../src/map/useInvitation', () => {
+  const real = jest.requireActual('../src/map/useInvitation');
+  return {
+    useInvitation: (invitation: object) =>
+      real.useInvitation(mockOffer ? { ...invitation, offer: mockOffer } : invitation),
+  };
+});
 jest.mock('../src/voice/canSay', () => ({ canSay: () => true }));
 jest.mock('../src/map/MachineCard', () => ({ MachineCard: () => null }));
 jest.mock('../src/timo/BobbingTimo', () => ({
@@ -136,10 +150,10 @@ const timoHeight = () => styleNow(labelled('Timo').parent!)[1].translateY;
 const paths = (node: TestInstance) => node.queryAll((n) => n.type === 'Path');
 const wheel = (value: number) => paths(labelled(`Broj ${value}`)).at(-2)!.props.color;
 /** The yellow part of the road, from 0 to 1. */
-const road = () =>
-  paths(root.container)
-    .find((n) => n.props.strokeWidth === 22)
-    ?.props.end.get();
+const roadEnd = () => paths(root.container).find((n) => n.props.strokeWidth === 22)?.props.end;
+const road = () => roadEnd().get();
+/** Where its last movement began. The same as `road` when it did not move. */
+const roadFrom = () => roadEnd().from();
 const GREEN = '#1F8A6D';
 const YELLOW = '#FFC533';
 const PALE = '#D9ECF5';
@@ -153,6 +167,7 @@ beforeEach(() => {
     return { remove: jest.fn() } as never;
   });
   day = 0;
+  mockOffer = undefined;
   progress = { version: 1, glyphs: {}, words: [], numbers: [], hand: 'right' };
   jest.mocked(currentProgress).mockImplementation(async () => progress);
   root = createRoot();
@@ -328,6 +343,7 @@ test('each step moves only its own part: T bounces, the road fills, A pops, Timo
   expect(parts()).toEqual([1.2, ROAD_PARTS[1], 1, T]);
   await wait(300);
   expect(parts()).toEqual([1.2, ROAD_PARTS[2], 1, T]);
+  expect(roadFrom()).toBe(ROAD_PARTS[1]);
   await wait(500);
   expect(parts()).toEqual([1.2, ROAD_PARTS[2], popped, T]);
   await wait(550);
@@ -368,6 +384,9 @@ test('the later letters of the finished world stay until the map moves to a hard
   await wait(50);
   expect(world()).toEqual(['Raketa']);
   expect(letters()).toContain('ITAMO');
+  await tap('Svijet Garaža'); // now it is a world like any other, with only its finished letters
+  expect(letters()).toContain('EU');
+  expect(letters()).not.toContain('EUS');
 });
 
 test('a touch that stays on the map starts the wait again, and it stays at three lines', async () => {
@@ -405,6 +424,95 @@ test('a visit that is over is not spoken for, also when the progress comes late'
   expect(said()).toEqual([]);
   await wait(60_000);
   expect(said()).toHaveLength(3);
+});
+
+test('the road of another world is there at once, and only its own step moves it', async () => {
+  await openLetters(4);
+  await play(() => finish('O'));
+  expect(road()).toBe(ROAD_PARTS[4]);
+  await wait(1100);
+  expect(world()).toEqual(['Garaža']);
+  expect([roadFrom(), road()]).toEqual([ROAD_PARTS[0], ROAD_PARTS[0]]);
+  await wait(3000);
+  await tap('Svijet Raketa');
+  expect([roadFrom(), road()]).toEqual([ROAD_PARTS[4], ROAD_PARTS[4]]);
+  await tap('Svijet Garaža');
+  expect([roadFrom(), road()]).toEqual([ROAD_PARTS[0], ROAD_PARTS[0]]);
+});
+
+describe('an offer that changes during a visit', () => {
+  // After the first line of a visit that begins with the show, on every kind of map.
+  const lessons: [string, () => Promise<void>][] = [
+    ['the letters map', () => openLetters(1).then(() => play(() => finish('T')))],
+    ['the change of a world', () => openLetters(4).then(() => play(() => finish('O')))],
+    ['the numbers map', () => openNumbers(1).then(() => play(() => finishNumber(2)))],
+  ];
+  const openings: [string, () => Promise<void>][] = [
+    ['the letters map', () => openLetters(2)],
+    ['the numbers map', () => openNumbers(2)],
+  ];
+  /** An offer that is gone as soon as it was made, as when a game is no longer due. */
+  const once = () => {
+    const made = jest.fn(() => (mockOffer = undefined));
+    mockOffer = made;
+    return made;
+  };
+  /** A long time, with touches, which start every wait again. */
+  async function waitLong() {
+    await wait(30_000);
+    await touch();
+    await wait(30_000);
+  }
+
+  test.each([...lessons, ...openings])(
+    '%s: after it was made and went away nothing more is said, and the wave goes on',
+    async (_, open) => {
+      const made = once();
+      await open();
+      while (!made.mock.calls.length) await wait(50);
+      expect(all()).toContain('timo cheer');
+      await wait(1000);
+      expect(all()).toContain('timo cheer');
+      await waitLong();
+      expect(made).toHaveBeenCalledTimes(1);
+      expect(said()).toHaveLength(1);
+    },
+  );
+
+  test.each(lessons)('%s: it comes after the second or third line, too late', async (_, open) => {
+    await open();
+    while (said().length < 2) await wait(50);
+    const late = jest.fn();
+    mockOffer = late;
+    await touch();
+    await waitLong();
+    expect(said()).toHaveLength(3);
+    mockOffer = undefined;
+    await touch();
+    mockOffer = late;
+    await waitLong();
+    expect(late).not.toHaveBeenCalled();
+    expect(said()).toHaveLength(3);
+  });
+
+  test.each(lessons)('%s: a new function in every render is made once', async (_, open) => {
+    const made = jest.fn();
+    await open();
+    while (!said().length) await wait(50);
+    for (let i = 0; i < 7; i++) {
+      mockOffer = () => made();
+      await show(); // renders again, without a touch
+      await wait(1000);
+    }
+    expect(made).not.toHaveBeenCalled();
+    await wait(1100);
+    expect(made).toHaveBeenCalledTimes(1);
+    mockOffer = () => made();
+    await touch();
+    await waitLong();
+    expect(made).toHaveBeenCalledTimes(1);
+    expect(said()).toHaveLength(1);
+  });
 });
 
 describe('the numbers map', () => {
