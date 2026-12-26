@@ -18,11 +18,13 @@ import { howManyOpen } from '../engine/howMany';
 import { hungryOpen } from '../engine/hungryRobot';
 import { listenWriteOpen } from '../engine/listenWrite';
 import { isDone, LETTER_ORDER, madeWords } from '../engine/session';
+import { numberTrainOpen } from '../engine/numberTrain';
 import { takingOpen } from '../engine/taking';
 import { whichMissingOpen } from '../engine/whichMissing';
 import { FOODS } from '../hungry/foods';
 import { HungryPicture } from '../hungry/HungryPicture';
 import { MouseAndCheese } from '../taking/picture';
+import { TrainPicture } from '../train/TrainDrawings';
 import type { Progress } from '../types';
 import { canSay } from '../voice/canSay';
 import { CogsToCount, Loudspeaker, RowWithGap, Whale } from './pictures';
@@ -120,6 +122,13 @@ export const GAMES: Record<Section, Game[]> = {
       href: '/taking',
       Picture: MouseAndCheese,
       isOpen: takingOpen,
+    },
+    {
+      id: 'number-train',
+      name: 'Vlak do 20',
+      href: '/number-train',
+      Picture: TrainPicture,
+      isOpen: numberTrainOpen,
     },
     {
       id: 'bus',
