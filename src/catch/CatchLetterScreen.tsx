@@ -140,5 +140,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#12304A',
   },
-  again: { position: 'absolute', left: 785, top: 340 }, // the middle of the balloons
+  again: { position: 'absolute', left: 777, top: 332 }, // the middle of the balloons
 });

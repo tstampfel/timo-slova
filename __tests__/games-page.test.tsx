@@ -400,8 +400,8 @@ describe('the offer', () => {
     act(async () => root.container.queryAll((n) => n.props.onTouchStart)[0].props.onTouchStart());
   const letters = (count: number) =>
     Object.assign({}, ...LETTER_ORDER.slice(0, count).map((id) => ({ [id]: finished('I').I })));
-  const NEW_NUMBER = 'Novi broj! Dodirni ga!';
-  const NEW_LETTER = 'Novo slovo! Dodirni ga!';
+  const NEW_NUMBER = 'Novi broj!\nDodirni ga!';
+  const NEW_LETTER = 'Novo slovo!\nDodirni ga!';
 
   test.each([
     ['/numbers', { numbers: FIVE }, 'next-number', NEW_NUMBER],

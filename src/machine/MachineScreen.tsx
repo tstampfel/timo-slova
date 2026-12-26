@@ -219,5 +219,12 @@ const styles = StyleSheet.create({
   bubbleText: { fontFamily: 'Baloo2_700Bold', color: '#12304A', fontSize: 34, lineHeight: 44 },
   start: { position: 'absolute', left: MACHINE.x + BUTTON.x, top: MACHINE.y + BUTTON.y },
   startPicture: { width: BUTTON.width, height: BUTTON.height },
-  after: { position: 'absolute', right: 32, top: 28, flexDirection: 'row', gap: 20 },
+  after: {
+    position: 'absolute',
+    right: 32,
+    top: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 20,
+  },
 });
