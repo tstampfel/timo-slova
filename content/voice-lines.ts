@@ -518,6 +518,9 @@ export const voiceLines: Record<string, VoiceLine> = {
   'build-word': { text: 'Složi riječ! Dodirni prvo slovo!' },
   'build-next': { text: 'Koje slovo ide dalje?' },
 
+  // The game "Slagalica"
+  jigsaw: { text: 'Složi sliku! Koje je slovo?' },
+
   // The workshop: the part of the robot that hangs on the rope
   'part-legs': { text: 'Dodirni noge!' },
   'part-body': { text: 'Dodirni tijelo!' },
