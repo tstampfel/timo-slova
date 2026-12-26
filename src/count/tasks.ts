@@ -8,6 +8,7 @@ export type Task = {
   glyph: Glyph; // the digit or letter to write
   ask: string; // voice line ID
   sound?: string; // voice line ID, said after `ask`; a tap on Timo says it again
+  inSight?: true; // the child sees the glyph, so may write while Timo still asks
   hint: number[]; // the numbers he says after a miss
   row?: number[]; // the written digit moves into this row, and Timo reads it before he praises
   praise: string; // voice line ID

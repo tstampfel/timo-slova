@@ -12,7 +12,7 @@ const HEARD_MS = 300; // a line that is over sooner was not heard: the shortest 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Resolves when the line has been said, or a moment later when there was nothing to hear. */
-async function sayOrWait(id: string) {
+export async function sayOrWait(id: string) {
   const start = performance.now();
   await say(id);
   const took = performance.now() - start;

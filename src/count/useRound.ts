@@ -17,9 +17,10 @@ export const MOVE_MS = 900;
 /**
  * Runs the rounds: carries out what a round asks for and tells it when that is over. Starts with
  * `first`; a 'start' event begins the next round. Its task is always a new
- * object, but a new game may begin with the glyph of the last round.
+ * object, but a new game may begin with the glyph of the last round. A `silent` task is over, and the
+ * screen speaks now: nothing of its round is said again, also not after the background.
  */
-export function useRound(first: Task) {
+export function useRound(first: Task, silent?: Task) {
   const [round, dispatch] = useReducer(nextRound, first, startRound);
   const { task, phase, counted, lit, say } = round;
   const counting = phase === 'count';
@@ -33,7 +34,7 @@ export function useRound(first: Task) {
   const [asked, setAsked] = useState<Task>(); // its question is over
   const [ended, setEnded] = useState<string[]>(); // as `heard`, but without a wait for a voice
   useEffect(() => {
-    if (away || counting) return; // said again from the start when the child comes back
+    if (away || counting || task === silent) return; // said again from the start when the child comes back
     spoken.current = sayAll(say);
     let waiting = true;
     spoken.current.then(() => waiting && setEnded(say));
@@ -48,7 +49,7 @@ export function useRound(first: Task) {
       setHeard(undefined); // the same list may be said again
       setEnded(undefined);
     };
-  }, [say, task, away, counting]);
+  }, [say, task, away, counting, silent]);
 
   useEffect(() => {
     if (away || !counting) return;
@@ -98,12 +99,13 @@ export function useRound(first: Task) {
     return () => clearTimeout(moment);
   }, [task]);
 
-  const mayWrite = !task.sound || asked === task;
+  const mayWrite = !task.sound || task.inSight || asked === task;
   return {
     round,
     dispatch,
     onShown,
     allSaid: heard === say, // or there is no voice: see afterSpeech
+    asked: asked === task, // Timo has asked for its glyph, and stays true
     // Not by `heard` alone: a very short recording can be over before afterSpeech notices it.
     mayRepeat: mayWrite && (ended === say || heard === say),
     takesInk: phase === 'write' && settled === task && mayWrite && !away,
