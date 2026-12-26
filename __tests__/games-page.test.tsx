@@ -63,6 +63,7 @@ jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: ({ children }: { children?: React.ReactNode }) => children },
   Easing: { in: jest.fn(), out: jest.fn(), inOut: jest.fn(), quad: jest.fn() },
+  cancelAnimation: jest.fn(),
   useAnimatedStyle: jest.fn(),
   useReducedMotion: () => false,
   useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),

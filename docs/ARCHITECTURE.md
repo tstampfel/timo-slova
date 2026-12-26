@@ -85,6 +85,22 @@ Numbers follow the same rules, separately from letters and without a word. A num
 - A word left halfway starts again.
 - One private word can come from `content/private-word.json`, which git ignores. It comes after ATOM in the word list and has a general scene. Its ID is always `private`, also in the saved progress, so a changed word counts as made if the old one was. `metro.config.js` checks the file before every build; no message shows the word.
 
+### The workshop
+
+The child builds one robot friend in each world. Every finished letter of the world brings the next part.
+
+| Letters in the world | Parts, in this order |
+| --- | --- |
+| 5 | legs, body, arms, head, antenna |
+| 4 | legs, body, arms, head with antenna |
+| 3 | body with legs, arms, head with antenna |
+
+- After the reward of a new letter the workshop opens, and then the session goes on: the review letter, then the map. A repeated letter brings no part and opens no workshop.
+- The part hangs on a rope and its place on the robot is dashed. Timo names it, "Dodirni glavu!". A tap, and it flies there. The next waiting part comes down at once. After the last one Timo says "Bravo!", then Dalje comes.
+- `Progress.robotParts` has the letters whose part is on. It is saved with the tap, so leaving at any moment loses nothing: a finished letter that is not in the list has its part waiting. Progress from before the robots has no list, so all its parts wait.
+- The card on the letters map shows the robot of the shown world and how many parts it has. While a part waits there it pulses, and the card of that world has a yellow dot. A tap opens the workshop with all waiting parts of the world. Without one the child only looks: "Tvoj robot", and Timo says nothing.
+- `RobotFriend` in `src/robot/` draws the robot of a world with any of its parts. The rules are in `src/robot/parts.ts`.
+
 ### The page Igre
 
 - Each map has one button, "Igre", in the top right corner as soon as one of its games is open. It opens a page with one card for each open game, `/letter-games` or `/number-games`. A game that is not open has no card. Timo's machine stays on the numbers map.
@@ -195,7 +211,7 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, words (the album), letter-games and number-games (the pages Igre), number, how-many, which-missing, machine, listen-write, catch-letter
+app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, letter-games and number-games (the pages Igre), number, how-many, which-missing, machine, listen-write, catch-letter
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
@@ -204,6 +220,7 @@ src/machine/    Timo's machine, the game after 10
 src/catch/      the game "Ulovi slovo!"
 src/timo/       robot drawing and moods
 src/canvas/     ink, guides
+src/robot/      the robot friends: parts, drawings, workshop, the card on the map
 src/reward/     the picture a finished letter turns into
 src/confetti/   the confetti, one component for all screens
 src/word/       magic words: writing, sounding out, scenes
@@ -280,6 +297,8 @@ export type Progress = {
   numbers: number[];                  // values counted correctly
   games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
+  robotParts?: string[];              // letters whose part is on its robot; the part of any other finished letter waits
+  robotsAwake?: string[];             // names of the worlds whose robot is awake
   hand: 'left' | 'right';
 };
 ```

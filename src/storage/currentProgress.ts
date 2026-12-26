@@ -49,6 +49,14 @@ export function finishGame(id: string) {
   });
 }
 
+/** Remembers that the part of this letter is on its robot, also when it cannot be saved. Never rejects. */
+export function addRobotPart(letter: string) {
+  return change((progress) => {
+    progress.robotParts ??= [];
+    if (!progress.robotParts.includes(letter)) progress.robotParts.push(letter);
+  });
+}
+
 /** Remembers the game Timo offered on a map, also when it cannot be saved. Never rejects. */
 export function gameOffered(section: 'letters' | 'numbers', offer: Offer) {
   return change((progress) => {

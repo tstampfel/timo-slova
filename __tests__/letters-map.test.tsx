@@ -4,11 +4,14 @@ import { createRoot, type Root, type TestInstance } from 'test-renderer'; // com
 
 import LettersScreen from '../app/letters';
 import { LETTER_ORDER } from '../src/engine/session';
+import { ROBOT_PEAK } from '../src/map/layout';
+import { WORLDS } from '../src/map/lettersMap';
 import { currentProgress } from '../src/storage/currentProgress';
 import type { Progress } from '../src/types';
 
 let mockFocused: boolean;
 const mockNavigate = jest.fn();
+const mockRepeat = jest.fn(); // the pulses, by their biggest size
 jest.mock('expo-router', () => ({
   useIsFocused: () => mockFocused,
   useFocusEffect: (effect: () => () => void) =>
@@ -30,14 +33,15 @@ jest.mock('../src/map/MapGames', () => ({
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: ({ children }: { children: React.ReactNode }) => children },
+  cancelAnimation: jest.fn(),
   Easing: { in: jest.fn(), out: jest.fn(), inOut: jest.fn(), quad: jest.fn() },
   useAnimatedStyle: jest.fn(),
   useReducedMotion: () => false,
   useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),
   withDelay: jest.fn(),
-  withRepeat: jest.fn(),
+  withRepeat: (to: number) => mockRepeat(to),
   withSequence: jest.fn(),
-  withTiming: jest.fn(),
+  withTiming: (to: number) => to,
 }));
 jest.mock('../src/voice', () => ({ sayAll: jest.fn(async () => {}), stop: jest.fn() }));
 jest.mock('../src/voice/recordings', () => ({ recordings: new Map() }));
@@ -202,13 +206,13 @@ test('with all letters finished Timo starts the session and the letter below him
   expect(mockNavigate).toHaveBeenLastCalledWith(lesson('I', 'T'));
 });
 
-test.each(['Slovo T', 'Timo', 'Čarobna riječ', 'Igre'])(
+test.each(['Slovo T', 'Timo', 'Čarobna riječ', 'Igre', 'Radionica'])(
   'after a tap on %s the map takes no other tap until it is shown again',
   async (first) => {
     await open(LETTER_ORDER.length, () => {
       progress.words.push('TATA');
     });
-    const others = ['Slovo A', 'Timo', 'Čarobna riječ', 'Igre', 'Svijet Garaža'];
+    const others = ['Slovo A', 'Timo', 'Čarobna riječ', 'Igre', 'Radionica', 'Svijet Garaža'];
     await tap(first);
     for (const other of others) await tap(other);
     expect(mockNavigate).toHaveBeenCalledTimes(1);
@@ -226,7 +230,45 @@ test('a late tap on the way back opens no letter and no world', async () => {
   await playAndReturn();
   now -= 600; // 400 ms after the return
   await tap('Slovo T');
+  await tap('Radionica');
   await tap('Svijet Šuma');
   expect(mockNavigate).not.toHaveBeenCalled();
   expect(shown()).toEqual(['Raketa']);
+});
+
+describe('the robot card', () => {
+  /** The worlds with a yellow dot. */
+  const dots = () =>
+    WORLDS.map(({ name }) => name).filter(
+      (name) => card(name).queryAll((n) => style(n).width === 18).length > 0,
+    );
+
+  test('counts the parts of the shown world, and opens its workshop', async () => {
+    await open(7, () => {
+      progress.robotParts = ['I', 'T', 'A', 'M', 'O', 'E', 'U'];
+    });
+    expect(text(root.container)).toContain('2 od 4 dijela');
+    expect(dots()).toEqual([]);
+    expect(mockRepeat).not.toHaveBeenCalledWith(ROBOT_PEAK);
+    await tap('Svijet Raketa');
+    expect(text(root.container)).toContain('5 od 5 dijelova');
+
+    await tap('Radionica');
+    const workshop = { pathname: '/workshop/[world]', params: { world: 'Raketa' } };
+    expect(mockNavigate).toHaveBeenLastCalledWith(workshop);
+    await playAndReturn();
+    expect(shown()).toEqual(['Raketa']);
+  });
+
+  test('pulses while parts from before the update wait, and their worlds have a dot', async () => {
+    await open(7);
+    expect(text(root.container)).toContain('0 od 4 dijela');
+    expect(dots()).toEqual(['Raketa', 'Garaža']);
+    expect(mockRepeat).toHaveBeenCalledWith(ROBOT_PEAK);
+    await playAndReturn(() => {
+      progress.robotParts = ['E', 'U'];
+    });
+    expect(text(root.container)).toContain('2 od 4 dijela');
+    expect(dots()).toEqual(['Raketa']);
+  });
 });

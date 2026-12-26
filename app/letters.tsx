@@ -25,13 +25,20 @@ import { WordStar } from '../src/map/WordStar';
 import { WorldCards } from '../src/map/WorldCards';
 import type { Progress } from '../src/types';
 import { HomeButton } from '../src/ui/HomeButton';
+import { RobotCard } from '../src/robot/RobotCard';
+import { partsOn, waitingLetters } from '../src/robot/parts';
 import { useJustOpened } from '../src/ui/useJustOpened';
 
 // Sizes and colours from docs/design/Home.dc.html, on its 1280 x 800 screen.
 
 const available = letters.map(({ id }) => id);
-const toMap = (progress: Progress, last?: LettersMap) =>
-  lettersMap(progress, available, words, last);
+const toMap = (progress: Progress, last?: LettersMap) => ({
+  ...lettersMap(progress, available, words, last),
+  robots: Object.fromEntries(WORLDS.map((world) => [world.name, partsOn(world, progress)])),
+  waiting: WORLDS.filter((world) => waitingLetters(world, progress).length > 0).map(
+    ({ name }) => name,
+  ),
+});
 
 export default function LettersScreen() {
   const map = useMap(toMap);
@@ -71,6 +78,12 @@ export default function LettersScreen() {
     if (open({ pathname: '/lesson/[glyph]', params: { glyph } })) setPicked(shown);
   }
 
+  /** The robot of the shown world. The map still shows that world afterwards. */
+  function openWorkshop() {
+    const params = { world: shown!.name };
+    if (open({ pathname: '/workshop/[world]', params })) setPicked(shown);
+  }
+
   function showWorld(world: World) {
     if (world.name === shown?.name) return; // picked, it would stop the move to the next world
     if (!leaving.current && !justOpened()) setPicked(world);
@@ -91,8 +104,15 @@ export default function LettersScreen() {
           <WorldCards
             map={map}
             shown={shown}
+            waiting={map.waiting}
             bounces={!!lastWorld && begun('card')}
             onShow={showWorld}
+          />
+          <RobotCard
+            world={shown}
+            parts={map.robots[shown.name]}
+            waiting={map.waiting.includes(shown.name)}
+            onOpen={openWorkshop}
           />
           {map.word && (
             <WordStar

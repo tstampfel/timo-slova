@@ -1,10 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ExpoRoot, Stack } from 'expo-router';
 import { act, type ComponentProps } from 'react';
+import { StyleSheet } from 'react-native';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
 import LessonRoute from '../app/lesson/[glyph]';
 import LettersScreen from '../app/letters';
+import WorkshopRoute from '../app/workshop/[world]';
 import { checkedGlyphs } from '../content/stroke-order';
 import type { LessonCanvas } from '../src/canvas/LessonCanvas';
 import { LETTER_WORLDS } from '../src/engine/session';
@@ -42,6 +44,7 @@ jest.mock('react-native-worklets', () => ({ scheduleOnRN: jest.fn() }));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: ({ children }: { children: React.ReactNode }) => children },
+  cancelAnimation: jest.fn(),
   Easing: { in: jest.fn(), out: jest.fn(), inOut: jest.fn(), quad: jest.fn() },
   useAnimatedReaction: jest.fn(),
   useAnimatedStyle: jest.fn(),
@@ -62,6 +65,7 @@ let mockRun: typeof CurrentProgress;
 jest.mock('../src/storage/currentProgress', () => ({
   currentProgress: () => mockRun.currentProgress(),
   finishGlyph: (...args: Parameters<typeof mockRun.finishGlyph>) => mockRun.finishGlyph(...args),
+  addRobotPart: (letter: string) => mockRun.addRobotPart(letter),
 }));
 
 const routes: Record<string, { default: () => React.ReactNode }> = {
@@ -69,6 +73,7 @@ const routes: Record<string, { default: () => React.ReactNode }> = {
   './_layout.tsx': { default: () => <Stack screenOptions={{ headerShown: false }} /> },
   './letters.tsx': { default: LettersScreen },
   './lesson/[glyph].tsx': { default: LessonRoute },
+  './workshop/[world].tsx': { default: WorkshopRoute },
 };
 const context = Object.assign((id: string) => routes[id], {
   keys: () => Object.keys(routes),
@@ -78,11 +83,11 @@ const context = Object.assign((id: string) => routes[id], {
 
 let root: Root;
 
-async function openMap(done: string[]) {
+async function openMap(done: string[], hard: string[] = []) {
   const progress = freshProgress();
   done.forEach((id, day) => {
     const lastSeen = new Date(Date.UTC(2030, 0, 1 + day)).toISOString();
-    progress.glyphs[id] = { done: true, missesPerStroke: [0], lastSeen };
+    progress.glyphs[id] = { done: true, missesPerStroke: [hard.includes(id) ? 4 : 0], lastSeen };
   });
   await saveProgress(progress);
   jest.isolateModules(() => {
@@ -127,6 +132,32 @@ async function write() {
   }
 }
 
+/** The colour of the circle of a letter on the map. */
+const circle = (letter: string) =>
+  find(`Slovo ${letter}`)[0]
+    .queryAll((node) => !!StyleSheet.flatten(node.props.style)?.backgroundColor)
+    .map((node) => StyleSheet.flatten(node.props.style).backgroundColor)[0];
+
+/** The part on the rope of the workshop. */
+const hanging = () =>
+  ['NOGE', 'TIJELO', 'RUKE', 'GLAVA', 'ANTENA'].filter((part) => find(part).length > 0);
+
+/** Taps the part on the rope and waits until it is on the robot. */
+async function putOn() {
+  await act(async () => jest.advanceTimersByTime(600)); // see useJustOpened
+  await press(hanging()[0]);
+  await act(async () => jest.advanceTimersByTime(600));
+}
+
+/** "Dalje" after the reward. After a new letter through the workshop, with every waiting part. */
+async function goOn() {
+  await press('Dalje');
+  if (!hanging().length) return;
+  while (hanging().length) await putOn();
+  await act(async () => jest.advanceTimersByTime(1000)); // "Bravo!"
+  await press('Dalje');
+}
+
 /** As if only these were in content/stroke-order.ts, for one test. */
 const onlyChecked = (ids: string[]) => checkedGlyphs.splice(0, checkedGlyphs.length, ...ids);
 const reallyChecked = [...checkedGlyphs];
@@ -151,7 +182,7 @@ test('the first session is one letter, and the map marks it afterwards', async (
   await press('Slovo I');
   await write();
   expect(text(root.container)).toContain('IGLU');
-  await press('Dalje');
+  await goOn();
   expect(isLesson()).toBe(false);
   expect(text(root.container)).toContain('1 od 30 slova');
   expect(find('Slovo T')).toHaveLength(1);
@@ -177,11 +208,11 @@ test('two letters are played one after the other, then the map shows the new mar
   await press('Slovo T');
   expect(mockCanvas.glyph.id).toBe('T');
   await write();
-  await press('Dalje');
+  await goOn();
   expect(mockCanvas.glyph.id).toBe('I');
   expect(mockCanvas.lesson).toMatchObject({ step: 'watch', done: false });
   await write();
-  await press('Dalje');
+  await goOn();
   expect(isLesson()).toBe(false);
   expect(text(root.container)).toContain('2 od 30 slova');
   expect(find('Slovo A')).toHaveLength(1);
@@ -193,7 +224,7 @@ test('after I and T the map opens A, and then it offers M', async () => {
   await press('Slovo A');
   expect(mockCanvas.glyph.id).toBe('A');
   await write();
-  await press('Dalje');
+  await goOn();
   await press('Natrag');
   expect((await saved()).A.done).toBe(true);
   expect(find('Slovo M')).toHaveLength(1);
@@ -204,10 +235,10 @@ test('one session goes from M to A, and then the map offers O', async () => {
   await press('Slovo M');
   expect(mockCanvas.glyph.id).toBe('M');
   await write();
-  await press('Dalje');
+  await goOn();
   expect(mockCanvas.glyph.id).toBe('A');
   await write();
-  await press('Dalje');
+  await goOn();
   expect(isLesson()).toBe(false);
   expect((await saved()).M.done).toBe(true);
   expect((await saved()).A.lastSeen).toMatch(/^2030-02-01/);
@@ -224,7 +255,7 @@ test.each([2, 3, 4, 5, 6, 7])(
       await press(`Slovo ${id}`);
       expect(mockCanvas.glyph.id).toBe(id);
       await write();
-      await press('Dalje');
+      await goOn();
       await press('Natrag'); // skips the review letter
       expect((await saved())[id].done).toBe(true);
     }
@@ -238,17 +269,17 @@ test('an unchecked J is passed over, and after the last checked letter there is 
   expect(find('Slovo J')).toHaveLength(0);
   await press('Slovo C');
   await write();
-  await press('Dalje');
+  await goOn();
   await press('Natrag'); // skips the review letter
   expect(text(root.container)).toContain('13 od 30 slova');
   expect(find('Slovo J')).toHaveLength(0);
   await press('Timo'); // alone, above the letter seen longest ago
   expect(mockCanvas.glyph.id).toBe('I');
   await write();
-  await press('Dalje');
+  await goOn();
   expect(mockCanvas.glyph.id).toBe('T');
   await write();
-  await press('Dalje');
+  await goOn();
   expect(isLesson()).toBe(false);
   await press('Timo');
   expect(mockCanvas.glyph.id).toBe('A');
@@ -267,7 +298,7 @@ describe('a finished letter of an earlier world', () => {
   test('is played alone, and the next session is still the right one', async () => {
     await write();
     expect(text(root.container)).toContain('confetti small');
-    await press('Dalje');
+    await goOn();
     expect(isLesson()).toBe(false);
     expect(find('Slovo T')).toHaveLength(1); // still its world
     expect((await saved()).T).toMatchObject({ done: true, missesPerStroke: [0, 0] });
@@ -279,7 +310,7 @@ describe('a finished letter of an earlier world', () => {
     await press('Slovo N');
     expect(mockCanvas.glyph.id).toBe('N');
     await write();
-    await press('Dalje');
+    await goOn();
     expect(mockCanvas.glyph.id).toBe('I');
   });
 
@@ -307,7 +338,7 @@ test.each(['Slovo A', 'Svijet Garaža'])(
     expect(jest.mocked(sayAll).mock.calls.map(([ids]) => ids)).toEqual([['step-watch']]);
 
     await write();
-    await press('Dalje');
+    await goOn();
     expect(isLesson()).toBe(false);
     expect(find('Slovo T')).toHaveLength(1);
   },
@@ -319,7 +350,7 @@ test('the letter that completes a world gets the big confetti, once, and all oth
   expect(text(root.container)).not.toContain('confetti');
   await write();
   expect(text(root.container)).toContain('confetti big');
-  await press('Dalje');
+  await goOn();
   expect(mockCanvas.glyph.id).toBe('I');
   expect(text(root.container)).not.toContain('confetti');
   await write();
@@ -330,7 +361,7 @@ test('the letter that completes a world gets the big confetti, once, and all oth
   await press('Slovo E');
   await write();
   expect(text(root.container)).toContain('confetti small');
-  await press('Dalje');
+  await goOn();
   expect(mockCanvas.glyph.id).toBe('O');
   await write();
   expect(text(root.container)).toContain('confetti small');
@@ -340,7 +371,7 @@ test('leaving during the second letter goes to the map and keeps the first one',
   await openMap(['I']);
   await press('Slovo T');
   await write();
-  await press('Dalje');
+  await goOn();
   await press('Natrag');
   expect(isLesson()).toBe(false);
   expect(text(root.container)).toContain('2 od 30 slova');
@@ -364,8 +395,139 @@ test('a double tap on "Dalje" does not skip the second letter', async () => {
   await press('Slovo T');
   await write();
   await press('Dalje', 2);
+  expect(hanging()).toEqual(['NOGE']);
+  while (hanging().length) await putOn();
+  await act(async () => jest.advanceTimersByTime(1000)); // "Bravo!"
+  await press('Dalje', 2);
   expect(isLesson()).toBe(true);
   expect(mockCanvas.glyph.id).toBe('I');
+});
+
+describe('the workshop', () => {
+  const robotParts = async () => (await loadProgress()).robotParts;
+
+  test('comes after a new letter, before the review letter, and not after that one', async () => {
+    await openMap(['I']);
+    await press('Slovo T');
+    await write();
+    await press('Dalje');
+    expect(hanging()).toEqual(['NOGE']); // I is from before the update
+    await putOn();
+    expect(hanging()).toEqual(['TIJELO']);
+    await putOn();
+    expect(hanging()).toEqual([]);
+    expect(await robotParts()).toEqual(['I', 'T']);
+
+    await act(async () => jest.advanceTimersByTime(1000)); // "Bravo!"
+    await press('Dalje');
+    expect(mockCanvas.glyph.id).toBe('I');
+    await write();
+    await press('Dalje');
+    expect(isLesson()).toBe(false);
+    expect(await robotParts()).toEqual(['I', 'T']);
+  });
+
+  test('comes only after the new letter when a hard one is played first', async () => {
+    await openMap(['I'], ['I']);
+    await press('Slovo I');
+    await write();
+    await press('Dalje');
+    expect(hanging()).toEqual([]);
+    expect(mockCanvas.glyph.id).toBe('T');
+    await write();
+    await press('Dalje');
+    expect(hanging()).toEqual(['NOGE']);
+    while (hanging().length) await putOn();
+    await act(async () => jest.advanceTimersByTime(1000)); // "Bravo!"
+    await press('Dalje');
+    expect(isLesson()).toBe(false);
+    expect(await robotParts()).toEqual(['I', 'T']);
+  });
+
+  test('opens from the card on the map, and both ways out lead back to the same world', async () => {
+    await openMap([...'ITAMOE']);
+    await act(async () => jest.advanceTimersByTime(600)); // see useJustOpened
+    await press('Svijet Raketa');
+    await press('Radionica');
+    expect(hanging()).toEqual(['NOGE']);
+    await putOn();
+    await press('Natrag');
+    expect(isLesson()).toBe(false);
+    expect(text(root.container)).toContain('1 od 5 dijelova');
+
+    await act(async () => jest.advanceTimersByTime(600));
+    await press('Radionica');
+    expect(hanging()).toEqual(['TIJELO']);
+    while (hanging().length) await putOn();
+    await act(async () => jest.advanceTimersByTime(1000)); // "Bravo!"
+    await press('Dalje');
+    expect(isLesson()).toBe(false);
+    expect(text(root.container)).toContain('5 od 5 dijelova');
+  });
+
+  test.each([
+    ['right after the workshop', [], 'I', 'T'],
+    ['after the review letter', ['I'], 'T', 'A'],
+  ])('%s the map plays its show for the new letter', async (_, before, letter, next) => {
+    await openMap(before);
+    await press(`Slovo ${letter}`);
+    await write();
+    await goOn();
+    if (before.length) {
+      await write();
+      await press('Dalje');
+    }
+    expect(isLesson()).toBe(false);
+    expect([circle(letter), circle(next)]).toEqual(['#FFC533', '#D9ECF5']);
+    await act(async () => jest.advanceTimersByTime(400));
+    expect([circle(letter), circle(next)]).toEqual(['#1F8A6D', '#D9ECF5']);
+    await act(async () => jest.advanceTimersByTime(800));
+    expect([circle(letter), circle(next)]).toEqual(['#1F8A6D', '#FFC533']);
+    expect(find('Kreni!')).toHaveLength(0);
+    await act(async () => jest.advanceTimersByTime(950));
+    expect(find('Kreni!')).toHaveLength(1);
+  });
+
+  test('after the last letter of a world its whole robot is seen before the map moves on', async () => {
+    await openMap([...'ITAM']);
+    await press('Slovo O');
+    await write();
+    await goOn();
+    await write();
+    await press('Dalje');
+    expect(text(root.container)).toContain('5 od 5 dijelova');
+    await act(async () => jest.advanceTimersByTime(1100));
+    expect(text(root.container)).toContain('0 od 4 dijela');
+  });
+
+  test('a part that was not tapped waits, and the letter stays finished', async () => {
+    await openMap([]);
+    await press('Slovo I');
+    await write();
+    await press('Dalje');
+    expect(hanging()).toEqual(['NOGE']);
+    await press('Natrag');
+    expect(isLesson()).toBe(false);
+    expect((await saved()).I.done).toBe(true);
+    expect(await robotParts()).toBeUndefined();
+
+    await press('Slovo T');
+    await write();
+    await press('Dalje');
+    expect(hanging()).toEqual(['NOGE']);
+  });
+
+  test('a part is saved with the tap, also when the child leaves while it flies', async () => {
+    await openMap([]);
+    await press('Slovo I');
+    await write();
+    await press('Dalje');
+    await act(async () => jest.advanceTimersByTime(600));
+    await press('NOGE');
+    await press('Natrag');
+    expect(isLesson()).toBe(false);
+    expect(await robotParts()).toEqual(['I']);
+  });
 });
 
 test('a tap on the picture says the word again', async () => {
