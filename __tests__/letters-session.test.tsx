@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ExpoRoot, Stack } from 'expo-router';
 import { act, type ComponentProps } from 'react';
+import { StyleSheet } from 'react-native';
 import { createRoot, type Root, type TestInstance } from 'test-renderer'; // comes with jest-expo
 
 import LessonRoute from '../app/lesson/[glyph]';
@@ -44,14 +45,16 @@ jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: ({ children }: { children: React.ReactNode }) => children },
   cancelAnimation: jest.fn(),
-  Easing: { inOut: jest.fn(), quad: jest.fn() },
+  Easing: { in: jest.fn(), out: jest.fn(), inOut: jest.fn(), quad: jest.fn() },
   useAnimatedReaction: jest.fn(),
   useAnimatedStyle: jest.fn(),
   useDerivedValue: jest.fn(),
   useFrameCallback: () => ({ setActive: jest.fn() }),
   useReducedMotion: () => false,
   useSharedValue: () => ({ get: jest.fn(), set: jest.fn() }),
+  withDelay: jest.fn(),
   withRepeat: jest.fn(),
+  withSequence: jest.fn(),
   withTiming: jest.fn(),
 }));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -108,7 +111,9 @@ function find(name: string) {
   );
 }
 
+const settle = () => act(async () => jest.advanceTimersByTime(500)); // see useJustOpened
 async function press(name: string, times = 1) {
+  if (/^(Slovo|Timo)/.test(name)) await settle();
   const [button] = find(name);
   await act(async () => {
     for (let i = 0; i < times; i++) button.props.onClick();
@@ -126,6 +131,12 @@ async function write() {
     await act(async () => jest.advanceTimersByTime(1000));
   }
 }
+
+/** The colour of the circle of a letter on the map. */
+const circle = (letter: string) =>
+  find(`Slovo ${letter}`)[0]
+    .queryAll((node) => !!StyleSheet.flatten(node.props.style)?.backgroundColor)
+    .map((node) => StyleSheet.flatten(node.props.style).backgroundColor)[0];
 
 /** The part on the rope of the workshop. */
 const hanging = () =>
@@ -276,7 +287,6 @@ test('an unchecked J is passed over, and after the last checked letter there is 
 
 describe('a finished letter of an earlier world', () => {
   const NINE = [...'ITAMOEUSL'];
-  const settle = () => act(async () => jest.advanceTimersByTime(500)); // see useJustOpened
   beforeEach(async () => {
     await openMap(NINE);
     await settle();
@@ -453,6 +463,41 @@ describe('the workshop', () => {
     await press('Dalje');
     expect(isLesson()).toBe(false);
     expect(text(root.container)).toContain('5 od 5 dijelova');
+  });
+
+  test.each([
+    ['right after the workshop', [], 'I', 'T'],
+    ['after the review letter', ['I'], 'T', 'A'],
+  ])('%s the map plays its show for the new letter', async (_, before, letter, next) => {
+    await openMap(before);
+    await press(`Slovo ${letter}`);
+    await write();
+    await goOn();
+    if (before.length) {
+      await write();
+      await press('Dalje');
+    }
+    expect(isLesson()).toBe(false);
+    expect([circle(letter), circle(next)]).toEqual(['#FFC533', '#D9ECF5']);
+    await act(async () => jest.advanceTimersByTime(400));
+    expect([circle(letter), circle(next)]).toEqual(['#1F8A6D', '#D9ECF5']);
+    await act(async () => jest.advanceTimersByTime(800));
+    expect([circle(letter), circle(next)]).toEqual(['#1F8A6D', '#FFC533']);
+    expect(find('Kreni!')).toHaveLength(0);
+    await act(async () => jest.advanceTimersByTime(950));
+    expect(find('Kreni!')).toHaveLength(1);
+  });
+
+  test('after the last letter of a world its whole robot is seen before the map moves on', async () => {
+    await openMap([...'ITAM']);
+    await press('Slovo O');
+    await write();
+    await goOn();
+    await write();
+    await press('Dalje');
+    expect(text(root.container)).toContain('5 od 5 dijelova');
+    await act(async () => jest.advanceTimersByTime(1100));
+    expect(text(root.container)).toContain('0 od 4 dijela');
   });
 
   test('a part that was not tapped waits, and the letter stays finished', async () => {

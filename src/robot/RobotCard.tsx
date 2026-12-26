@@ -9,6 +9,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { ROBOT_CARD, ROBOT_COUNT, ROBOT_PEAK } from '../map/layout';
 import type { World } from '../map/lettersMap';
 import { StillCanvas } from '../ui/StillCanvas';
 import { type PartName, partsOf } from './parts';
@@ -27,7 +28,7 @@ export function RobotCard({ world, parts, waiting, onOpen }: Props) {
   const pulse = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   useEffect(() => {
     if (!waiting) return;
-    scale.set(withRepeat(withTiming(1.04, { duration: 700 }), -1, true));
+    scale.set(withRepeat(withTiming(ROBOT_PEAK, { duration: 700 }), -1, true));
     return () => {
       cancelAnimation(scale);
       scale.set(1);
@@ -58,19 +59,20 @@ export function partCount(on: number, all: number): string {
   return `${on} od ${all} ${all < 5 ? 'dijela' : 'dijelova'}`;
 }
 
+const SIZE = { width: ROBOT_CARD.width, height: ROBOT_CARD.height };
 const IN_CARD = [{ translateX: 104 }, { translateY: 164 }, { scale: 0.62 }];
 
 const styles = StyleSheet.create({
-  place: { position: 'absolute', left: 1040, top: 150 },
-  card: { width: 208, height: 300, borderRadius: 32, backgroundColor: '#FFF1C4' },
+  place: { position: 'absolute', left: ROBOT_CARD.left, top: ROBOT_CARD.top },
+  card: { ...SIZE, borderRadius: 32, backgroundColor: '#FFF1C4' },
   pressed: { transform: [{ scale: 0.96 }] },
   count: {
-    marginTop: 8,
+    marginTop: ROBOT_COUNT.gap,
     fontFamily: 'Baloo2_700Bold',
     fontSize: 26,
-    lineHeight: 32,
+    lineHeight: ROBOT_COUNT.height,
     textAlign: 'center',
     color: '#12304A',
   },
-  robot: { width: 208, height: 300 },
+  robot: SIZE,
 });

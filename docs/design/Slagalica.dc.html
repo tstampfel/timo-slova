@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<title>Slagalica</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#12304A}a:hover{color:#0B2033}
+button{font-family:inherit;color:inherit;border:0;padding:0}
+button:focus-visible,a:focus-visible{outline:4px solid #F0563F;outline-offset:3px}
+@keyframes beat{50%{transform:scale(1.07)}}
+@keyframes float{50%{transform:translateY(-14px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</helmet>
+<div style="position: relative; width: 1280px; height: 800px; box-sizing: border-box; overflow: hidden; background: #BFE4F2; color: #12304A; font-family: 'Baloo 2', system-ui, sans-serif">
+<svg aria-hidden="true" viewBox="0 0 1280 800" style="position: absolute; inset: 0; width: 1280px; height: 800px"><defs><clipPath id="cTL"><path d="M0 0H180V60a22 22 0 0 1 0 44V165H112a22 22 0 0 1 -44 0H0Z"></path></clipPath><g id="pTL"><g clip-path="url(#cTL)"><rect width="360" height="330" fill="#FFFDF5"></rect>
+<path d="M180 262 Q214 284 190 302 Q168 316 196 326" fill="none" stroke="#34495A" stroke-width="5" stroke-linecap="round"></path>
+<path d="M180 8 L314 128 L180 264 L46 128 Z" fill="#FFC533" stroke="#34495A" stroke-width="6" stroke-linejoin="round"></path>
+<path d="M180 8 L314 128 H46 Z" fill="#FFD65C"></path>
+<path d="M180 8 V264 M46 128 H314" stroke="#E0A22E" stroke-width="5"></path>
+<path d="M180 8 L314 128 L180 264 L46 128 Z" fill="none" stroke="#34495A" stroke-width="6" stroke-linejoin="round"></path>
+<path d="M204 284 L182 272 V298 Z M204 284 L228 276 V300 Z" fill="#E5533D" stroke="#34495A" stroke-width="4" stroke-linejoin="round"></path>
+<path d="M176 312 L154 302 V326 Z M176 312 L200 304 V326 Z" fill="#2E8FC0" stroke="#34495A" stroke-width="4" stroke-linejoin="round"></path>
+<path id="slovo" d="M136 80 H224 L136 180 H226" fill="none" stroke="#1F8A6D" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"></path>
+</g><path d="M0 0H180V60a22 22 0 0 1 0 44V165H112a22 22 0 0 1 -44 0H0Z" fill="none" stroke="#34495A" stroke-width="4" stroke-linejoin="round"></path></g><clipPath id="cTR"><path d="M180 0H360V165H292a22 22 0 0 0 -44 0H180V104a22 22 0 0 0 0 -44Z"></path></clipPath><g id="pTR"><g clip-path="url(#cTR)"><rect width="360" height="330" fill="#FFFDF5"></rect>
+<path d="M180 262 Q214 284 190 302 Q168 316 196 326" fill="none" stroke="#34495A" stroke-width="5" stroke-linecap="round"></path>
+<path d="M180 8 L314 128 L180 264 L46 128 Z" fill="#FFC533" stroke="#34495A" stroke-width="6" stroke-linejoin="round"></path>
+<path d="M180 8 L314 128 H46 Z" fill="#FFD65C"></path>
+<path d="M180 8 V264 M46 128 H314" stroke="#E0A22E" stroke-width="5"></path>
+<path d="M180 8 L314 128 L180 264 L46 128 Z" fill="none" stroke="#34495A" stroke-width="6" stroke-linejoin="round"></path>
+<path d="M204 284 L182 272 V298 Z M204 284 L228 276 V300 Z" fill="#E5533D" stroke="#34495A" stroke-width="4" stroke-linejoin="round"></path>
+<path d="M176 312 L154 302 V326 Z M176 312 L200 304 V326 Z" fill="#2E8FC0" stroke="#34495A" stroke-width="4" stroke-linejoin="round"></path>
+<path id="slovo" d="M136 80 H224 L136 180 H226" fill="none" stroke="#1F8A6D" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"></path>
+</g><path d="M180 0H360V165H292a22 22 0 0 0 -44 0H180V104a22 22 0 0 0 0 -44Z" fill="none" stroke="#34495A" stroke-width="4" stroke-linejoin="round"></path></g><clipPath id="cBL"><path d="M0 165H68a22 22 0 0 0 44 0H180V226a22 22 0 0 0 0 44V330H0Z"></path></clipPath><g id="pBL"><g clip-path="url(#cBL)"><rect width="360" height="330" fill="#FFFDF5"></rect>
+<path d="M180 262 Q214 284 190 302 Q168 316 196 326" fill="none" stroke="#34495A" stroke-width="5" stroke-linecap="round"></path>
+<path d="M180 8 L314 128 L180 264 L46 128 Z" fill="#FFC533" stroke="#34495A" stroke-width="6" stroke-linejoin="round"></path>
+<path d="M180 8 L314 128 H46 Z" fill="#FFD65C"></path>
+<path d="M180 8 V264 M46 128 H314" stroke="#E0A22E" stroke-width="5"></path>
+<path d="M180 8 L314 128 L180 264 L46 128 Z" fill="none" stroke="#34495A" stroke-width="6" stroke-linejoin="round"></path>
+<path d="M204 284 L182 272 V298 Z M204 284 L228 276 V300 Z" fill="#E5533D" stroke="#34495A" stroke-width="4" stroke-linejoin="round"></path>
+<path d="M176 312 L154 302 V326 Z M176 312 L200 304 V326 Z" fill="#2E8FC0" stroke="#34495A" stroke-width="4" stroke-linejoin="round"></path>
+<path id="slovo" d="M136 80 H224 L136 180 H226" fill="none" stroke="#1F8A6D" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"></path>
+</g><path d="M0 165H68a22 22 0 0 0 44 0H180V226a22 22 0 0 0 0 44V330H0Z" fill="none" stroke="#34495A" stroke-width="4" stroke-linejoin="round"></path></g><clipPath id="cBR"><path d="M180 165H248a22 22 0 0 1 44 0H360V330H180V270a22 22 0 0 1 0 -44Z"></path></clipPath><g id="pBR"><g clip-path="url(#cBR)"><rect width="360" height="330" fill="#FFFDF5"></rect>
+<path d="M180 262 Q214 284 190 302 Q168 316 196 326" fill="none" stroke="#34495A" stroke-width="5" stroke-linecap="round"></path>
+<path d="M180 8 L314 128 L180 264 L46 128 Z" fill="#FFC533" stroke="#34495A" stroke-width="6" stroke-linejoin="round"></path>
+<path d="M180 8 L314 128 H46 Z" fill="#FFD65C"></path>
+<path d="M180 8 V264 M46 128 H314" stroke="#E0A22E" stroke-width="5"></path>
+<path d="M180 8 L314 128 L180 264 L46 128 Z" fill="none" stroke="#34495A" stroke-width="6" stroke-linejoin="round"></path>
+<path d="M204 284 L182 272 V298 Z M204 284 L228 276 V300 Z" fill="#E5533D" stroke="#34495A" stroke-width="4" stroke-linejoin="round"></path>
+<path d="M176 312 L154 302 V326 Z M176 312 L200 304 V326 Z" fill="#2E8FC0" stroke="#34495A" stroke-width="4" stroke-linejoin="round"></path>
+<path id="slovo" d="M136 80 H224 L136 180 H226" fill="none" stroke="#1F8A6D" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"></path>
+</g><path d="M180 165H248a22 22 0 0 1 44 0H360V330H180V270a22 22 0 0 1 0 -44Z" fill="none" stroke="#34495A" stroke-width="4" stroke-linejoin="round"></path></g></defs><path d="M0 560 Q300 460 640 540 T1280 510 V800 H0 Z" fill="#9BD6BC"></path><path d="M0 680 Q320 600 660 680 T1280 660 V800 H0 Z" fill="#4FA886"></path><rect x="396" y="122" width="560" height="518" rx="36" fill="#FFF1C4"></rect><g transform="translate(420 146) scale(1.42)"><g opacity=".16">
+<path d="M180 262 Q214 284 190 302 Q168 316 196 326" fill="none" stroke="#34495A" stroke-width="5" stroke-linecap="round"></path>
+<path d="M180 8 L314 128 L180 264 L46 128 Z" fill="#FFC533" stroke="#34495A" stroke-width="6" stroke-linejoin="round"></path>
+<path d="M180 8 L314 128 H46 Z" fill="#FFD65C"></path>
+<path d="M180 8 V264 M46 128 H314" stroke="#E0A22E" stroke-width="5"></path>
+<path d="M180 8 L314 128 L180 264 L46 128 Z" fill="none" stroke="#34495A" stroke-width="6" stroke-linejoin="round"></path>
+<path d="M204 284 L182 272 V298 Z M204 284 L228 276 V300 Z" fill="#E5533D" stroke="#34495A" stroke-width="4" stroke-linejoin="round"></path>
+<path d="M176 312 L154 302 V326 Z M176 312 L200 304 V326 Z" fill="#2E8FC0" stroke="#34495A" stroke-width="4" stroke-linejoin="round"></path>
+<path id="slovo" d="M136 80 H224 L136 180 H226" fill="none" stroke="#1F8A6D" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"></path>
+</g><path d="M180 0H360V165H292a22 22 0 0 0 -44 0H180V104a22 22 0 0 0 0 -44Z" fill="none" stroke="#B7A777" stroke-width="3" stroke-dasharray="8 8"></path><path d="M180 165H248a22 22 0 0 1 44 0H360V330H180V270a22 22 0 0 1 0 -44Z" fill="none" stroke="#B7A777" stroke-width="3" stroke-dasharray="8 8"></path></g><use href="#pTL" transform="translate(420 146) scale(1.42)"></use><use href="#pBL" transform="translate(420 146) scale(1.42)"></use><use href="#pBR" transform="translate(844 -10) rotate(-6 180 165) scale(1.12)"></use><use href="#pTR" transform="translate(850 430) rotate(5 180 165) scale(1.12)"></use></svg>
+<a href="Home.dc.html" aria-label="Natrag na kartu" style="position: absolute; left: 32px; top: 24px; display: flex; width: 72px; height: 72px; align-items: center; justify-content: center; border-radius: 24px; background: #FFFFFF"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#12304A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"></path></svg></a><h1 style="position: absolute; left: 132px; top: 26px; margin: 0; font-size: 52px; line-height: 1.25; font-weight: 800">Slagalica</h1><div style="position: absolute; left: 56px; top: 330px; width: 240px"><dc-import name="Timo" mood="show" letter="T" gx="0" gy="0" hint-size="240px,300px"></dc-import></div><div style="position: absolute; left: 36px; top: 180px; width: 330px; box-sizing: border-box; padding: 16px 22px; border-radius: 32px; background: #FFFFFF; text-align: center; font-size: 34px; line-height: 1.15; font-weight: 700">Složi sliku! Koje je slovo?</div>
+<button type="button" aria-label="Dio slagalice" style="position: absolute; left: 1030px; top: 150px; width: 220px; height: 250px; display: flex; align-items: center; justify-content: center; cursor: pointer; background: transparent"></button><button type="button" aria-label="Dio slagalice" style="position: absolute; left: 1030px; top: 420px; width: 220px; height: 250px; display: flex; align-items: center; justify-content: center; cursor: pointer; background: transparent"></button><button type="button" aria-label="Poslušaj opet" style="position: absolute; left: 280px; top: 560px; width: 96px; height: 96px; display: flex; align-items: center; justify-content: center; cursor: pointer; background: #12304A; border-radius: 50%"><svg aria-hidden="true" viewBox="0 0 24 24" width="56" height="56"><g fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z M16.5 8.500a5 5 0 0 1 0 7"></path></g></svg></button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

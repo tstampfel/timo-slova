@@ -47,13 +47,17 @@ export type Reaction = {
 // next(state, event) => { state, reaction }
 // checkStroke(pen, stroke, tolerance) => StrokeResult
 
+// `at` is how many letters or numbers were finished then, `game` an ID as in Progress.games
+export type Offer = { at: number; game: string };
+
 export type Progress = {
   version: 1;
   // lastSeen: full ISO timestamp, UTC
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[]; // Word IDs, the one made last at the end
   numbers: number[]; // values counted correctly
-  games?: string[]; // IDs of the games played to the end, such as 'how-many'
+  games?: string[]; // IDs of the games played to the end, such as 'how-many', and 'words' once opened
+  lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
   robotParts?: string[]; // letters whose part is on its robot; the part of any other finished letter waits
   robotsAwake?: string[]; // names of the worlds whose robot is awake
   hand: 'left' | 'right';

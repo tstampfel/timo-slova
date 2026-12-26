@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 
-import type { Glyph } from '../types';
 import { sayAll, stop } from '../voice';
 import { afterSpeech } from '../voice/afterSpeech';
 import { SETTLE_MS } from '../ui/useJustOpened';
@@ -17,12 +16,12 @@ export const MOVE_MS = 900;
 
 /**
  * Runs the rounds: carries out what a round asks for and tells it when that is over. Starts with
- * `first`; a 'start' event begins the next round, always with another glyph.
+ * `first`; a 'start' event begins the next round. Its task is always a new
+ * object, but a new game may begin with the glyph of the last round.
  */
 export function useRound(first: Task) {
   const [round, dispatch] = useReducer(nextRound, first, startRound);
   const { task, phase, counted, lit, say } = round;
-  const { glyph } = task; // the same one for the whole round
   const counting = phase === 'count';
   const number = counted[lit - 1];
   const away = useAway();
@@ -31,7 +30,7 @@ export function useRound(first: Task) {
   const [heard, setHeard] = useState<string[]>(); // the last list that is over
   // A sound is the question itself, so a line drawn before it was heard must not be a miss. Once it
   // was heard, the card stays open, also while Timo says it again.
-  const [asked, setAsked] = useState<Glyph>(); // its question is over
+  const [asked, setAsked] = useState<Task>(); // its question is over
   const [ended, setEnded] = useState<string[]>(); // as `heard`, but without a wait for a voice
   useEffect(() => {
     if (away || counting) return; // said again from the start when the child comes back
@@ -40,7 +39,7 @@ export function useRound(first: Task) {
     spoken.current.then(() => waiting && setEnded(say));
     const cancel = afterSpeech(spoken.current, () => {
       setHeard(say);
-      setAsked(glyph);
+      setAsked(task);
     });
     return () => {
       waiting = false;
@@ -49,7 +48,7 @@ export function useRound(first: Task) {
       setHeard(undefined); // the same list may be said again
       setEnded(undefined);
     };
-  }, [say, glyph, away, counting]);
+  }, [say, task, away, counting]);
 
   useEffect(() => {
     if (away || !counting) return;
@@ -93,13 +92,13 @@ export function useRound(first: Task) {
 
   // The second tap of a double tap on "Dalje" lands on the card and may slide. A touch that begins
   // while the card takes no ink never becomes a line, so this is a state and not useJustOpened.
-  const [settled, setSettled] = useState<Glyph>(); // its round has been open for a moment
+  const [settled, setSettled] = useState<Task>(); // its round has been open for a moment
   useEffect(() => {
-    const moment = setTimeout(() => setSettled(glyph), SETTLE_MS);
+    const moment = setTimeout(() => setSettled(task), SETTLE_MS);
     return () => clearTimeout(moment);
-  }, [glyph]);
+  }, [task]);
 
-  const mayWrite = !task.sound || asked === glyph;
+  const mayWrite = !task.sound || asked === task;
   return {
     round,
     dispatch,
@@ -107,6 +106,6 @@ export function useRound(first: Task) {
     allSaid: heard === say, // or there is no voice: see afterSpeech
     // Not by `heard` alone: a very short recording can be over before afterSpeech notices it.
     mayRepeat: mayWrite && (ended === say || heard === say),
-    takesInk: phase === 'write' && settled === glyph && mayWrite && !away,
+    takesInk: phase === 'write' && settled === task && mayWrite && !away,
   };
 }
