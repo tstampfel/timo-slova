@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 
 import { ConnectDotsScreen } from '../src/dots/ConnectDotsScreen';
-import { PICTURE_IDS } from '../src/dots/pictures';
+import { pictureIds } from '../src/dots/pictures';
 import { howManyDots, nextPicture } from '../src/engine/dots';
 import { useMap } from '../src/map/useMap';
 import type { Progress } from '../src/types';
@@ -14,7 +14,7 @@ export default function ConnectDotsRoute() {
   return <ConnectDotsScreen {...start} onLeave={() => router.dismissTo('/number-games')} />;
 }
 
-const toStart = (progress: Progress) => ({
-  first: nextPicture(PICTURE_IDS, progress.lastDots),
-  count: howManyDots(progress),
-});
+const toStart = (progress: Progress) => {
+  const count = howManyDots(progress);
+  return { first: nextPicture(pictureIds(count), progress.lastDots), count };
+};

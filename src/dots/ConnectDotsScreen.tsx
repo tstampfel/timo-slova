@@ -16,7 +16,7 @@ import { useAway } from '../voice/useAway';
 import { Dot } from './Dot';
 import { DotsCanvas } from './DotsCanvas';
 import { FinishedPicture } from './FinishedPicture';
-import { PICTURE_IDS, PICTURES } from './pictures';
+import { ALL_PICTURES, pictureIds } from './pictures';
 import { dotsBubble, dotsLines } from './texts';
 
 // Sizes and colours from docs/design/SpojiTocke.dc.html, on its 1280 x 800 screen.
@@ -25,7 +25,7 @@ const HELP_AFTER = 3; // lines in vain
 
 type Props = {
   first: string; // the ID of the first picture
-  count: number; // how many dots each picture has
+  count: number; // how many dots a picture may have
   onLeave: () => void;
 };
 
@@ -33,7 +33,7 @@ type Props = {
 export function ConnectDotsScreen({ first, count, onLeave }: Props) {
   const [game, setGame] = useState({ id: first, ...NO_WAY });
   const { id, reached, lines } = game;
-  const picture = PICTURES.find((one) => one.id === id)!;
+  const picture = ALL_PICTURES.find((one) => one.id === id)!;
   const dots = useMemo(() => pickDots(picture.points, count), [picture, count]);
   const done = reached === dots.length;
   const [pulses, setPulses] = useState(0); // of the next dot
@@ -53,7 +53,7 @@ export function ConnectDotsScreen({ first, count, onLeave }: Props) {
   const again = () => {
     setPulses(0);
     setInVain(0);
-    setGame((now) => (now === game ? { id: nextPicture(PICTURE_IDS, id), ...NO_WAY } : now));
+    setGame((now) => (now === game ? { id: nextPicture(pictureIds(count), id), ...NO_WAY } : now));
   };
 
   // Stays the same after more lines in vain, so he helps once and not again before the next dot.

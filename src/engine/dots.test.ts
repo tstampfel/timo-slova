@@ -28,6 +28,9 @@ test.each([
   [[1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 10], 10],
   [[1, 2, 3, 4, 5, 7, 8], 5], // 6 is not finished, so no dot after it either
   [[0, 2, 3, 4, 5], 0],
+  [[1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 10, 11], 11],
+  [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15], 13],
+  [Array.from({ length: 21 }, (_, i) => i), 20],
 ])('with %j finished a picture has %i dots', (numbers, dots) => {
   expect(howManyDots(withNumbers(numbers))).toBe(dots);
 });

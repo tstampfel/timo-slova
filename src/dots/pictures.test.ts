@@ -1,8 +1,16 @@
 import { voiceLines } from '../../content/voice-lines';
 import { MIN_REACH } from '../canvas/ink';
-import { follow, NO_WAY, pickDots, startsRight } from '../engine/dots';
+import { follow, nextPicture, NO_WAY, pickDots, startsRight } from '../engine/dots';
+import { NEXT_EDGE } from './Dot';
 import { INK_UNIT, TOUCH } from './DotsCanvas';
-import { PICTURES } from './pictures';
+import {
+  ALL_PICTURES,
+  BIG_PICTURES,
+  type DotsPicture,
+  PICTURE_IDS,
+  pictureIds,
+  PICTURES,
+} from './pictures';
 
 // Only the sizes are used of the canvas.
 jest.mock('@shopify/react-native-skia', () => ({}));
@@ -12,9 +20,13 @@ jest.mock('react-native-worklets', () => ({}));
 
 const STEP = MIN_REACH * INK_UNIT;
 const COUNTS = [5, 6, 7, 8, 9, 10];
-const ALL = PICTURES.flatMap(({ id, points }) =>
-  COUNTS.map((count) => ({ id, count, dots: pickDots(points, count) })),
-);
+const BIG_COUNTS = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+const withDots = (pictures: DotsPicture[], counts: number[]) =>
+  pictures.flatMap(({ id, points }) =>
+    counts.map((count) => ({ id, count, dots: pickDots(points, count) })),
+  );
+const BIG = withDots(BIG_PICTURES, BIG_COUNTS);
+const ALL = [...withDots(PICTURES, COUNTS), ...BIG];
 
 test('five pictures, each with 5 to 10 dots', () => {
   expect(new Set(PICTURES.map(({ id }) => id)).size).toBe(5);
@@ -95,6 +107,45 @@ test.each(ALL)('$id with $count dots: at one dot a line never reaches the next',
   }
 });
 
+test.each(BIG)('$id with $count dots: no point touches two of them', ({ dots }) => {
+  for (const [i, { x, y }] of dots.entries()) {
+    for (const other of dots.slice(i + 1)) {
+      expect(Math.hypot(x - other.x, y - other.y)).toBeGreaterThan(2 * TOUCH);
+    }
+  }
+});
+
+test.each(BIG)('$id with $count dots: no line runs under the number of another dot', ({ dots }) => {
+  for (const [i, from] of dots.entries()) {
+    const to = dots[(i + 1) % dots.length];
+    const [x, y] = [to.x - from.x, to.y - from.y];
+    for (const dot of dots) {
+      if (dot === from || dot === to) continue;
+      const along = ((dot.x - from.x) * x + (dot.y - from.y) * y) / (x * x + y * y);
+      const part = Math.min(Math.max(along, 0), 1);
+      const away = Math.hypot(from.x + part * x - dot.x, from.y + part * y - dot.y);
+      expect(away).toBeGreaterThan(NEXT_EDGE);
+    }
+  }
+});
+
+test('the first five pictures keep their ten dots when more numbers are finished', () => {
+  for (const { points } of PICTURES) {
+    for (const count of BIG_COUNTS) expect(pickDots(points, count)).toEqual(pickDots(points, 10));
+  }
+});
+
+test('up to 10 dots the order is as it was', () => {
+  for (const count of COUNTS) expect(pictureIds(count)).toEqual(PICTURE_IDS);
+});
+
+test('from 11 dots on the old and the new pictures take turns, after any saved one', () => {
+  const ids = pictureIds(11);
+  expect(new Set(ids).size).toBe(ALL_PICTURES.length);
+  const isBig = (id: string) => BIG_PICTURES.some((one) => one.id === id);
+  for (const id of ids) expect(isBig(nextPicture(ids, id))).toBe(!isBig(id));
+});
+
 test('Timo can name every picture', () => {
-  for (const { id } of PICTURES) expect(voiceLines).toHaveProperty(`dots-${id}`);
+  for (const { id } of ALL_PICTURES) expect(voiceLines).toHaveProperty(`dots-${id}`);
 });
