@@ -227,7 +227,7 @@ They open one after the other when 10 is finished. The idea: a full box of ten a
 - They are hard when one of their digits is hard, as 10 is. Their dates for review are under "What a session contains".
 - The numbers map has a second page for them, with an arrow, as soon as 10 is finished. The map opens on the page of the next number; without a new one, on the page of the number that Timo starts with. After a lesson it turns when the next number pops up. After a number played alone it stays on its page.
 - On the other page Timo and "Kreni!" still start the session, but he does not say "Dodirni ga!" and offers no game.
-- Koliko ih je?, Koji nedostaje? and Most za Timu stay at one digit, and Timo's machine at ten cogs. Stroj za zbrajanje and Miš i sir use 11 to 20 as soon as they are finished, for all their numbers. Spoji točke stays at 10 dots.
+- Koliko ih je?, Koji nedostaje? and Most za Timu stay at one digit, and Timo's machine at ten cogs. Stroj za zbrajanje and Miš i sir use 11 to 20 as soon as they are finished, for all their numbers. Autobus stays at 10 passengers. Spoji točke stays at 10 dots.
 
 ### Koliko ih je?
 
@@ -274,6 +274,20 @@ They open one after the other when 10 is finished. The idea: a full box of ten a
 - The mouse and the cheese are those of the word MIŠ, from `src/word/scenes.ts`. With reduced motion the mouse is at each place at once.
 - After the background the mouse goes on with the piece it was going to.
 
+### Autobus
+
+- Telling plus from minus. Open when the first step of both "Stroj za zbrajanje" and "Miš i sir" is done. The rules are in `src/engine/bus.ts`.
+- One ride has four stops. The result of a stop is the start of the next one. 1 to 3 get in or out, with at least one stop of each kind, and never the same sum twice in a ride. In the bus are always 1 to 10, and only finished numbers.
+- The bus stays at its place and the world drives past. It has two rows of five seats. The passengers are small round robots, each with its own colour; the last ones get out, so the others keep their seats.
+- At a stop Timo says "Jedan ulazi!" or "Dva izlaze!", and they get in or out one by one through the door. Only then he asks "Koliko ih je sad?" and the card opens. Until then it is hidden, but stays mounted. When nothing is written for 8 seconds he asks once more, once for each stop.
+- The sum is beside the card from his first words on: plus in green with an arrow into the bus, minus in red with an arrow out of it.
+- Right: the sentence of the sum, the same line as in the other two games, and Dalje.
+- After any miss Timo counts the ones in the bus. They glow one by one, and then until the number is right. Then comes the help of Writing alone.
+- After the fourth stop the bus drives on to the sea by itself, when the sentence is said. All wave, "Bravo!", and only then come "Još jednom" and "Dalje".
+- Only that it was played is saved, when the last number is written. There are no steps.
+- The writing is shared with the other two: `src/count/result.ts` and `src/count/ResultGame.tsx`.
+- With reduced motion the bus and the passengers are at each place at once, and the raised arms stand still. After the background the current way takes its whole time again.
+
 ### Spoji točke
 
 - Open when 1-5 are done. The child draws from dot to dot, and a picture appears. There are no misses.
@@ -310,13 +324,14 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write, catch-letter, adding, taking, bridge, hungry-robot
+app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write, catch-letter, adding, taking, bus, bridge, hungry-robot
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
 src/games/      the list of the games and the page Igre
 src/adding/     Stroj za zbrajanje
 src/taking/     the game Miš i sir
+src/bus/        the game Autobus
 src/bridge/     the game Most za Timu
 src/dots/       the game "Spoji točke": its canvas and pictures
 src/hungry/     the game Gladni robot
@@ -401,7 +416,7 @@ export type Progress = {
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
   numberSeen?: Record<string, string>; // when each was finished last, as lastSeen; from the first writing of 11 to 20 on
-  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'taking', 'bridge-letters', 'bridge-numbers', 'connect-dots', 'hungry-robot', and 'words' once opened
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'taking', 'bus', 'bridge-letters', 'bridge-numbers', 'connect-dots', 'hungry-robot', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
   robotParts?: string[];              // letters whose part is on its robot; the part of any other finished letter waits
   robotsAwake?: string[];             // names of the worlds whose robot is awake
