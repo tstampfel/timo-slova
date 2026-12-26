@@ -14,13 +14,13 @@ import { useAway } from '../voice/useAway';
 import type { WritingEvent, Written } from './result';
 import { useRoundPlay } from './useRound';
 
-// What the screens of "Stroj za zbrajanje" and "Miš i sir" share.
+// What the screens of "Stroj za zbrajanje", "Miš i sir" and "Autobus" share.
 
 const REMIND_MS = 8000; // without a tap, after Timo has finished talking or counting
 
 export type ResultGameProps<Task> = {
   tasks: Task[]; // one for each round; a new list is a new game
-  onRight: (task: Task) => void; // written without seeing the answer; keep it stable
+  onRight?: (task: Task) => void; // written without seeing the answer; keep it stable
   onDone: () => void; // the last result is written; keep it stable
   onAgain: () => void; // after the last round: brings new `tasks`
   onLeave: () => void;
@@ -29,7 +29,7 @@ export type ResultGameProps<Task> = {
 type Playing<Task> = ResultGameProps<Task> & {
   task: Task; // the one of `tasks` that is played now
   play: Written & { canWrite: boolean };
-  reminds: boolean; // Timo may remind the child to tap
+  reminds: boolean; // Timo may say once more what to do
   dispatch: (event: WritingEvent | { type: 'remind' }) => void;
   start: (task: Task) => void; // the next round; keep it stable
 };
@@ -63,7 +63,7 @@ export function useResultGame<Task extends object>({
   }, [played, onDone]);
   const right = done && !helped;
   useEffect(() => {
-    if (right) onRight(task);
+    if (right) onRight?.(task);
   }, [right, task, onRight]);
 
   // When he has nothing to say, there is nothing to wait for.
@@ -80,6 +80,7 @@ export function useResultGame<Task extends object>({
     done,
     settled,
     away,
+    allSaid,
     frame: {
       mood: moodOf(play),
       penAt,
