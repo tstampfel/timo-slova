@@ -13,18 +13,18 @@ export function AgainButton({ onPress }: { onPress: () => void }) {
       onPress={onPress}
       style={styles.button}
     >
-      <Icon paths={AGAIN} size={44} color="#12304A" />
+      <Icon paths={AGAIN} size={44} color="#FFFFFF" />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 96,
+    height: 96,
+    borderRadius: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#12304A',
   },
 });

@@ -114,7 +114,7 @@ test('all numbers are shown, but only done ones and the next one are buttons', (
 
 test('nothing else is written on the map, so nothing looks like a button that does nothing', () => {
   expect(text(root.container)).toBe(
-    'Timova radionica brojeva' + 'Novi broj! Dodirni ga!' + 'Kreni!' + '12345' + '678910' + '0',
+    'Timova radionica brojeva' + 'Novi broj!\nDodirni ga!' + 'Kreni!' + '12345' + '678910' + '0',
   );
 });
 
@@ -212,7 +212,7 @@ describe('the second page', () => {
     await reopen(UP_TO_10);
     for (let value = 11; value <= 20; value++) expect(labelled(`Broj ${value}`)).toHaveLength(1);
     expect(numberButtons()).toEqual(['Broj 11']);
-    expect(text(root.container)).toContain('Novi broj! Dodirni ga!');
+    expect(text(root.container)).toContain('Novi broj!\nDodirni ga!');
     expect(labelled('Sljedeća stranica')).toHaveLength(0);
 
     await turn('Prethodna stranica');
@@ -225,7 +225,7 @@ describe('the second page', () => {
 
     await turn('Sljedeća stranica');
     expect(shows(11)).toBe(true);
-    expect(text(root.container)).toContain('Novi broj! Dodirni ga!');
+    expect(text(root.container)).toContain('Novi broj!\nDodirni ga!');
   });
 
   test.each(['Broj 11', 'Kreni!', 'Timo'])('%s starts 11 and its review number', async (label) => {

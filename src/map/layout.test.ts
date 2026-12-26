@@ -24,6 +24,7 @@ import {
   START,
   START_PEAK,
   starsOfNumber,
+  SUN,
   TIMO_SPOTS,
   TIMO_WIDTH,
   WHEEL_SIZE,
@@ -212,6 +213,20 @@ describe('the arrows between the pages', () => {
     expect(touch(next, zeroAndMachine)).toBe(false);
     expect(Math.max(next.bottom, back.bottom)).toBeLessThan(680); // the floor
   });
+});
+
+test('the sun stands free, beside the title, the button "Igre" and the robot card', () => {
+  const TITLE_RIGHT = 765;
+  const sun = boxOf({
+    left: SUN.x - SUN.radius,
+    top: SUN.y - SUN.radius,
+    width: 2 * SUN.radius,
+    height: 2 * SUN.radius,
+  });
+  expect(sun.left).toBeGreaterThan(TITLE_RIGHT);
+  expect(sun.top).toBeGreaterThan(0);
+  expect(touch(sun, boxOf(GAMES_BUTTON, GAMES_PEAK))).toBe(false);
+  expect(touch(sun, ROBOT)).toBe(false);
 });
 
 test('the last row of numbers ends above the floor', () => {

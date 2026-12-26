@@ -11,7 +11,7 @@ import type { Mood, Point } from '../types';
 import { AgainButton } from '../ui/AgainButton';
 import { HOUSE, Icon } from '../ui/Icon';
 import { NextButton } from '../ui/NextButton';
-import { BOARD } from './layout';
+import { BOARD, END_BUTTONS } from './layout';
 import type { Round } from './round';
 import type { Task } from './tasks';
 import { readWords } from './texts';
@@ -175,5 +175,5 @@ const styles = StyleSheet.create({
     borderRadius: 44,
     backgroundColor: '#FFFFFF',
   },
-  next: { position: 'absolute', right: 76, bottom: 100, flexDirection: 'row', gap: 20 },
+  next: { position: 'absolute', ...END_BUTTONS, alignItems: 'flex-end' },
 });

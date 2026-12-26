@@ -51,7 +51,7 @@ After a lesson that finished a new letter or number, its map shows what happened
 2. The road fills on to the next letter. The numbers map has no road, so nothing happens there; it turns to the other page with step 3, if the next number is there. At the end of a world the card of the next world bounces instead, and the map moves there.
 3. The next one pops up: yellow, bigger than the others, with stars, and it pulses.
 4. Timo hops to it, on the numbers map in his place, and says "Novo slovo! Dodirni ga!" or "Novi broj! Dodirni ga!".
-5. "Kreni!" pops up.
+5. When he has landed, his bubble comes and "Kreni!" pops up. In the bubble each sentence starts on a new line.
 
 - The next letter, Timo and "Kreni!" all start the session, also before the show is over. Only a tap in the first half second does nothing.
 - Without a tap Timo waves and says it again after 8 seconds and once more 12 seconds later, then he is quiet. A tap that stays on the map starts the wait for the next line again.
@@ -125,7 +125,7 @@ The child builds one robot friend in each world. Every finished letter of the wo
 - All games are in one list, `src/games/games.ts`: a new game is one entry there, with its name, picture, route and the rule when it opens.
 - A game that was not played to the end yet has a star, and its card pops in. "Moje riječi" is an album: its star goes away once it was opened.
 - 6 cards on a page, with the arrows of "Moje riječi".
-- After the last round of a game there is "Dalje" and the round arrow "Još jednom", which starts a new game (in "Most za Timu" only the arrow). "Dalje" and the house lead to the page, and the house there to the map.
+- After the last round of a game there is "Dalje" and the round arrow "Još jednom", white on dark blue, which starts a new game (in "Most za Timu" only the arrow). "Dalje" and the house lead to the page, and the house there to the map.
 - "Idemo se igrati!": after 8 seconds on the map without a tap Timo offers one game, once in a visit, and the button bounces. Then he says nothing more in that visit. His speech bubble goes away, and the card of the offer pops in once and stays until the child taps it or leaves the map. It opens the game itself. While another world is shown he makes no offer. It is due when a game is open and at least 2 more letters (or numbers) are finished than at the last offer, saved in `Progress.lastOffer`. It counts as made when it is spoken.
 - He offers the first game that was not played yet; when all were played, they take turns. The same game never comes twice in a row while another one is open. The album is never offered.
 
@@ -227,7 +227,7 @@ They open one after the other when 10 is finished. The idea: a full box of ten a
 - They are hard when one of their digits is hard, as 10 is. Their dates for review are under "What a session contains".
 - The numbers map has a second page for them, with an arrow, as soon as 10 is finished. The map opens on the page of the next number; without a new one, on the page of the number that Timo starts with. After a lesson it turns when the next number pops up. After a number played alone it stays on its page.
 - On the other page Timo and "Kreni!" still start the session, but he does not say "Dodirni ga!" and offers no game.
-- Koliko ih je?, Koji nedostaje? and Most za Timu stay at one digit, and Timo's machine at ten cogs. Only Stroj za zbrajanje uses 11 to 20, for its results and numbers.
+- Koliko ih je?, Koji nedostaje? and Most za Timu stay at one digit, and Timo's machine at ten cogs. Stroj za zbrajanje and Miš i sir use 11 to 20 as soon as they are finished, for all their numbers. Spoji točke stays at 10 dots.
 
 ### Koliko ih je?
 
@@ -277,7 +277,7 @@ They open one after the other when 10 is finished. The idea: a full box of ten a
 ### Spoji točke
 
 - Open when 1-5 are done. The child draws from dot to dot, and a picture appears. There are no misses.
-- A picture has as many dots as numbers are finished from 1 on without a gap: 5 to 10. The points are in `src/dots/pictures.ts`, each with the numbers of dots it is used for.
+- A picture has as many dots as numbers are finished from 1 on without a gap: 5 to 10, and 10 also when more are finished. The points are in `src/dots/pictures.ts`, each with the numbers of dots it is used for.
 - One picture per game, in a fixed order: house, fish, star, boat, rocket, then the house again. The one finished last is saved in `Progress.lastDots`, so "Još jednom" and the next visit go on with the next one.
 - The next dot is yellow. A line reaches it when it touches the yellow circle as drawn: within 40.5 units, on the 1280 x 800 screen. Within the same distance of the dot reached last (at first: of dot 1) a line may start. Where two dots are close, a start belongs to the one reached last, and the line must first be drawn on towards the next. In between it may be crooked, and it stays as it was drawn; only its ends are led to the centres of the two dots, so the finished picture has no gaps. One line may go on through several dots. Dots count only in their order.
 - Timo says each number as soon as the line is there, before the finger lifts. A new number cuts off the one before. The bubble also names the next one.

@@ -61,6 +61,9 @@ export const ROBOT_CARD = { left: 1040, top: 150, width: 208, height: 300 };
 export const ROBOT_COUNT = { gap: 8, height: 32 };
 export const WORD_STAR = { left: 1112, top: 500, width: 120, height: 120 };
 
+/** Only background, in the free sky between the title and the button "Igre". */
+export const SUN = { x: 930, y: 90, radius: 66 };
+
 /** The biggest sizes in a pop and in the pulse, as a part of the normal size. */
 export const POP_PEAK = 1.25;
 export const START_PEAK = 1.1; // there is not much room around "Kreni!"
