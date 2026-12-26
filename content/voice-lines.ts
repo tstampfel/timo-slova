@@ -424,6 +424,11 @@ export const voiceLines: Record<string, VoiceLine> = {
   // The game "Ulovi slovo!". The sound of the letter follows; it is only heard, never shown.
   'catch-letter': { text: 'Koje slovo čuješ?' },
 
+  // The game "Gladni robot". The sound of the letter follows the first line. The words of its
+  // pictures are added below.
+  hungry: { text: 'Gladan sam! Što počinje na' },
+  'hungry-yum': { text: 'Njam, njam! Bravo!' },
+
   // The workshop: the part of the robot that hangs on the rope
   'part-legs': { text: 'Dodirni noge!' },
   'part-body': { text: 'Dodirni tijelo!' },
@@ -520,3 +525,12 @@ while (voiceLines[`number-${numberWords.length}`]) {
   numberWords.push(voiceLines[`number-${numberWords.length}`].text);
 }
 Object.assign(voiceLines, sumLines(numberWords), takingLines(numberWords));
+
+// Only the word of each letter, "Torta!", for the game "Gladni robot": "T kao TORTA!" would tell the
+// sound. A magic word has such a line already.
+for (const [id, { text }] of Object.entries(voiceLines)) {
+  const name = id.replace(/^word-/, '');
+  if (name === id || voiceLines[`magic-${name}`]) continue;
+  const word = text.replace(/^.* kao /, '');
+  voiceLines[`picture-${name}`] = { text: `${word[0]}${word.slice(1).toLowerCase()}` };
+}

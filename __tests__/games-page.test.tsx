@@ -340,6 +340,17 @@ describe('"Ulovi slovo!"', () => {
   });
 });
 
+test('"Gladni robot" has a card from the 5th letter on, also without recordings', async () => {
+  await open('/letters', { glyphs: finished('ITAM'), words: ['TATA'] }); // the album is open
+  await press('Igre');
+  expect(find('Gladni robot')).toHaveLength(0);
+  await act(async () => root.unmount());
+  await open('/letters', { glyphs: finished('ITAMO') });
+  await press('Igre');
+  expect(find('Gladni robot')).toHaveLength(1);
+  expect(GAMES.letters.at(-1)!.name).toBe('Gladni robot'); // the last card
+});
+
 describe('the offer', () => {
   test('comes after 8 seconds without a tap, once, and is saved then', async () => {
     await open('/numbers', { numbers: FIVE });

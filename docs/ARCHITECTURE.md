@@ -153,6 +153,19 @@ The child builds one robot friend in each world. Every finished letter of the wo
 - A wrong one wobbles and says its own sound, then the asked one comes once more. After the 2nd wrong tap in a round the right balloons glow until the round ends.
 - Only that it was played is saved. A wrong tap makes no letter hard. With reduced motion the balloons stand still.
 
+### Gladni robot
+
+- Hearing which word starts with a sound. Open when 5 letters are finished.
+- The robot friend of the current world is hungry, with an open mouth, and holds its letter. "Gladan sam! Što počinje na" and the sound. The letter is on the screen, so one without a recording can be asked too.
+- Four rounds with four different finished letters, hard ones first. Three pictures each: the scenes of the magic words and the reward pictures, never the private word. Only the asked letter must be finished. No two of the three start with the same or with near sounds (`src/engine/nearSounds.ts`). LJ, NJ and DŽ are one letter.
+- Some pictures look like another word, such as the pig of NJUŠKA. They are never a wrong picture, and the right one only when their letter has no other. See `src/hungry/foods.ts`.
+- A reward picture is shown without its letter, which would tell the answer. A plain shape is there where the letter was a part of the thing, such as the mast of the ship.
+- The pictures take taps when the question was heard, or after 3 seconds without speech. A tap says the word first, and until it is said no other tap counts.
+- The right one then flies into the mouth, the robot chews and laughs: "Njam, njam! Bravo!". The next round comes by itself, when he has laughed. After the last one: "Još jednom" and the house.
+- A wrong one shakes: "Skoro! Probaj još jednom." and the sound once more. After the 2nd miss the right one glows until the round ends.
+- After the background the question is asked again. A picture that was already given is not eaten again: the next round or the end is there.
+- Only that it was played is saved. With reduced motion nothing shakes, flies or hops.
+
 ### Most za Timu
 
 - One screen for both sections, `/bridge/letters` and `/bridge/numbers`, each with its own ID for the star and the offer. Open when 5 letters, or 5 numbers without the 10, are finished. 10 is left out: it needs two digits on the card.
@@ -274,7 +287,7 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write, catch-letter, adding, taking, bridge
+app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write, catch-letter, adding, taking, bridge, hungry-robot
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
@@ -283,6 +296,7 @@ src/adding/     Stroj za zbrajanje
 src/taking/     the game Miš i sir
 src/bridge/     the game Most za Timu
 src/dots/       the game "Spoji točke": its canvas and pictures
+src/hungry/     the game Gladni robot
 src/machine/    Timo's machine, the game after 10
 src/catch/      the game "Ulovi slovo!"
 src/timo/       robot drawing and moods
@@ -363,7 +377,7 @@ export type Progress = {
   glyphs: Record<string, { done: boolean; missesPerStroke: number[]; lastSeen: string }>;
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
-  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'taking', 'bridge-letters', 'bridge-numbers', 'connect-dots', and 'words' once opened
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'taking', 'bridge-letters', 'bridge-numbers', 'connect-dots', 'hungry-robot', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
   robotParts?: string[];              // letters whose part is on its robot; the part of any other finished letter waits
   robotsAwake?: string[];             // names of the worlds whose robot is awake
