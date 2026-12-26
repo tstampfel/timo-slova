@@ -1,3 +1,4 @@
+import { afterRightSum, type Sum } from '../engine/adding';
 import type { Offer, Progress } from '../types';
 import { freshProgress, loadProgress, saveProgress } from './progress';
 
@@ -49,10 +50,10 @@ export function finishGame(id: string) {
   });
 }
 
-/** Remembers the game Timo offered on a map, also when it cannot be saved. Never rejects. */
-export function gameOffered(section: 'letters' | 'numbers', offer: Offer) {
+/** Remembers a right sum of "Stroj za zbrajanje", also when it cannot be saved. Never rejects. */
+export function finishSum(sum: Sum) {
   return change((progress) => {
-    progress.lastOffer = { ...progress.lastOffer, [section]: offer };
+    progress.addingRight = afterRightSum(progress.addingRight ?? 0, sum);
   });
 }
 
@@ -61,6 +62,21 @@ export function addRobotPart(letter: string) {
   return change((progress) => {
     progress.robotParts ??= [];
     if (!progress.robotParts.includes(letter)) progress.robotParts.push(letter);
+  });
+}
+
+/** Remembers that the robot of this world is awake, also when it cannot be saved. Never rejects. */
+export function wakeRobot(world: string) {
+  return change((progress) => {
+    progress.robotsAwake ??= [];
+    if (!progress.robotsAwake.includes(world)) progress.robotsAwake.push(world);
+  });
+}
+
+/** Remembers the game Timo offered on a map, also when it cannot be saved. Never rejects. */
+export function gameOffered(section: 'letters' | 'numbers', offer: Offer) {
+  return change((progress) => {
+    progress.lastOffer = { ...progress.lastOffer, [section]: offer };
   });
 }
 

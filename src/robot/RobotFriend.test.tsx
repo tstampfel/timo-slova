@@ -99,11 +99,13 @@ test.each(Object.keys(PART_BOXES) as PartName[])('%s stays inside its box', asyn
   expectInside(await draw(<RobotPart world={WORLDS[0]} part={part} />), PART_BOXES[part]);
 });
 
-test('the face is dark until the robot is awake', async () => {
+test('the eyes are closed until the robot is awake, and then it smiles', async () => {
   const [raketa] = WORLDS;
   const asleep = await draw(<RobotFriend world={raketa} parts={partsOf(raketa)} />);
   const awake = await draw(<RobotFriend world={raketa} parts={partsOf(raketa)} awake />);
   const LIGHT = [127, 227, 208];
+  expect(asleep.at(-26, -85)).toEqual(LIGHT);
+  expect(awake.at(-26, -85)).not.toEqual(LIGHT);
   expect(asleep.at(0, -52)).not.toEqual(LIGHT);
   expect(awake.at(0, -52)).toEqual(LIGHT);
 });

@@ -4,7 +4,7 @@ import { sayAll, stop } from '../voice';
 import { afterSpeech } from '../voice/afterSpeech';
 import { SETTLE_MS } from '../ui/useJustOpened';
 import { useAway } from '../voice/useAway';
-import { nextRound, startRound } from './round';
+import { nextRound, type Round, type RoundEvent, startRound } from './round';
 import type { Task } from './tasks';
 
 /** How long a number is the last lit one at least, also when it cannot be heard. */
@@ -22,6 +22,19 @@ export const MOVE_MS = 900;
  */
 export function useRound(first: Task, silent?: Task) {
   const [round, dispatch] = useReducer(nextRound, first, startRound);
+  return { round, dispatch, ...useRoundPlay(round, dispatch, round.task, silent) };
+}
+
+/**
+ * Carries out what a round asks for and tells it when that is over. `opened` is a new object for
+ * every round that opens: only then the screen takes no touch for a moment.
+ */
+export function useRoundPlay(
+  round: Round,
+  dispatch: (event: Exclude<RoundEvent, { type: 'start' }>) => void,
+  opened: object,
+  silent?: Task,
+) {
   const { task, phase, counted, lit, say } = round;
   const counting = phase === 'count';
   const number = counted[lit - 1];
@@ -66,14 +79,14 @@ export function useRound(first: Task, silent?: Task) {
       timers.forEach(clearTimeout);
       stop();
     };
-  }, [counting, number, away]);
+  }, [counting, number, away, dispatch]);
 
   const moving = phase === 'move';
   useEffect(() => {
     if (away || !moving) return;
     const arrival = setTimeout(() => dispatch({ type: 'moved' }), MOVE_MS);
     return () => clearTimeout(arrival);
-  }, [moving, away]);
+  }, [moving, away, dispatch]);
 
   // As in a lesson, Timo is done when he has drawn and also finished talking.
   const [drawn, setDrawn] = useState(false);
@@ -89,25 +102,25 @@ export function useRound(first: Task, silent?: Task) {
     return () => {
       waiting = false;
     };
-  }, [drawn, away]);
+  }, [drawn, away, dispatch]);
 
   // The second tap of a double tap on "Dalje" lands on the card and may slide. A touch that begins
   // while the card takes no ink never becomes a line, so this is a state and not useJustOpened.
-  const [settled, setSettled] = useState<Task>(); // its round has been open for a moment
+  const [settledOn, setSettledOn] = useState<object>(); // its round has been open for a moment
   useEffect(() => {
-    const moment = setTimeout(() => setSettled(task), SETTLE_MS);
+    const moment = setTimeout(() => setSettledOn(opened), SETTLE_MS);
     return () => clearTimeout(moment);
-  }, [task]);
+  }, [opened]);
+  const settled = settledOn === opened;
 
   const mayWrite = !task.sound || task.inSight || asked === task;
   return {
-    round,
-    dispatch,
     onShown,
+    settled,
     allSaid: heard === say, // or there is no voice: see afterSpeech
     asked: asked === task, // Timo has asked for its glyph, and stays true
     // Not by `heard` alone: a very short recording can be over before afterSpeech notices it.
     mayRepeat: mayWrite && (ended === say || heard === say),
-    takesInk: phase === 'write' && settled === task && mayWrite && !away,
+    takesInk: phase === 'write' && settled && mayWrite && !away,
   };
 }

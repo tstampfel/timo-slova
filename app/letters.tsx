@@ -25,13 +25,26 @@ import { WordStar } from '../src/map/WordStar';
 import { WorldCards } from '../src/map/WorldCards';
 import type { Progress } from '../src/types';
 import { HomeButton } from '../src/ui/HomeButton';
+import { RobotCard } from '../src/robot/RobotCard';
+import { isAsleep, partsOn, waitingLetters } from '../src/robot/parts';
 import { useJustOpened } from '../src/ui/useJustOpened';
 
 // Sizes and colours from docs/design/Home.dc.html, on its 1280 x 800 screen.
 
 const available = letters.map(({ id }) => id);
-const toMap = (progress: Progress, last?: LettersMap) =>
-  lettersMap(progress, available, words, last);
+const names = (worlds: World[]) => worlds.map(({ name }) => name);
+const toMap = (progress: Progress, last?: LettersMap) => ({
+  ...lettersMap(progress, available, words, last),
+  robots: Object.fromEntries(WORLDS.map((world) => [world.name, partsOn(world, progress)])),
+  awake: progress.robotsAwake ?? [],
+  asleep: names(WORLDS.filter((world) => isAsleep(world, progress))),
+  // Something waits in the workshop: a part, or a robot that has not woken up yet.
+  waiting: names(
+    WORLDS.filter(
+      (world) => waitingLetters(world, progress).length > 0 || isAsleep(world, progress),
+    ),
+  ),
+});
 
 export default function LettersScreen() {
   const map = useMap(toMap);
@@ -71,6 +84,16 @@ export default function LettersScreen() {
     if (open({ pathname: '/lesson/[glyph]', params: { glyph } })) setPicked(shown);
   }
 
+  /**
+   * The workshop of the shown world, or the waking of its robot if that is what waits there. The map
+   * still shows that world afterwards.
+   */
+  function openWorkshop() {
+    const world = shown!.name;
+    const pathname = map!.asleep.includes(world) ? '/robot/[world]' : '/workshop/[world]';
+    if (open({ pathname, params: { world } })) setPicked(shown);
+  }
+
   function showWorld(world: World) {
     if (world.name === shown?.name) return; // picked, it would stop the move to the next world
     if (!leaving.current && !justOpened()) setPicked(world);
@@ -91,8 +114,16 @@ export default function LettersScreen() {
           <WorldCards
             map={map}
             shown={shown}
+            waiting={map.waiting}
             bounces={!!lastWorld && begun('card')}
             onShow={showWorld}
+          />
+          <RobotCard
+            world={shown}
+            parts={map.robots[shown.name]}
+            awake={map.awake.includes(shown.name)}
+            waiting={map.waiting.includes(shown.name)}
+            onOpen={openWorkshop}
           />
           {map.word && (
             <WordStar

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BobbingTimo } from '../src/timo/BobbingTimo';
 import { Hills } from '../src/ui/Hills';
+import { RobotRow } from '../src/wake/RobotRow';
 
 // Sizes and colours from docs/design/Pocetak.dc.html, on its 1280 x 800 screen.
 
@@ -42,6 +43,7 @@ export default function StartScreen() {
           onPress={() => router.navigate('/numbers')}
         />
       </View>
+      <RobotRow />
     </View>
   );
 }

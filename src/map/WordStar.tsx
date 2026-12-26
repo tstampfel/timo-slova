@@ -1,6 +1,8 @@
 import { Canvas, Group, Path } from '@shopify/react-native-skia';
 import { Pressable, StyleSheet } from 'react-native';
 
+import { WORD_STAR } from './layout';
+
 export const STAR = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z'; // on a 24 x 24 grid
 
 /** At the end of the path. Show it only when there is a word to play. */
@@ -24,10 +26,7 @@ export function WordStar({ onPress }: { onPress: () => void }) {
 const styles = StyleSheet.create({
   star: {
     position: 'absolute',
-    left: 1084,
-    top: 356,
-    width: 120,
-    height: 120,
+    ...WORD_STAR,
     borderRadius: 36,
     alignItems: 'center',
     justifyContent: 'center',
