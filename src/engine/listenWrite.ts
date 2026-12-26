@@ -21,10 +21,11 @@ export function pickLettersToWrite(
   letters: Glyph[],
   canSay: CanSay,
   random = Math.random,
+  count = ROUNDS,
 ): Glyph[] {
   let left = letters.filter(({ id, sound }) => isDone(progress, id) && canSay(sound));
   const rounds: Glyph[] = [];
-  while (rounds.length < ROUNDS && left.length > 0) {
+  while (rounds.length < count && left.length > 0) {
     const hard = left.filter(({ id }) => history(progress, [id]).hard);
     const from = hard.length > 0 ? hard : left;
     const letter = from[Math.floor(random() * from.length)];

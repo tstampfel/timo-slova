@@ -10,7 +10,7 @@ import {
   rock,
   twinkle,
 } from '../reward/moves';
-import type { Part } from '../reward/pictures';
+import type { Part, Shape } from '../reward/pictures';
 
 // What each word brings to life. Drawn by the owner, with final colours and line widths. At 0 ms
 // every part is where it was drawn. The movements run once per frame on the UI thread.
@@ -364,7 +364,7 @@ const wheel = (cx: number, cy: number, r: number, hub: number): Part => ({
   parts: wheelParts(cx, cy, r, hub),
 });
 
-const outlined = (path: string, fill: string): Part => ({ path, fill, stroke: OUTLINE, width: 5 });
+const outlined = (path: string, fill: string): Shape => ({ path, fill, stroke: OUTLINE, width: 5 });
 
 const auto: Part[] = [
   { path: 'M0 214 H420 V240 H0 Z', fill: '#8FA6B5' },
@@ -948,9 +948,9 @@ const macak: Part[] = [
   line('M142 108 L104 100 M142 118 L106 124 M246 108 L284 100 M246 118 L282 124'),
 ];
 
-const MOUSE = '#A9BCC8';
-const mis: Part[] = [
-  { path: 'M0 206 H420 V240 H0 Z', fill: DOG },
+export const MOUSE = '#A9BCC8';
+/** Also in the game "Miš i sir". */
+export const mouse: Part[] = [
   line('M280 196 Q340 210 350 170 Q356 142 384 152', PINK, 8),
   outlined('M112 208 Q112 108 206 104 Q300 108 298 208 Z', MOUSE),
   outlined(`${circle(120, 76, 38)} ${circle(228, 76, 38)}`, MOUSE),
@@ -966,13 +966,16 @@ const mis: Part[] = [
       ),
     ],
   },
-  {
-    move: hopTwice,
-    parts: [
-      outlined('M28 206 L30 168 L98 150 L104 206 Z', YELLOW),
-      { path: `${circle(56, 188, 7)} ${circle(84, 176, 6)}`, fill: GOLD },
-    ],
-  },
+];
+/** Also in the game "Miš i sir". The first shape is the piece without its holes. */
+export const cheese: Shape[] = [
+  outlined('M28 206 L30 168 L98 150 L104 206 Z', YELLOW),
+  { path: `${circle(56, 188, 7)} ${circle(84, 176, 6)}`, fill: GOLD },
+];
+const mis: Part[] = [
+  { path: 'M0 206 H420 V240 H0 Z', fill: DOG },
+  ...mouse,
+  { move: hopTwice, parts: cheese },
 ];
 
 const mamut: Part[] = [

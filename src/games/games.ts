@@ -6,14 +6,21 @@ import { words } from '../../content/words';
 import { TwoAndOne } from '../adding/picture';
 import { BridgePicture } from '../bridge/BridgePicture';
 import { CatchPicture } from '../catch/CatchPicture';
+import { HouseOfDots } from '../dots/HouseOfDots';
 import { addingOpen } from '../engine/adding';
 import { bridgeOpen } from '../engine/bridge';
 import { catchLetterOpen } from '../engine/catchLetter';
+import { connectDotsOpen } from '../engine/dots';
 import { gameToOffer, offerDue } from '../engine/gameOffer';
 import { howManyOpen } from '../engine/howMany';
+import { hungryOpen } from '../engine/hungryRobot';
 import { listenWriteOpen } from '../engine/listenWrite';
 import { isDone, LETTER_ORDER, madeWords } from '../engine/session';
+import { takingOpen } from '../engine/taking';
 import { whichMissingOpen } from '../engine/whichMissing';
+import { FOODS } from '../hungry/foods';
+import { HungryPicture } from '../hungry/HungryPicture';
+import { MouseAndCheese } from '../taking/picture';
 import type { Progress } from '../types';
 import { canSay } from '../voice/canSay';
 import { CogsToCount, Loudspeaker, RowWithGap, Whale } from './pictures';
@@ -61,6 +68,13 @@ export const GAMES: Record<Section, Game[]> = {
       Picture: BridgePicture,
       isOpen: (progress) => bridgeOpen('letters', progress),
     },
+    {
+      id: 'hungry-robot',
+      name: 'Gladni robot',
+      href: '/hungry-robot',
+      Picture: HungryPicture,
+      isOpen: (progress) => hungryOpen(progress, letters, FOODS),
+    },
   ],
   numbers: [
     {
@@ -90,6 +104,20 @@ export const GAMES: Record<Section, Game[]> = {
       href: '/bridge/numbers',
       Picture: BridgePicture,
       isOpen: (progress) => bridgeOpen('numbers', progress),
+    },
+    {
+      id: 'connect-dots',
+      name: 'Spoji točke',
+      href: '/connect-dots',
+      Picture: HouseOfDots,
+      isOpen: connectDotsOpen,
+    },
+    {
+      id: 'taking',
+      name: 'Miš i sir',
+      href: '/taking',
+      Picture: MouseAndCheese,
+      isOpen: takingOpen,
     },
   ],
 };

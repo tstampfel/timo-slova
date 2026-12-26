@@ -87,11 +87,39 @@ test('a broken date of one number leaves the others', async () => {
   expect((await loadProgress()).numberSeen).toEqual({ 12: good });
 });
 
+test('the right answers of "Miš i sir" are optional too', async () => {
+  expect(saved).not.toHaveProperty('takingRight');
+  await saveProgress({ ...saved, addingRight: 7, takingRight: 3 });
+  expect(await loadProgress()).toEqual({ ...saved, addingRight: 7, takingRight: 3 });
+});
+
+test.each([['7'], [null], [-1], [1.5], [{}]])(
+  'their broken count %j counts as none and costs no other progress',
+  async (takingRight) => {
+    await store({ ...saved, addingRight: 7, takingRight });
+    expect(await loadProgress()).toEqual({ ...saved, addingRight: 7 });
+  },
+);
+
 test('the played games are optional, so progress from before them stays valid', async () => {
   expect(saved).not.toHaveProperty('games');
   await saveProgress({ ...saved, games: ['how-many'] });
   expect(await loadProgress()).toEqual({ ...saved, games: ['how-many'] });
 });
+
+test('the last picture of dots is optional, so progress from before it stays valid', async () => {
+  expect(saved).not.toHaveProperty('lastDots');
+  await saveProgress({ ...saved, lastDots: 'fish' });
+  expect(await loadProgress()).toEqual({ ...saved, lastDots: 'fish' });
+});
+
+test.each([[7], [null], [['fish']], [{}]])(
+  'the broken last picture %j counts as none and costs no other progress',
+  async (lastDots) => {
+    await store({ ...saved, lastDots });
+    expect(await loadProgress()).toEqual(saved);
+  },
+);
 
 test('starts fresh when nothing is saved', async () => {
   expect(await loadProgress()).toEqual({

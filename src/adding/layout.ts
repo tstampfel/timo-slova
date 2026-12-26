@@ -1,3 +1,4 @@
+import { RESULT_CARD } from '../count/layout';
 import type { Point } from '../types';
 
 // Places on the 1280 x 800 screen, from docs/design/Zbrajanje.dc.html. The machine is bigger than
@@ -7,7 +8,7 @@ import type { Point } from '../types';
 /** The body of the machine. */
 export const BODY = { left: 400, top: 316, width: 680, height: 402 };
 /** The white card on it. */
-export const WRITING = { left: 430, top: 336, width: 620, height: 364 };
+export const WRITING = { left: 430, top: 336, ...RESULT_CARD };
 
 /** The box of a funnel with its cogs above it. */
 export const FUNNEL = { width: 320, height: 280, top: 40, left: { first: 400, second: 760 } };

@@ -160,6 +160,19 @@ The child builds one robot friend in each world. Every finished letter of the wo
 - A wrong one wobbles and says its own sound, then the asked one comes once more. After the 2nd wrong tap in a round the right balloons glow until the round ends.
 - Only that it was played is saved. A wrong tap makes no letter hard. With reduced motion the balloons stand still.
 
+### Gladni robot
+
+- Hearing which word starts with a sound. Open when 5 letters are finished.
+- The robot friend of the current world is hungry, with an open mouth, and holds its letter. "Gladan sam! Što počinje na" and the sound. The letter is on the screen, so one without a recording can be asked too.
+- Four rounds with four different finished letters, hard ones first. Three pictures each: the scenes of the magic words and the reward pictures, never the private word. Only the asked letter must be finished. No two of the three start with the same or with near sounds (`src/engine/nearSounds.ts`). LJ, NJ and DŽ are one letter.
+- Some pictures look like another word, such as the pig of NJUŠKA. They are never a wrong picture, and the right one only when their letter has no other. See `src/hungry/foods.ts`.
+- A reward picture is shown without its letter, which would tell the answer. A plain shape is there where the letter was a part of the thing, such as the mast of the ship.
+- The pictures take taps when the question was heard, or after 3 seconds without speech. A tap says the word first, and until it is said no other tap counts.
+- The right one then flies into the mouth, the robot chews and laughs: "Njam, njam! Bravo!". The next round comes by itself, when he has laughed. After the last one: "Još jednom" and the house.
+- A wrong one shakes: "Skoro! Probaj još jednom." and the sound once more. After the 2nd miss the right one glows until the round ends.
+- After the background the question is asked again. A picture that was already given is not eaten again: the next round or the end is there.
+- Only that it was played is saved. With reduced motion nothing shakes, flies or hops.
+
 ### Most za Timu
 
 - One screen for both sections, `/bridge/letters` and `/bridge/numbers`, each with its own ID for the star and the offer. Open when 5 letters, or 5 numbers without the 10, are finished. 10 is left out: it needs two digits on the card.
@@ -246,6 +259,32 @@ They open one after the other when 10 is finished. The idea: a full box of ten a
 - Saved are that it was played and `Progress.addingRight`, the right sums: 6 for each step that is over. A broken one starts again from 0.
 - The sentences for all sums are made in `content/voice-lines.ts` from the words of the numbers, so new numbers bring their own.
 
+### Miš i sir
+
+- Taking away. Open when the first step of "Stroj za zbrajanje" is done: 6 right sums. The rules are in `src/engine/taking.ts`.
+- "Dodirni sir i broji sa mnom!" One tap anywhere on the table, and Timo counts all the pieces; each one glows with its number. Without a tap he says it once more after 8 seconds, as for the sums.
+- Then the mouse comes by itself. It takes the last piece first, one by one, and each leaves a dashed place. Timo is quiet and has no bubble. The mouse then waits beside the table.
+- Only now he asks "Miš je pojeo 2 sira. Koliko ih je ostalo?", the card opens and "5 − 2" stands beside it. Until then the card is hidden, but stays mounted.
+- Right: "Pet minus dva je tri!", and the mouse rubs its belly.
+- After any miss Timo counts the pieces that are left. They glow one by one, and then until the answer is right. Then comes the help of Writing alone. With nothing left there is nothing to count.
+- The steps: up to 5 pieces, up to 10, up to 20. All three numbers are always finished ones, so 0 is left only when 0 is finished.
+- Four rounds, never the same one twice. The easier one, what counts as right and when a step opens are as for the sums: `src/engine/steps.ts`. The writing is shared too: `src/count/result.ts` and `src/count/ResultGame.tsx`.
+- Saved are that it was played and `Progress.takingRight`, as `addingRight`.
+- The sentences are made in `content/voice-lines.ts`, with the right form for 1 to 20: 1 sir, 2 sira, 5 sireva.
+- The mouse and the cheese are those of the word MIŠ, from `src/word/scenes.ts`. With reduced motion the mouse is at each place at once.
+- After the background the mouse goes on with the piece it was going to.
+
+### Spoji točke
+
+- Open when 1-5 are done. The child draws from dot to dot, and a picture appears. There are no misses.
+- A picture has as many dots as numbers are finished from 1 on without a gap: 5 to 10. The points are in `src/dots/pictures.ts`, each with the numbers of dots it is used for.
+- One picture per game, in a fixed order: house, fish, star, boat, rocket, then the house again. The one finished last is saved in `Progress.lastDots`, so "Još jednom" and the next visit go on with the next one.
+- The next dot is yellow. A line reaches it when it touches the yellow circle as drawn: within 40.5 units, on the 1280 x 800 screen. Within the same distance of the dot reached last (at first: of dot 1) a line may start. Where two dots are close, a start belongs to the one reached last, and the line must first be drawn on towards the next. In between it may be crooked, and it stays as it was drawn; only its ends are led to the centres of the two dots, so the finished picture has no gaps. One line may go on through several dots. Dots count only in their order.
+- Timo says each number as soon as the line is there, before the finger lifts. A new number cuts off the one before. The bubble also names the next one.
+- A lift or a cancelled touch keeps the reached dots and their lines. The open line after the last dot waits to be joined, as on the writing card, and then goes away without a word, and the next dot pulses. After three lifted lines in a row that reached nothing Timo says once "Kreni od broja 5!", with the dot reached last, and not again before the next dot. A cancelled touch does not count for that, nor do taps. A touch at a wrong place draws nothing, and the next dot pulses too.
+- A hand that rests does not reach a dot, and one that rests away from the right dot does not block the finger. While a pen is in use, touches are ignored, as on the writing card: `src/dots/DotsCanvas.tsx` uses `src/canvas/ink.ts`.
+- At the end the picture gets its colours and moves together with the lines of the child: "Pet! Bravo! To je kuća!". No confetti. With reduced motion it stands still.
+
 ### Timo's machine
 
 Ten cogs start Timo's rocket. Its card is on the numbers map as soon as 10 is done, and stays. Only that it was played is saved.
@@ -271,13 +310,16 @@ With reduced motion nothing shakes, and the rocket fades out and in. After the b
 ## Structure
 
 ```
-app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, machine, listen-write, catch-letter, adding, bridge
+app/            screens: start, letters map, numbers map, lesson, word, words (the album), workshop, robot, letter-games and number-games (the pages Igre), number, how-many, which-missing, connect-dots, machine, listen-write, catch-letter, adding, taking, bridge, hungry-robot
 src/engine/     lesson steps, next-glyph rule
 src/lesson/     lesson screen and the flow that joins the other parts
 src/strokes/    stroke checker and its tests
 src/games/      the list of the games and the page Igre
 src/adding/     Stroj za zbrajanje
+src/taking/     the game Miš i sir
 src/bridge/     the game Most za Timu
+src/dots/       the game "Spoji točke": its canvas and pictures
+src/hungry/     the game Gladni robot
 src/machine/    Timo's machine, the game after 10
 src/catch/      the game "Ulovi slovo!"
 src/timo/       robot drawing and moods
@@ -359,11 +401,13 @@ export type Progress = {
   words: string[];                    // Word IDs, the one made last at the end
   numbers: number[];                  // values counted correctly
   numberSeen?: Record<string, string>; // when each was finished last, as lastSeen; from the first writing of 11 to 20 on
-  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'bridge-letters', 'bridge-numbers', and 'words' once opened
+  games?: string[];                   // IDs of the games played to the end: 'how-many', 'which-missing', 'machine', 'listen-write', 'catch-letter', 'adding', 'taking', 'bridge-letters', 'bridge-numbers', 'connect-dots', 'hungry-robot', and 'words' once opened
   lastOffer?: { letters?: Offer; numbers?: Offer }; // the last game Timo offered on each map
   robotParts?: string[];              // letters whose part is on its robot; the part of any other finished letter waits
   robotsAwake?: string[];             // names of the worlds whose robot is awake
   addingRight?: number;               // right sums that counted for the steps of 'adding'
+  takingRight?: number;               // the same for 'taking'
+  lastDots?: string;                  // the picture finished last in "Spoji točke"
   hand: 'left' | 'right';
 };
 ```
@@ -390,7 +434,7 @@ Without the dot, in Sam, the magic words and the games, the result should look l
 **Place and size**
 
 - The first line is moved and scaled back to the model, box to box, and then checked by the rules above. It is moved by the middle of the box. The size is the longer side of the drawn box / the longer side of the model box, and must be 0.6 to 1.4.
-- It may be anywhere, if the whole letter is on the card there: the line as the child drew it, and the model for the strokes that are still missing. The letter may stick out by up to 10 units on each side. The limits come from the real card of the screen (`cardBox`): it goes from -42 to 142 in a lesson, a word and "Most za Timu", from -66 to 166 below one row of cogs or numbers, from -88 to 188 below two rows of cogs, and from -75 to 175 on the adding machine.
+- It may be anywhere, if the whole letter is on the card there: the line as the child drew it, and the model for the strokes that are still missing. The letter may stick out by up to 10 units on each side. The limits come from the real card of the screen (`cardBox`): it goes from -42 to 142 in a lesson, a word and "Most za Timu", from -66 to 166 below one row of cogs or numbers, from -88 to 188 below two rows of cogs, and from -75 to 175 on the adding machine and in "Miš i sir".
 - A good line where the letter does not fit is not a miss: the line goes away, Timo says "Skoro! Probaj još jednom.", and nothing is counted. From the second one in a row on it counts as a miss, so the dot comes in the end. A good line or another miss ends the row.
 - The 0 of a 10 stands to the right of the finished 1. Its ink may touch the ink of the 1; only its centre line must not reach the centre line of the 1. If it does, it is like a letter that does not fit on the card.
 - A box that is too thin is a miss: at the size of the model, its shorter side is less than half of the model's and more than the tolerance too small. So an L needs about half of its foot.
