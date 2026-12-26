@@ -168,6 +168,20 @@ test('within the join time a line goes on from its end, also a little beside the
   expect(reached()).toEqual([2, 3]);
 });
 
+test('a line that starts between two close dots must be drawn on towards the next one', () => {
+  show({ dots: [500, 800, 875].map((x) => ({ x, y: 200 })) });
+  down(500, 200);
+  move(800, 200);
+  up();
+  wait(JOIN_MS);
+  expect(reached()).toEqual([2]);
+  down(838, 200); // touches both dots
+  move(838, 214); // drawn, but not towards dot 3
+  expect(reached()).toEqual([2]);
+  move(855, 200);
+  expect(reached()).toEqual([2, 3]);
+});
+
 test('a short piece that is drawn on to a dot reaches it, a tap there does not', () => {
   const lineThen = (end: number) => {
     down(500, 200);
