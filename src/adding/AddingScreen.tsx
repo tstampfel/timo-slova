@@ -22,7 +22,7 @@ import { HOUSE, Icon } from '../ui/Icon';
 import { NextButton } from '../ui/NextButton';
 import { CogRow, Funnel, Machine, Pile, Shutter } from './AddingDrawings';
 import { BODY, COG_ROW, FUNNEL, PILE, WRITING } from './layout';
-import { bubbleLine, cogsIn, nextPlay, type Play, type Side, startPlay } from './play';
+import { bubbleLine, cogsIn, mayRemind, nextPlay, type Play, type Side, startPlay } from './play';
 
 // Colours from docs/design/Zbrajanje.dc.html, places from layout.ts.
 
@@ -31,6 +31,7 @@ const CARD_MIDDLE = {
   x: WRITING.left + WRITING.width / 2,
   y: WRITING.top + WRITING.height / 2,
 };
+const REMIND_MS = 8000; // without a tap, after Timo has finished talking
 const RATTLE = { by: 7, ms: 60, times: 10 };
 
 type Props = {
@@ -65,6 +66,14 @@ export function AddingScreen({ sums, onRight, onDone, onAgain, onLeave }: Props)
     if (right) onRight(sum);
   }, [right, sum, onRight]);
   const goOn = () => (next === undefined ? onLeave() : dispatch({ type: 'start', sum: next }));
+
+  // Not in the background: there nothing is over, because it is said again afterwards.
+  const waits = allSaid && mayRemind(play);
+  useEffect(() => {
+    if (!waits) return;
+    const quiet = setTimeout(() => dispatch({ type: 'remind' }), REMIND_MS);
+    return () => clearTimeout(quiet);
+  }, [waits]);
 
   const inside = cogsIn(play);
   return (

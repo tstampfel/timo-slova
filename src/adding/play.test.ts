@@ -40,7 +40,7 @@ function write(from: Play, id: string, dx = 0): Play {
 
 test('it begins with the question, and the card waits for the cogs', () => {
   const start = startPlay(sum(3, 2));
-  expect(start).toMatchObject({ canWrite: false, round: { say: ['sum-3-2-ask'] } });
+  expect(start).toMatchObject({ canWrite: false, round: { say: ['sum-3-plus-2-ask'] } });
   expect(cogsIn(start)).toEqual({ first: 0, second: 0 });
   expect(play(start, wrong)).toBe(start);
 });
@@ -78,7 +78,7 @@ test('a tap on the other funnel while cogs fall is not lost, and a second tap do
 
 test('the right digit ends the sum with the whole sentence', () => {
   const now = write(filled(sum(3, 2)), '5');
-  expect(now.round).toMatchObject({ phase: 'done', say: ['sum-3-2'] });
+  expect(now.round).toMatchObject({ phase: 'done', say: ['sum-3-plus-2'] });
   expect(now).toMatchObject({ missed: false, helped: false });
 });
 
@@ -141,7 +141,10 @@ describe('two digits', () => {
     const points = second.strokes.flatMap(({ path }) => pathToPoints(path));
     expect(right).toBeLessThan(boxOf(points).left);
     const now = write(half, units);
-    expect(now.round).toMatchObject({ phase: 'done', say: [`sum-${one.first}-${one.second}`] });
+    expect(now.round).toMatchObject({
+      phase: 'done',
+      say: [`sum-${one.first}-plus-${one.second}`],
+    });
     expect(now.before).toBe(half.before);
   });
 
@@ -173,14 +176,26 @@ test('the next sum starts fresh, but only when this one is done', () => {
   expect(play(now, next)).toBe(now);
 });
 
-test('the bubble keeps the question while Timo counts, so it never shows the result', () => {
-  const ask = 'sum-3-2-ask';
+test('he reminds once, and only before the first tap', () => {
+  const remind: PlayEvent = { type: 'remind' };
+  const reminded = play(startPlay(sum(3, 2)), remind);
+  expect(reminded).toMatchObject({ canWrite: false, round: { say: ['sum-tap'] } });
+  expect(play(reminded, remind)).toBe(reminded);
+  expect(bubbleLine(reminded)).toBe('sum-3-plus-2-ask');
+  const one = count(play(reminded, tap('first')));
+  for (const now of [one, filled(sum(3, 2)), write(filled(sum(3, 2)), '5')]) {
+    expect(play(now, remind)).toBe(now);
+  }
+});
+
+test('the bubble shows the sum until the card opens, then the question, and never the result', () => {
   const falling = play(startPlay(sum(3, 2)), tap('first'));
+  for (const now of [startPlay(sum(3, 2)), falling, count(falling)]) {
+    expect(bubbleLine(now)).toBe('sum-3-plus-2-ask');
+  }
   const writing = filled(sum(3, 2));
   const missed = play(writing, wrong);
-  for (const now of [startPlay(sum(3, 2)), falling, count(falling), writing, missed]) {
-    expect(bubbleLine(now)).toBe(ask);
-  }
+  for (const now of [writing, missed]) expect(bubbleLine(now)).toBe('sum-how-many');
   expect(bubbleLine(count(missed))).toBe('help-shape');
-  expect(bubbleLine(write(writing, '5'))).toBe('sum-3-2');
+  expect(bubbleLine(write(writing, '5'))).toBe('sum-3-plus-2');
 });

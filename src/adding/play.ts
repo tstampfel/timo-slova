@@ -2,6 +2,7 @@
 // digit by digit. The writing and the counting are a round, as in the other games with numbers.
 // Pure functions, used as a React reducer.
 import { digits } from '../../content/numbers';
+import { sumLine } from '../../content/voice-lines';
 import { cardBox } from '../canvas/ink';
 import { leftOf } from '../count/layout';
 import { nextRound, type Round, type RoundEvent, startRound } from '../count/round';
@@ -26,14 +27,16 @@ export type Play = {
 export type PlayEvent =
   | Exclude<RoundEvent, { type: 'start' }>
   | { type: 'tap'; side: Side }
+  | { type: 'remind' } // the child has not tapped for a while
   | { type: 'start'; sum: Sum }; // the next sum
 
+const TAP = 'sum-tap';
 const HOW_MANY = 'sum-how-many';
 
 export const CARD_UNITS = cardBox(WRITING);
 const EDGE = 4; // units that the first digit stays away from the edge of the card
 
-const lineOf = ({ first, second }: Sum) => `sum-${first}-${second}`;
+const lineOf = ({ first, second }: Sum) => sumLine(first, second);
 
 /** The digits of the result: 10 is 1 and 0. */
 const glyphsOf = (sum: Sum): Glyph[] =>
@@ -63,11 +66,16 @@ export function nextPlay(play: Play, event: PlayEvent): Play {
       const now = { ...play, tapped: [...tapped, event.side] };
       return round.phase === 'count' ? now : fall(now);
     }
+    case 'remind':
+      return mayRemind(play) ? { ...play, round: { ...round, say: [TAP] } } : play;
     default:
       if (canWrite) return afterWriting(play, event);
       return event.type === 'counted' && round.phase === 'count' ? afterCog(play) : play;
   }
 }
+
+/** Once for each sum, and only before the first tap. */
+export const mayRemind = ({ tapped, round }: Play) => tapped.length === 0 && round.say[0] !== TAP;
 
 /** The next cog falls. */
 function fall(play: Play): Play {
@@ -96,7 +104,7 @@ function afterWriting(play: Play, event: Exclude<RoundEvent, { type: 'start' }>)
     ...play,
     round,
     missed: play.missed || round.phase === 'count',
-    helped: play.helped || round.lesson.missesPerStroke.some((count) => count > 0), // the 1st is not counted,
+    helped: play.helped || round.lesson.missesPerStroke.some((count) => count > 0), // the 1st is not counted
   };
   const next = second ? undefined : glyphsOf(sum)[1];
   if (round.phase !== 'done' || !next) return now;
@@ -119,7 +127,7 @@ export function cogsIn({ sum, tapped, canWrite, round }: Play): Record<Side, num
 }
 
 /** The voice line that the bubble shows. Timo only says the numbers: the last one is the result. */
-export function bubbleLine({ sum, round: { phase, say } }: Play): string {
-  const [line] = say;
-  return phase === 'count' || !line || line === HOW_MANY ? `${lineOf(sum)}-ask` : line;
+export function bubbleLine({ sum, canWrite, round: { phase, say } }: Play): string {
+  if (!canWrite) return `${lineOf(sum)}-ask`;
+  return phase === 'count' || say.length === 0 ? HOW_MANY : say[0];
 }

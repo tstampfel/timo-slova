@@ -160,7 +160,7 @@ const TWENTY = [...upTo(20), 0]; // invented: 11 to 20 do not exist yet
 
 const sum = () => ({ first: mockFunnels.first.value, second: mockFunnels.second.value });
 const result = () => sum().first + sum().second;
-const lineOf = () => `sum-${sum().first}-${sum().second}`;
+const lineOf = () => `sum-${sum().first}-plus-${sum().second}`;
 
 async function draw(line: Point[]) {
   await act(async () => mockCanvas.onLine(line, CARD_UNITS));
@@ -261,7 +261,7 @@ test('the cogs of the tapped funnel fall one by one while Timo counts, and the o
   for (let number = 1; number <= second; number++) {
     expect(said().at(-1)).toEqual([`number-${number}`]);
     expect(mockFunnels.second.inside).toBe(number);
-    expect(text(root.container)).toContain(`${first} i još ${second}. Koliko je to?`);
+    expect(text(root.container)).toContain(`${first} i još ${second}. Dodirni brojeve!`);
     await wait(700);
   }
   const soFar = said().length;
@@ -288,6 +288,70 @@ test('a tap in the first half second of a sum does nothing', async () => {
   await settle();
   await tap('first');
   expect(said().at(-1)).toEqual(['number-1']);
+});
+
+describe('"Dodirni brojeve!"', () => {
+  const reminders = () => said().filter(([line]) => line === 'sum-tap').length;
+
+  test('comes once more after 8 seconds without a tap, and then the game goes on as always', async () => {
+    await openGame();
+    await wait(7000);
+    expect(reminders()).toBe(0);
+    await wait(2000);
+    expect(reminders()).toBe(1);
+    await wait(60_000);
+    expect(reminders()).toBe(1);
+    await fill();
+    expect(mockCanvas.takesInk).toBe(true);
+  });
+
+  test('waits until Timo has said the sum', async () => {
+    let over = () => {};
+    await openMap(FIVE);
+    await press('Igre');
+    await settle();
+    jest.mocked(sayAll).mockImplementation(() => new Promise((resolve) => (over = resolve)));
+    await press(NAME);
+    await wait(12_000);
+    expect(reminders()).toBe(0);
+    await act(async () => over());
+    await wait(8000);
+    expect(reminders()).toBe(1);
+  });
+
+  test('is not said after a tap, also when only one funnel was tapped', async () => {
+    await openGame();
+    await wait(7000);
+    await tap('first');
+    await wait(60_000);
+    expect(reminders()).toBe(0);
+    expect(mockFunnels.first.inside).toBe(sum().first);
+    expect(mockFunnels.second.inside).toBe(0);
+    expect(text(root.container)).toContain('closed');
+    expect(said().flat()).not.toContain('sum-how-many');
+  });
+
+  test('is not said in the background, and the 8 seconds begin again afterwards', async () => {
+    await openGame();
+    await wait(7000);
+    await app('background');
+    await wait(60_000);
+    expect(reminders()).toBe(0);
+    await app('active');
+    expect(said().at(-1)).toEqual([`${lineOf()}-ask`]);
+    await settle(); // he has said it
+    await wait(7000);
+    expect(reminders()).toBe(0);
+    await wait(2000);
+    expect(reminders()).toBe(1);
+  });
+
+  test('is not said after leaving', async () => {
+    await openGame();
+    await press('Natrag na igre');
+    await wait(60_000);
+    expect(reminders()).toBe(0);
+  });
 });
 
 test('after a miss the cogs show in a row and Timo counts them; then it is still a right sum', async () => {

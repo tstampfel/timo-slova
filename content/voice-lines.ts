@@ -370,6 +370,7 @@ export const voiceLines: Record<string, VoiceLine> = {
   'listen-write': { text: 'Slušaj i napiši!' },
 
   // The game "Stroj za zbrajanje". Its sums are added below.
+  'sum-tap': { text: 'Dodirni brojeve!' },
   'sum-how-many': { text: 'Koliko je to?' },
   'sum-next-digit': { text: 'Još jedna brojka!' },
 
@@ -380,8 +381,11 @@ export const voiceLines: Record<string, VoiceLine> = {
   'machine-landed': { text: 'Juhu! Bravo!' },
 };
 
+/** The ID of a sum. The word keeps 1 + 11 and 11 + 1 apart: Android drops every '-' from the names. */
+export const sumLine = (first: number, second: number) => `sum-${first}-plus-${second}`;
+
 /**
- * The question and the answer for every sum of the game "Stroj za zbrajanje", with full sentences as
+ * The start and the answer for every sum of the game "Stroj za zbrajanje", with full sentences as
  * above. `words` are the words of the numbers from 0 on. The same words fit both sentences: "jedan" is
  * right for one cog and for the number 1.
  */
@@ -390,11 +394,11 @@ export function sumLines(words: string[]): Record<string, VoiceLine> {
   for (let first = 1; first < words.length; first++) {
     for (let second = 1; first + second < words.length; second++) {
       const start = words[first][0].toUpperCase() + words[first].slice(1);
-      lines[`sum-${first}-${second}-ask`] = {
-        text: `${first} i još ${second}. Koliko je to?`,
-        spoken: `${start} i još ${words[second]}. Koliko je to?`,
+      lines[`${sumLine(first, second)}-ask`] = {
+        text: `${first} i još ${second}. Dodirni brojeve!`,
+        spoken: `${start} i još ${words[second]}. Dodirni brojeve!`,
       };
-      lines[`sum-${first}-${second}`] = {
+      lines[sumLine(first, second)] = {
         text: `${start} plus ${words[second]} je ${words[first + second]}!`,
       };
     }
