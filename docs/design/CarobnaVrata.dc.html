@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<title>Čarobna vrata</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#12304A}a:hover{color:#0B2033}
+button{font-family:inherit;color:inherit;border:0;padding:0}
+button:focus-visible,a:focus-visible{outline:4px solid #F0563F;outline-offset:3px}
+@keyframes beat{50%{transform:scale(1.07)}}
+@keyframes float{50%{transform:translateY(-14px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</helmet>
+<div style="position: relative; width: 1280px; height: 800px; box-sizing: border-box; overflow: hidden; background: #C9B3E3; color: #12304A; font-family: 'Baloo 2', system-ui, sans-serif">
+<svg aria-hidden="true" viewBox="0 0 1280 800" style="position: absolute; inset: 0; width: 1280px; height: 800px"><rect y="690" width="1280" height="110" fill="#8A5A2B"></rect><path d="M880 690V300Q880 130 1050 130Q1220 130 1220 300V690Z" fill="#34495A"></path><path d="M906 690V304Q906 156 1050 156Q1194 156 1194 304V690Z" fill="#7F5AA8"></path><path d="M1050 156V690M906 420H1194" stroke="#34495A" stroke-width="6"></path><circle cx="1022" cy="480" r="13" fill="#FFC533"></circle><circle cx="1078" cy="480" r="13" fill="#FFC533"></circle><rect x="936" y="318" width="68" height="76" rx="16" fill="#1F8A6D" stroke="#34495A" stroke-width="5"></rect><rect x="1016" y="318" width="68" height="76" rx="16" fill="#FFC533" stroke="#34495A" stroke-width="5"></rect><rect x="1096" y="318" width="68" height="76" rx="16" fill="#EAF3EC" stroke="#34495A" stroke-width="5"></rect><g font-size="50" font-weight="800" text-anchor="middle"><text x="970" y="374" fill="#FFFFFF">A</text><text x="1050" y="374" fill="#12304A">?</text></g><g fill="#FFC533"><path d="M866 200l7 16 18 2-13 12 4 18-16-9-16 9 4-18-13-12 18-2zM1236 170l5 12 14 2-10 9 3 14-12-7-12 7 3-14-10-9 14-2z"></path></g><rect x="400" y="200" width="420" height="440" rx="36" fill="#FFFFFF"></rect><path d="M424 274.8H796M424 565.2H796" stroke="#F0A89C" stroke-width="4"></path><path d="M14 100 L14 0 L50 66 L86 0 V100" transform="translate(470 274.8) scale(2.904)" fill="none" stroke="#1F8A6D" stroke-width="14.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<a href="Home.dc.html" aria-label="Natrag na kartu" style="position: absolute; left: 32px; top: 24px; display: flex; width: 72px; height: 72px; align-items: center; justify-content: center; border-radius: 24px; background: #FFFFFF"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#12304A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"></path></svg></a><h1 style="position: absolute; left: 132px; top: 26px; margin: 0; font-size: 52px; line-height: 1.25; font-weight: 800">Čarobna vrata</h1><div style="position: absolute; left: 76px; top: 360px; width: 260px"><dc-import name="Timo" mood="show" letter="T" gx="0" gy="0" hint-size="260px,325px"></dc-import></div><div style="position: absolute; left: 40px; top: 200px; width: 330px; box-sizing: border-box; padding: 16px 22px; border-radius: 32px; background: #FFFFFF; text-align: center; font-size: 34px; line-height: 1.15; font-weight: 700">Tajna šifra! Napiši „Mmm”!</div>
+<button type="button" aria-label="Poslušaj opet" style="position: absolute; left: 562px; top: 652px; width: 96px; height: 96px; display: flex; align-items: center; justify-content: center; cursor: pointer; background: #12304A; border-radius: 50%"><svg aria-hidden="true" viewBox="0 0 24 24" width="56" height="56"><g fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z M16.5 8.500a5 5 0 0 1 0 7"></path></g></svg></button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>
