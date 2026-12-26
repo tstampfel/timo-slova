@@ -207,7 +207,7 @@ describe('the page', () => {
   test('the first six number games fit on one page, in their order, each new one with its star', async () => {
     const names = [HOW_MANY, WHICH_MISSING, 'Stroj za zbrajanje', 'Most za Timu'];
     names.push('Spoji točke', 'Miš i sir');
-    const secondPage = ['Vlak do 20', 'Autobus'];
+    const secondPage = ['Vlak do 20', 'Autobus', 'Tko ima više?'];
     expect(GAMES.numbers.map(({ name }) => name)).toEqual([...names, ...secondPage]);
     await open('/numbers', { numbers: TO_ZERO, addingRight: 6 });
     await press('Igre');
@@ -218,7 +218,7 @@ describe('the page', () => {
       const stars = card.queryAll(({ props }) => props.accessibilityLabel === NEW);
       expect(stars).toHaveLength(1);
     }
-    expect(find('Sljedeća stranica')).toHaveLength(0);
+    expect(find('Sljedeća stranica')).toHaveLength(1); // "Tko ima više?" is open too
 
     // Where the cards and their stars are, by the styles they really have.
     const styleOf = (node: TestInstance) => StyleSheet.flatten(node.props.style);

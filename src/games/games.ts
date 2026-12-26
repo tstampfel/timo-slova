@@ -23,8 +23,10 @@ import { isDone, LETTER_ORDER, madeWords } from '../engine/session';
 import { numberTrainOpen } from '../engine/numberTrain';
 import { takingOpen } from '../engine/taking';
 import { whichMissingOpen } from '../engine/whichMissing';
+import { whoHasMoreOpen } from '../engine/whoHasMore';
 import { FOODS } from '../hungry/foods';
 import { HungryPicture } from '../hungry/HungryPicture';
+import { MorePicture } from '../more/MorePicture';
 import { MouseAndCheese } from '../taking/picture';
 import { TrainPicture } from '../train/TrainDrawings';
 import type { Progress } from '../types';
@@ -145,6 +147,13 @@ export const GAMES: Record<Section, Game[]> = {
       href: '/bus',
       Picture: BusPicture,
       isOpen: busOpen,
+    },
+    {
+      id: 'who-has-more',
+      name: 'Tko ima više?',
+      href: '/who-has-more',
+      Picture: MorePicture,
+      isOpen: whoHasMoreOpen,
     },
   ],
 };
