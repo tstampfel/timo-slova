@@ -9,7 +9,7 @@ import { LETTER_ORDER, madeWords } from '../src/engine/session';
 import { AlbumButton } from '../src/map/AlbumButton';
 import { GameCard } from '../src/map/GameCard';
 import { LetterPath } from '../src/map/LetterPath';
-import { lettersMap, type LettersMap, type World } from '../src/map/lettersMap';
+import { lettersMap, type LettersMap, type World, WORLDS } from '../src/map/lettersMap';
 import { Scenery } from '../src/map/Scenery';
 import { useLeaveFor } from '../src/map/useLeaveFor';
 import { useMap } from '../src/map/useMap';
@@ -18,6 +18,8 @@ import { WorldCards } from '../src/map/WorldCards';
 import type { Progress } from '../src/types';
 import { HomeButton } from '../src/ui/HomeButton';
 import { LOUDSPEAKER } from '../src/ui/ListenButton';
+import { RobotCard } from '../src/robot/RobotCard';
+import { partsOn, waitingLetters } from '../src/robot/parts';
 import { useJustOpened } from '../src/ui/useJustOpened';
 import { canSay } from '../src/voice/canSay';
 
@@ -27,6 +29,10 @@ const available = letters.map(({ id }) => id);
 const toMap = (progress: Progress) => ({
   ...lettersMap(progress, available, words),
   album: madeWords(progress, words).length > 0,
+  robots: Object.fromEntries(WORLDS.map((world) => [world.name, partsOn(world, progress)])),
+  waiting: WORLDS.filter((world) => waitingLetters(world, progress).length > 0).map(
+    ({ name }) => name,
+  ),
   listenWrite: listenWriteOpen(progress, letters, canSay), // the game has its card
 });
 
@@ -51,6 +57,12 @@ export default function LettersScreen() {
     if (open({ pathname: '/lesson/[glyph]', params: { glyph } })) setPicked(shown);
   }
 
+  /** The robot of the shown world. The map still shows that world afterwards. */
+  function openWorkshop() {
+    const params = { world: shown!.name };
+    if (open({ pathname: '/workshop/[world]', params })) setPicked(shown);
+  }
+
   function showWorld(world: World) {
     if (!leaving.current && !justOpened()) setPicked(world);
   }
@@ -64,7 +76,13 @@ export default function LettersScreen() {
       {map && shown && (
         <>
           <Count map={map} shown={shown} />
-          <WorldCards map={map} shown={shown} onShow={showWorld} />
+          <WorldCards map={map} shown={shown} waiting={map.waiting} onShow={showWorld} />
+          <RobotCard
+            world={shown}
+            parts={map.robots[shown.name]}
+            waiting={map.waiting.includes(shown.name)}
+            onOpen={openWorkshop}
+          />
           {map.word && (
             <WordStar
               onPress={() => open({ pathname: '/word/[id]', params: { id: map.word!.id } })}

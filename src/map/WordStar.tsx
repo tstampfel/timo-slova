@@ -24,8 +24,8 @@ export function WordStar({ onPress }: { onPress: () => void }) {
 const styles = StyleSheet.create({
   star: {
     position: 'absolute',
-    left: 1084,
-    top: 356,
+    left: 1112, // beside the button under the fifth letter
+    top: 500, // under the robot card
     width: 120,
     height: 120,
     borderRadius: 36,
