@@ -175,8 +175,8 @@ The child builds one robot friend in each world. Every finished letter of the wo
 
 ### Složi riječ
 
-- Which letters a word has, and in what order. Open with 2 finished magic words of 3 to 5 cards. A word counts only if all its letters are finished and there is a wrong letter for it. LJ, NJ and DŽ are one card.
-- Two words in a game: first one of the shortest, so with 3 cards as soon as there is one, then a longer one, if there is one. "Još jednom" takes other words as long as there are enough. Nothing of this is saved. See `buildRounds` in `src/engine/buildWord.ts`.
+- Which letters a word has, and in what order. Open with 2 finished magic words of 3 to 5 cards. A word counts only if all its letters are finished and there is a wrong letter for it. The private word never counts: it has no picture of its own that tells which word it is. LJ, NJ and DŽ are one card.
+- Two words in a game: first a shortest one, then a longer one, if there is one. "Još jednom" leaves out the words of the game before, as long as there are enough others, so the shortest of the others comes first then, and it may have more than 3 cards. Nothing of this is saved. See `buildRounds` in `src/engine/buildWord.ts`.
 - The scene is in colour and still. Below it are the empty places, and below them the letters, mixed, with one wrong one: a finished letter that is not in the word, has no near sound to one in it, and does not look like a part of LJ, NJ or DŽ, or the other way round (the rules of "Ulovi slovo!").
 - "Složi riječ! Dodirni prvo slovo!" The cards take taps when that was heard, or after 3 seconds without speech. The word is not said before the end, and the bubble never shows it.
 - A right card says its sound and flies into its place. Either card of a letter that is in the word twice is right. Until its sound is over, and for at least the 0.5 s of the flight, no other card takes a tap. A letter without a recording is silent.

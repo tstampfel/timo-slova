@@ -24,10 +24,11 @@ const wrongFor = (word: Word, progress: Progress, letters: Glyph[]) =>
       isDone(progress, id) && word.glyphs.every((other) => other !== id && !areApart(other, id)),
   );
 
-/** The letters are checked too: the private word can have others than when it was made. */
+/** Never the private word: it has no picture of its own, so the child could only guess it. */
 function playable(progress: Progress, words: Word[], letters: Glyph[]): Word[] {
   return madeWords(progress, words).filter(
     (word) =>
+      word.id !== 'private' &&
       word.glyphs.length >= FEWEST_CARDS &&
       word.glyphs.length <= MOST_CARDS &&
       word.glyphs.every((id) => isDone(progress, id)) &&

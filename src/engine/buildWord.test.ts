@@ -57,6 +57,16 @@ describe('when it opens', () => {
     expect(buildWordOpen(saved, words, letters)).toBe(false);
   });
 
+  test('the private word does not count and is never asked: no picture tells which one it is', () => {
+    const all = [...words, { ...wordOf('TATA'), id: 'private' }]; // not its real letters
+    expect(buildWordOpen(progress(['private', 'MAMA']), all, letters)).toBe(false);
+    const saved = progress(['private', 'MAMA', 'TIMO']);
+    expect(buildWordOpen(saved, all, letters)).toBe(true);
+    for (let game = 0; game < REPEATS; game++) {
+      expect(idsOf(buildRounds(saved, all, letters)).sort()).toEqual(['MAMA', 'TIMO']);
+    }
+  });
+
   test('a word without a wrong letter that fits does not count', () => {
     const saved = progress(['TATA', 'MAMA'], ['T', 'A', 'M']);
     expect(buildWordOpen(saved, words, letters)).toBe(true);
