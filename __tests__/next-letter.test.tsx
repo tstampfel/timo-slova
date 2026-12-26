@@ -15,6 +15,7 @@ import { sayAll, stop } from '../src/voice';
 // What the maps show after a lesson, step by step: see src/map/useShow.ts.
 
 let mockFocused: boolean;
+let mockStill = false;
 const mockNavigate = jest.fn();
 jest.mock('expo-router', () => ({
   useIsFocused: () => mockFocused,
@@ -36,7 +37,7 @@ jest.mock('react-native-reanimated', () => ({
   Easing: { in: jest.fn(), out: jest.fn(), inOut: jest.fn(), quad: jest.fn() },
   cancelAnimation: jest.fn(),
   useAnimatedStyle: (style: () => object) => ({ now: style }),
-  useReducedMotion: () => false,
+  useReducedMotion: () => mockStill,
   useSharedValue: (start: number) =>
     mockUseState(() => {
       let value = start;
@@ -201,9 +202,12 @@ test('after a lesson the steps run in order: green, path, pop, Timo, "Kreni!"', 
   await wait(1);
   await wait(1); // his line starts in a timer of its own
   expect(said()).toEqual(['next-letter']);
-  expect(all()).toContain('Novo slovo! Dodirni ga!');
+  expect(all()).not.toContain('Novo slovo!'); // he is still in the air
   expect(labelled('Kreni!')).toBeUndefined();
-  await wait(400);
+  await wait(398);
+  expect(all()).not.toContain('Novo slovo!');
+  await wait(1);
+  expect(all()).toContain('Novo slovo!\nDodirni ga!');
   expect(labelled('Kreni!')).toBeDefined();
 });
 
@@ -314,13 +318,28 @@ test('in the world before, Timo already starts the next letter', async () => {
   expect(mockNavigate.mock.calls[0][0].params.glyph).toBe('E');
 });
 
+test('with reduced motion the bubble comes with his words, because he does not hop', async () => {
+  mockStill = true;
+  try {
+    await openLetters(1);
+    await play(() => finish('T'));
+    await wait(1749);
+    expect(all()).not.toContain('Novo slovo!');
+    await wait(1);
+    expect(all()).toContain('Novo slovo!\nDodirni ga!');
+    expect(labelled('Kreni!')).toBeUndefined();
+  } finally {
+    mockStill = false;
+  }
+});
+
 test('a hard letter that comes back is not called new', async () => {
   await openLetters(1);
   await play(() => finish('T', 4));
   await wait(3000);
   expect(color('T')).toEqual([YELLOW, 152]);
   expect(said()).toEqual(['again-letter']);
-  expect(all()).toContain('Vježbajmo ovo slovo! Dodirni ga!');
+  expect(all()).toContain('Vježbajmo ovo slovo!\nDodirni ga!');
 });
 
 test('with no new letter left there is no "Kreni!", and Timo starts the practice', async () => {
@@ -570,7 +589,7 @@ describe('the numbers map', () => {
     await wait(1);
     expect(said()).toEqual(['next-number']);
     await wait(400);
-    expect(all()).toContain('Novi broj! Dodirni ga!');
+    expect(all()).toContain('Novi broj!\nDodirni ga!');
     for (const label of ['Broj 7', 'Timo', 'Kreni!']) {
       mockNavigate.mockClear();
       await tap(label);

@@ -22,6 +22,7 @@ import {
   START,
   START_PEAK,
   starsOfNumber,
+  SUN,
   TIMO_SPOTS,
   TIMO_WIDTH,
   WHEEL_SIZE,
@@ -182,6 +183,20 @@ test.each([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])('with an offer nothing touches at 
   const { x, y } = wheelAt(n);
   const yellow = yellowBoxes(x, y, 74, NEXT_WHEEL * PULSE_PEAK, starsOfNumber(n));
   expectApart('numbers', NUMBERS_START_LEFT, timoBox(NUMBERS_TIMO, NUMBERS_TIMO.width), yellow);
+});
+
+test('the sun stands free, beside the title, the button "Igre" and the robot card', () => {
+  const TITLE_RIGHT = 765;
+  const sun = boxOf({
+    left: SUN.x - SUN.radius,
+    top: SUN.y - SUN.radius,
+    width: 2 * SUN.radius,
+    height: 2 * SUN.radius,
+  });
+  expect(sun.left).toBeGreaterThan(TITLE_RIGHT);
+  expect(sun.top).toBeGreaterThan(0);
+  expect(touch(sun, boxOf(GAMES_BUTTON, GAMES_PEAK))).toBe(false);
+  expect(touch(sun, ROBOT)).toBe(false);
 });
 
 test('the last row of numbers ends above the floor', () => {
